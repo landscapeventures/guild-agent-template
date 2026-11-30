@@ -1,5 +1,6 @@
 {
   "manifestVersion": 1,
+  "kind": "standard",
   "slug": "my-specialist",
   "name": "My specialist",
   "version": "0.1.0",

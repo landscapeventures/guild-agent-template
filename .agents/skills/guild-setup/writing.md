@@ -88,7 +88,7 @@ Small, plain files with a note on what makes each excellent, so the agent learns
 Without one, the reviewer judges the work against the brief, the declared deliverables, the standards in the skills and Guild's bar. Add one for must-haves the skills don't state.
 
 - **Must-haves**: things a reviewer can check by reading the files, each one pass or fail. "Every clause that costs the tenant money is listed, with its cost" is checkable; "the review is thorough" isn't.
-- The reviewer can only read (Read, Glob, Grep). It can't run commands, unzip files, render pages or recompute figures. For those, the agent writes the results to `out/_checks.md`, and the must-have reads them.
+- The reviewer doesn't run checks. On Claude models it can only read (Read, Glob, Grep): it can't run commands, unzip files, render pages or recompute figures. On OpenAI models it reads with shell commands but is told to change nothing. For anything measured, the agent writes the results to `out/_checks.md`, and the must-have reads them.
 - **Quality**: below-the-bar points the agent should fix.
 - **How to judge**: what to read, and to list each problem as one specific, fixable instruction.
 

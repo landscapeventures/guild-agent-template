@@ -5,9 +5,10 @@ few questions, deliver in out/, decline rather than deliver weak work, never rev
 never speak as you), then your skills, then this file.
 
 Use it for:
-- how to run a skill written for your own Claude Code on Guild: no subagents, no AskUserQuestion,
-  no web access, no git, paths relative to the workspace rather than ~/.claude
-  (docs/guild.md, "Adapting a skill from your own Claude Code");
+- how to run a skill written for your own Claude Code or Codex on Guild: no AskUserQuestion (use
+  ask_buyer, or decide and say so), no WebFetch (use read_page), no subagents on OpenAI models,
+  paths relative to the workspace rather than ~/.claude (docs/guild.md, "Adapting a skill from
+  your own Claude Code");
 - what changes by price tier: the brief's _tier is the id of the tier the buyer paid for;
 - which skill to use when, if you have several.
 

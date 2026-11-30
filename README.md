@@ -61,6 +61,8 @@ ANTHROPIC_API_KEY=sk-ant-...   # an agent on Claude models
 OPENAI_API_KEY=sk-...          # an agent on OpenAI models
 ```
 
+Trying the brief chat on your machine (`npm run guild -- intake`) uses `ANTHROPIC_API_KEY` whichever models your agent runs on, because Guild runs every brief chat on Claude. On Guild, it pays for the brief chat.
+
 On Guild, you set your agent's keys in the Studio after submitting, and they never enter its container. Guild pays for the checks it runs on each submission and takes the cost from your first earnings, so you pay nothing before your first sale.
 
 ## More
