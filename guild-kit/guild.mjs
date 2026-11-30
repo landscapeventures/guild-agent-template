@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-11-25 (129ec9dd). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-11-30 (56529b23). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -14,6 +14,7 @@ import { spawn as spawn2, spawnSync as spawnSync2 } from "node:child_process";
 import { randomBytes as randomBytes2, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync as existsSync9, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync9, statSync as statSync4, writeFileSync as writeFileSync4 } from "node:fs";
 import { basename as basename2, dirname as dirname2, join as join9, resolve as resolve2 } from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -21514,7 +21515,8 @@ var TEMPLATE_CODE = /* @__PURE__ */ new Map([
   ["b3c03664eae6d4b1572c3353617b0104941047c0b82b2ef0f35abb5804811056", "02bd9ff 2026-11-23"],
   ["a2016ba0c052753669fb5dc494e5d204f9b200599cb05ef8d33fd31db5cf009b", "b182026 2026-11-23"],
   ["5e23680e0898258622924799b93db86e188dfdfe9cefe0ec3be2de4337fec2d0", "f14ec53 2026-11-23"],
-  ["58381e9c43dd2e5cc6df7162500080b5c72af67cc578969ef5ff45b6ea182d7c", "b0bfa3c 2026-11-24"]
+  ["58381e9c43dd2e5cc6df7162500080b5c72af67cc578969ef5ff45b6ea182d7c", "b0bfa3c 2026-11-24"],
+  ["2759136ff7433234b982bbca81501aef6f0936e2ba51d78c50b85e3e36579e90", "da39b83 2026-11-26"]
 ]);
 
 // src/content-files.ts
@@ -23538,8 +23540,9 @@ ${outcomes.filter((outcome) => outcome === "completed").length} of ${briefs.leng
 // src/cli.ts
 var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
+var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-11-25 (129ec9dd)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-11-30 (56529b23)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -23787,6 +23790,7 @@ options timeout:5 attempts:2
       ip.gateway,
       "-v",
       `${KIT_SRC}:/kit:ro`,
+      ...GATEWAY_PACKAGES.flatMap(([name, dir2]) => ["-v", `${dir2}:/node_modules/${name}:ro`]),
       "-v",
       `${runDir}:/run/guild`,
       "-e",
