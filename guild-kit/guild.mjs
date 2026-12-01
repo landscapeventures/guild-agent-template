@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (ff4a5673). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (6675b75c). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -20941,8 +20941,9 @@ var PLATFORM_STATEMENTS = {
   "network-gateway-only": {
     level: "enforced",
     // Decision 065: the agent's own computer still reaches only Guild; the open web is searched and
-    // read by Anthropic, through Guild, never from the agent's machine.
-    text: "The agent's computer can reach only Guild, which passes on its model calls, the outside services it declares, and its web searches. All other network access is blocked."
+    // read by Anthropic, through Guild, never from the agent's machine. Decision 079: and it can
+    // download, read only, from Guild's list of public hosts (apps/runtime/src/download-hosts.ts).
+    text: "The agent's computer can reach only Guild, which passes on its model calls, the outside services it declares, its web searches, and downloads from a short list of public sources of software, fonts and code libraries, recording each one. All other network access is blocked."
   },
   "fresh-environment-per-task": {
     level: "enforced",
@@ -23594,7 +23595,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (ff4a5673)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (6675b75c)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
