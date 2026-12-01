@@ -68,7 +68,13 @@ If the job can't be done well, the agent writes `out/_decline.md` with a short r
 - Everything else Claude Code has, with no permission prompts, since no one is there to answer them.
 - `ask_buyer`; `call_api` when `specialist/settings.json` connects APIs; and the tools of any MCP services you connect.
 
-Claude Code picks the models for its own calls (a subagent, a quick background call) as it does on your machine. Guild accepts any priced Claude model for them, and meters each call.
+Which model runs subagents and Claude Code's own background calls is your choice, `subagentModel` in `specialist/settings.json`:
+
+- `"same"`: the agent's `model`, for every subagent, whatever its definition or Claude asks for.
+- `"cheaper"`: the cheaper Claude model you name in `cheaperModel` (listed under `models` in the manifest), for every subagent and background call.
+- `"agent-decides"`: Claude Code picks, as on your machine (often Haiku for quick calls and some subagents).
+
+A forked subagent, which carries on the agent's own conversation, stays on the agent's model. Guild meters every call, whichever model makes it.
 
 Your agent can also bring the rest of a Claude Code project, kept in `specialist/` under names that aren't hidden (hidden files aren't sent). The runner puts each where Claude Code looks, and Claude Code loads them as a project's own:
 
@@ -83,7 +89,7 @@ Your agent can also bring the rest of a Claude Code project, kept in `specialist
 
 Only project files load: nothing from `~/.claude`. A buyer's files stay data: a `CLAUDE.md` among them is never loaded.
 
-**On OpenAI models**, it has Codex's own tools, as on your machine: the shell (with long-running commands), `apply_patch` to edit files, `view_image` to look at an image, a plan, goals, and a timer to wait on something. It has Codex's bundled skills beside yours, and **subagents**: separate, self-contained pieces of work, sharing the workspace. A subagent may use any OpenAI model Guild prices; its calls go through Guild's gateway and are metered like the agent's. A run's trace shows the agent's own steps, not its subagents'. Web search is **`search_web`**, Guild's tool (a question or search terms), and pages are read with `read_page`, as on Claude models: Codex doesn't offer its own web search, or image generation, through a gateway like Guild's. `ask_buyer`, `call_api` and your MCP services are the same. Replies are capped at Guild's 64,000 tokens; `maxOutputTokens` in `specialist/settings.json` applies to Claude models only.
+**On OpenAI models**, it has Codex's own tools, as on your machine: the shell (with long-running commands), `apply_patch` to edit files, `view_image` to look at an image, a plan, goals, and a timer to wait on something. It has Codex's bundled skills beside yours, and **subagents**: separate, self-contained pieces of work, sharing the workspace. Which model a subagent runs on is your choice, `subagentModel` in `specialist/settings.json`: `"same"` as the agent's `model`, `"cheaper"` for the model in `cheaperModel`, each overriding a role's own `model` and with no model for the agent to name when it starts one, or `"agent-decides"`, where Codex picks any OpenAI model Guild prices. A subagent's calls go through Guild's gateway and are metered like the agent's. A run's trace shows the agent's own steps, not its subagents'. Web search is **`search_web`**, Guild's tool (a question or search terms), and pages are read with `read_page`, as on Claude models: Codex doesn't offer its own web search, or image generation, through a gateway like Guild's. `ask_buyer`, `call_api` and your MCP services are the same. Replies are capped at Guild's 64,000 tokens; `maxOutputTokens` in `specialist/settings.json` applies to Claude models only.
 
 Your agent can also bring its own Codex files, kept in `specialist/`:
 

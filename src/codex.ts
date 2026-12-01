@@ -49,6 +49,7 @@ import {
   type WorkOptions,
   type WorkResult,
 } from "./harness.ts";
+import { pinnedSubagentModel } from "./config.ts";
 import { noVerdict, reviewInstructions, reviewPrompt, VERDICT_SCHEMA, verdictFrom, type Verdict } from "./judgement.ts";
 import type { SessionFiles } from "./session.ts";
 import type { Specialist } from "./specialist.ts";
@@ -58,6 +59,8 @@ import type { Tracer } from "./trace.ts";
 /** Where Codex's folders and start script are. Never the workspace. */
 const STATE_DIR = join(homedir(), ".guild-codex");
 const CODEX_RUN = join(STATE_DIR, "codex-run.sh");
+/** Copies of the agent's subagent roles that name the model the creator pinned (subagentRoles). */
+const PINNED_ROLES_DIR = join(STATE_DIR, "pinned-roles");
 
 /**
  * A task's Codex folders (CODEX_HOME). Each task has its own pair, so nothing one agent brings
@@ -303,6 +306,7 @@ async function writeHooks(specialist: Specialist, home: string): Promise<void> {
 async function subagentRoles(specialist: Specialist): Promise<Record<string, ConfigValue>> {
   const dir = join(specialist.dir, "codex-agents");
   const roles: Record<string, ConfigValue> = {};
+  const pinned = pinnedSubagentModel(specialist.settings);
   for (const file of (await readdir(dir).catch(() => [] as string[])).filter((name) => name.endsWith(".toml")).sort()) {
     const role = file.slice(0, -".toml".length);
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(role) || RESERVED_ROLE_NAMES.has(role)) {
@@ -310,6 +314,18 @@ async function subagentRoles(specialist: Specialist): Promise<Record<string, Con
     }
     if (GATEWAY_SETTINGS.test(await readFile(join(dir, file), "utf8"))) {
       throw new Error(`specialist/codex-agents/${file} changes the model provider. A subagent's model calls go through Guild's gateway, as the agent's do: leave out model_provider, model_providers and the base URLs.`);
+    }
+    // A role's own model wins over Codex's default for subagents, so when the creator pinned the
+    // subagents' model (subagentModel), the role runs from a copy that names that model instead.
+    const text = await readFile(join(dir, file), "utf8");
+    const table = text.search(/^\s*\[/m);
+    const top = table === -1 ? text : text.slice(0, table);
+    if (pinned && /^\s*model\s*=/m.test(top)) {
+      await mkdir(PINNED_ROLES_DIR, { recursive: true });
+      const copy = join(PINNED_ROLES_DIR, file);
+      await writeFile(copy, `${top.replace(/^\s*model\s*=.*$/gm, `model = ${JSON.stringify(pinned)}`)}${table === -1 ? "" : text.slice(table)}`);
+      roles[role] = { config_file: copy };
+      continue;
     }
     roles[role] = { config_file: join(dir, file) };
   }
@@ -329,7 +345,7 @@ interface CodexSetup {
    * For a working session: the agent's subagent roles (subagentRoles). Its plugins and hooks are
    * already in `home`. Left out for review, which has none of the agent's own files.
    */
-  agent?: { roles: Record<string, ConfigValue> };
+  agent?: { roles: Record<string, ConfigValue>; subagentModel?: string };
 }
 
 /** Codex, pointed at Guild's gateway for every model call. */
@@ -374,9 +390,13 @@ async function codexWith({ instructions, servers, env = {}, home, agent }: Codex
         image_generation: own,
         unbounded_connection_retries: false,
         memories: false,
+        // A pinned subagent model (subagentModel) holds only if the agent can't name another when
+        // it starts one, so Codex doesn't offer that then.
+        ...(own && agent.subagentModel ? { multi_agent_v2: { expose_spawn_agent_model_overrides: false } } : {}),
       },
-      // Subagents, with the agent's own roles. Any OpenAI model, each call metered by Guild.
-      agents: own ? { enabled: true, ...agent.roles } : { enabled: false },
+      // Subagents, with the agent's own roles. Any OpenAI model, each call metered by Guild, unless
+      // the creator pinned their model (subagentModel in specialist/settings.json).
+      agents: own ? { enabled: true, ...(agent.subagentModel ? { default_subagent_model: agent.subagentModel } : {}), ...agent.roles } : { enabled: false },
       // A question to the buyer goes through ask_buyer (src/tools.ts).
       tools: { experimental_request_user_input: { enabled: false }, update_plan: { enabled: true } },
       // Codex's bundled skills beside the agent's own (in its workspace), as on the creator's machine.
@@ -698,7 +718,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
       servers: { ...tools.config, ...services.config },
       env: services.env,
       home,
-      agent: { roles: await subagentRoles(specialist) },
+      agent: { roles: await subagentRoles(specialist), subagentModel: pinnedSubagentModel(settings) },
     });
     let prompt = sessionPrompt(options);
     for (let turn = 1; ; turn++) {

@@ -45,6 +45,15 @@ export interface Settings {
   /** Reviews the work against specialist/rubric.md before delivery. Also listed in the manifest. */
   reviewModel: string;
   /**
+   * Which model runs the subagents the agent starts and the harness's own background calls:
+   * "same" as `model`, "cheaper" for `cheaperModel`, or "agent-decides" to leave it to Claude Code
+   * or Codex. Guild asks the creator to choose; an older agent that doesn't say runs as
+   * "agent-decides", as it always has.
+   */
+  subagentModel?: "same" | "cheaper" | "agent-decides";
+  /** With `subagentModel: "cheaper"`: the model subagents and background calls run on. */
+  cheaperModel?: string;
+  /**
    * Steps (model replies) in one working session before the runner starts the next stretch itself.
    * A technical limit, raised to at least 300, never told to the agent, and never the end of a task
    * (Guild decision 064).
@@ -65,6 +74,13 @@ export interface Settings {
   /** Files the agent must write to out/ for the work to count as done. */
   requiredOutputs: string[];
   connections: { services: ServiceConnection[]; apis: ApiConnection[] };
+}
+
+/** The model subagents and background calls are pinned to, or undefined when the harness chooses. */
+export function pinnedSubagentModel(settings: Settings): string | undefined {
+  if (settings.subagentModel === "same") return settings.model;
+  if (settings.subagentModel === "cheaper") return settings.cheaperModel;
+  return undefined;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
