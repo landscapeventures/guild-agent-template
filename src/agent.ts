@@ -164,7 +164,10 @@ async function work(options: WorkOptions): Promise<WorkResult> {
         settingSources: ["project"],
         // A buyer's files, and the delivery a revision starts from, are data: a CLAUDE.md among
         // them is read as a file, never loaded as instructions.
-        settings: { claudeMdExcludes: [`${workdir}/input/**`, `${workdir}/previous/**`] },
+        // WebFetch's domain check asks claude.ai first, which refuses calls from Guild's containers,
+        // so every fetch failed ("Unable to verify if domain … is safe to fetch"). Skipped, as the
+        // runtime is open (Guild decision 081): the page is fetched as on the creator's machine.
+        settings: { claudeMdExcludes: [`${workdir}/input/**`, `${workdir}/previous/**`], skipWebFetchPreflight: true },
         skills: "all",
         plugins: await pluginDirs(specialist),
         mcpServers: {

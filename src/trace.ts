@@ -17,7 +17,7 @@ type Stage = "prepare" | "work" | "check" | "review" | "revise" | "deliver" | "w
 type Target = "skills" | "references" | "input" | "previous" | "out" | "scratch" | "workspace" | "none";
 type StepError = "timeout" | "command_failed" | "not_found" | "permission" | "refused" | "other";
 
-const TOOLS = new Set(["Read", "Write", "Edit", "MultiEdit", "Bash", "Glob", "Grep", "Skill", "TodoWrite", "Task", "NotebookEdit"]);
+const TOOLS = new Set(["Read", "Write", "Edit", "MultiEdit", "Bash", "Glob", "Grep", "Skill", "TodoWrite", "Task", "NotebookEdit", "Agent", "WebFetch", "WebSearch"]);
 const MCP_TOOL = /^mcp__[A-Za-z0-9_-]{1,64}__[A-Za-z0-9_-]{1,64}$/;
 const SAFE_FILE = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,199}$/;
 const MAX_STEPS = 4000;
