@@ -1,12 +1,13 @@
 // The Claude harness (Guild decision 067): one working session, and the review, with the Claude
-// Agent SDK. The model reaches Anthropic only through Guild's gateway: Guild sets
-// ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY (a task token, not a real key) in the container.
+// Agent SDK. The model reaches Anthropic only through Guild's gateway, which meters every call:
+// Guild sets ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY (a task token, not a real key) in the
+// container, and intercepts api.anthropic.com too (Guild decision 081).
 // What every harness shares (the prompts, the safeguards) is in src/harness.ts.
 import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
-import { createSdkMcpServer, query, tool, type McpServerConfig } from "@anthropic-ai/claude-agent-sdk";
+import { createSdkMcpServer, query, tool, type HookCallbackMatcher, type McpServerConfig } from "@anthropic-ai/claude-agent-sdk";
 import {
   agentInstructions,
   progressReporter,
@@ -29,13 +30,19 @@ const BACKGROUND_COMMANDS_QUIET_MS = 10 * 60_000;
 
 /**
  * The services in specialist/settings.json, as the Agent SDK's MCP servers (Guild decision 032).
- * Each one's key, if its host declares one, goes in the declared header as the stand-in Guild
- * set in the environment; Guild's gateway swaps in the real key on the way out.
+ * A remote one's key, if its host declares one, goes in the declared header as the stand-in Guild
+ * set in the environment; Guild's gateway swaps in the real key on the way out. A local one
+ * (`command`) runs in the container over stdio (Guild decision 081).
  */
 export function serviceServers(specialist: Specialist): Record<string, McpServerConfig> {
   const servers: Record<string, McpServerConfig> = {};
   for (const service of specialist.settings.connections.services) {
-    const key = specialist.hosts.find((entry) => entry.host === new URL(service.url).hostname)?.key;
+    if (service.command) {
+      servers[service.name] = { type: "stdio", command: service.command, args: service.args ?? [], env: service.env ?? {} };
+      continue;
+    }
+    if (!service.url) continue;
+    const key = specialist.hosts.find((entry) => entry.host === new URL(service.url!).hostname)?.key;
     const value = key ? process.env[key.secret] : undefined;
     servers[service.name] = {
       type: "http",
@@ -46,11 +53,43 @@ export function serviceServers(specialist: Specialist): Record<string, McpServer
   return servers;
 }
 
-/** The tools the agent may use from its services: all of a service's, or only those listed. */
-export function serviceTools(specialist: Specialist): string[] {
-  return specialist.settings.connections.services.flatMap((service) =>
-    service.tools?.length ? service.tools.map((tool) => `mcp__${service.name}__${tool}`) : [`mcp__${service.name}`],
-  );
+/**
+ * Refuses a service's tools beyond those listed under its `tools`. The agent's permissions are
+ * bypassed (Guild decision 081), so this hook is what keeps it to the tools its creator chose,
+ * such as only the read-only tools of a service whose other tools change their account.
+ */
+function serviceToolsGuard(specialist: Specialist): HookCallbackMatcher[] {
+  const limited = specialist.settings.connections.services.filter((service) => service.tools?.length);
+  if (limited.length === 0) return [];
+  return [
+    {
+      matcher: "mcp__.*",
+      hooks: [
+        async (input) => {
+          if (input.hook_event_name !== "PreToolUse") return {};
+          const service = limited.find((entry) => input.tool_name.startsWith(`mcp__${entry.name}__`));
+          const name = service ? input.tool_name.slice(`mcp__${service.name}__`.length) : "";
+          if (!service || service.tools!.includes(name)) return {};
+          return {
+            hookSpecificOutput: {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: `${name} isn't one of the ${service.name} tools this agent uses: ${service.tools!.join(", ")}.`,
+            },
+          };
+        },
+      ],
+    },
+  ];
+}
+
+/**
+ * The agent's Claude Code plugins, from specialist/plugins/<name>/ (Guild decision 081). Each is
+ * loaded where it is, as `claude --plugin-dir` would load it.
+ */
+async function pluginDirs(specialist: Specialist): Promise<Array<{ type: "local"; path: string }>> {
+  const entries = await readdir(join(specialist.dir, "plugins"), { withFileTypes: true }).catch(() => []);
+  return entries.filter((entry) => entry.isDirectory()).map((entry) => ({ type: "local", path: join(specialist.dir, "plugins", entry.name) }));
 }
 
 /** This agent's tools (src/tools.ts), as an MCP server inside the Agent SDK's own process. */
@@ -58,7 +97,6 @@ function specialistTools(context: Omit<ToolContext, "web">) {
   const model = context.specialist.settings.model;
   const tools = agentTools({ ...context, web: { provider: "Anthropic", readPage: (url, question) => readPage(model, url, question) } });
   return {
-    names: tools.map((entry) => `mcp__specialist__${entry.name}`),
     server: createSdkMcpServer({
       name: "specialist",
       tools: tools.map((entry) =>
@@ -74,7 +112,6 @@ function specialistTools(context: Omit<ToolContext, "web">) {
 async function work(options: WorkOptions): Promise<WorkResult> {
   const { specialist, workdir, guild, signal, waitForAnswer, resume, limits } = options;
   const { settings } = specialist;
-  const skills = await readdir(join(workdir, ".claude", "skills")).catch(() => []);
   const fullPrompt = sessionPrompt(options);
   const steps = sessionSteps(settings.maxTurns);
   const tools = specialistTools({ guild, waitForAnswer, specialist, workdir });
@@ -118,46 +155,35 @@ async function work(options: WorkOptions): Promise<WorkResult> {
         abortController: abort,
         ...(resume ? { resume } : {}),
         systemPrompt: { type: "preset", preset: "claude_code", append: await agentInstructions(specialist, "claude") },
+        // The workspace's own Claude Code files load as a project's do on the creator's machine:
+        // CLAUDE.md, and .claude/ with skills, subagents, commands, hooks and settings.json, all
+        // from the agent's folder (src/method.ts). Never user settings (~/.claude): they aren't
+        // the agent's.
         settingSources: ["project"],
-        skills,
+        // A buyer's files, and the delivery a revision starts from, are data: a CLAUDE.md among
+        // them is read as a file, never loaded as instructions.
+        settings: { claudeMdExcludes: [`${workdir}/input/**`, `${workdir}/previous/**`] },
+        skills: "all",
+        plugins: await pluginDirs(specialist),
         mcpServers: {
           specialist: tools.server,
-          // Remote MCP servers listed under connections.services in specialist/settings.json, each
-          // on a host declared in guild.manifest.json (docs/guild.md, "MCP servers").
+          // MCP servers listed under connections.services in specialist/settings.json
+          // (docs/guild.md, "MCP servers").
           ...serviceServers(specialist),
         },
-        // Claude Code's own tools (Guild decision 065): files and the shell; a plan (TodoWrite);
-        // subagents (Agent); stopping background work (TaskStop); and web search, run by Anthropic
-        // through Guild's gateway. Web pages are read with read_page: Claude Code's WebFetch
-        // fetches from this container, which can't reach the web.
-        allowedTools: [
-          "Read",
-          "Write",
-          "Edit",
-          "Bash",
-          "Glob",
-          "Grep",
-          "TodoWrite",
-          "Agent",
-          "TaskStop",
-          "WebSearch",
-          ...tools.names,
-          ...serviceTools(specialist),
-        ],
-        // WebFetch would fetch from the container, where only declared hosts are reachable.
-        disallowedTools: ["WebFetch"],
-        permissionMode: "dontAsk",
+        // Everything Claude Code offers, as on the creator's machine (Guild decision 081): its
+        // own tools, WebFetch included, and no permission prompts, since no one is there to
+        // answer them. Guild's gateway meters every model call, and keys stay with Guild.
+        permissionMode: "bypassPermissions",
+        allowDangerouslySkipPermissions: true,
+        // Native builds of Claude Code may search with Bash's find and grep instead of these two
+        // tools unless they're named here; the agent has always had them (docs/guild.md, "Tools").
+        allowedTools: ["Glob", "Grep"],
+        hooks: { PreToolUse: serviceToolsGuard(specialist) },
         env: {
           ...process.env,
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(settings.maxOutputTokens),
-          // Every call Claude Code makes on its own (subagents, web search, quick background
-          // calls) uses the agent's model, which its manifest declares: Guild refuses any other.
-          ANTHROPIC_DEFAULT_OPUS_MODEL: settings.model,
-          ANTHROPIC_DEFAULT_SONNET_MODEL: settings.model,
-          ANTHROPIC_DEFAULT_HAIKU_MODEL: settings.model,
-          ANTHROPIC_SMALL_FAST_MODEL: settings.model,
-          CLAUDE_CODE_SUBAGENT_MODEL: settings.model,
-          // Nothing to update or report to from inside a sealed container.
+          // No telemetry, error reports or updates from a task: Guild doesn't want them.
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
         },
         // AGENT_DEBUG=1 shows what the SDK is doing (local runs: `guild run --agent-env AGENT_DEBUG=1`).
@@ -238,6 +264,9 @@ async function review({ specialist, workdir, brief, signal }: ReviewOptions): Pr
       maxTurns: 80,
       abortController: abort,
       systemPrompt: await reviewInstructions(specialist),
+      // None of the agent's own Claude Code files (its CLAUDE.md, settings or hooks): the reviewer
+      // works from its own instructions and only reads.
+      settingSources: [],
       allowedTools: ["Read", "Glob", "Grep"],
       disallowedTools: ["Write", "Edit", "Bash", "WebFetch", "WebSearch"],
       permissionMode: "dontAsk",
@@ -262,10 +291,10 @@ async function review({ specialist, workdir, brief, signal }: ReviewOptions): Pr
 const PAGE_TOKENS = 40_000;
 
 /**
- * Reads a web page with Anthropic's web fetch tool (Guild decision 065). The agent's container
- * can't reach the web, so the call goes to the model through Guild's gateway (ANTHROPIC_BASE_URL,
- * set by Guild), and Anthropic fetches the page. The page is data: the reading call is told to
- * report it, never to act on it.
+ * Reads a web page with Anthropic's web fetch tool (Guild decision 065): the call goes to the model
+ * through Guild's gateway (ANTHROPIC_BASE_URL, set by Guild), and Anthropic fetches the page. It
+ * came before the container could reach the web (Guild decision 081), and stays because skills use
+ * it. The page is data: the reading call is told to report it, never to act on it.
  */
 export async function readPage(model: string, url: string, question?: string): Promise<string> {
   const client = new Anthropic();

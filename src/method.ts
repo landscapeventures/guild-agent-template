@@ -18,7 +18,7 @@
 // progress), and then delivers what's in out/ to the creator's sign-off with the reviewer's last
 // notes. Nothing is thrown away: the task fails only if nothing was made, the agent broke, or it
 // declined.
-import { cp, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { guildClient, type Budget, type GuildClient, type StartTaskRequest } from "./guild.ts";
 import { harnessFor, loadHarness, safeguardReason, type WorkLimits, type WorkOptions, type WorkResult } from "./harness.ts";
@@ -225,6 +225,8 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
  *   references/         your reference library (specialist/references)
  *   .claude/skills/     your skills (specialist/skills), loaded by the harness
  *   .agents/skills      the same folder, where Codex looks for skills
+ *   CLAUDE.md, .claude/ your Claude Code project files, if you have them: specialist/CLAUDE.md,
+ *                       agents/, commands/, hooks/ and claude-settings.json (as .claude/settings.json)
  *   out/                what the agent delivers
  */
 async function prepareWorkspace(specialist: Specialist, workdir: string, task: StartTaskRequest, guild: GuildClient): Promise<void> {
@@ -243,6 +245,26 @@ async function prepareWorkspace(specialist: Specialist, workdir: string, task: S
   // Codex looks for skills in .agents/skills: the same folder, under its name too (decision 067).
   await mkdir(join(workdir, ".agents"), { recursive: true });
   await symlink(join("..", ".claude", "skills"), join(workdir, ".agents", "skills")).catch(() => {});
+  // The rest of a Claude Code project, if the agent has it (decision 081), where Claude Code looks.
+  // They're kept in specialist/ under names that aren't hidden, since hidden files aren't sent.
+  // Plugins (specialist/plugins/) are loaded from where they are (src/agent.ts).
+  for (const [from, to] of [
+    ["CLAUDE.md", "CLAUDE.md"],
+    ["agents", join(".claude", "agents")],
+    ["commands", join(".claude", "commands")],
+    ["hooks", join(".claude", "hooks")],
+    ["claude-settings.json", join(".claude", "settings.json")],
+  ] as const) {
+    await cp(join(specialist.dir, from), join(workdir, to), { recursive: true }).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  }
+  // Files from Guild arrive without their modes: a hook a setting runs as a program needs to be one.
+  for (const name of await readdir(join(workdir, ".claude", "hooks"), { recursive: true }).catch(() => [] as string[])) {
+    await chmod(join(workdir, ".claude", "hooks", name), 0o755).catch(() => {});
+  }
+  // The buyer's files only ever go in input/ (and a revision's in previous/): data the agent reads,
+  // never configuration Claude Code loads (src/agent.ts).
   for (const file of task.files) {
     await writeFile(join(workdir, "input", file.name), await guild.readFile(file.name));
   }

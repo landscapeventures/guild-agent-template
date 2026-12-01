@@ -9,9 +9,10 @@
 // Each tool is described once here, and each harness (src/agent.ts for Claude models, src/codex.ts
 // for OpenAI's) serves them to its model in its own way (Guild decision 067).
 //
-// Add your own tools below. An outside service must be reached over HTTPS at a host listed under
-// `network.hosts` in guild.manifest.json; everything else is blocked on Guild. Read API keys from
-// environment variables, never from the code or the image. On Guild the variable holds a
+// Add your own tools below. The container reaches the internet (Guild decision 081); a service
+// that needs a key must be called over HTTPS at a host listed under `network.hosts` in
+// guild.manifest.json, with the key declared there. Read API keys from environment variables,
+// never from the code or the image. On Guild the variable holds a
 // stand-in, and Guild's gateway swaps in the real key on the way out, so send it as it is, in
 // exactly the place the manifest declares.
 //
@@ -115,7 +116,7 @@ export function agentTools({ guild, waitForAnswer, answerLater, specialist, work
     ),
     tool(
       "read_page",
-      `Read a public web page and get back what it says, answering a question about it if you give one. Use it for any URL you need to read (from a web search, the brief or a file). The agent's own computer can't reach the internet: ${web.provider} fetches the page, through Guild.`,
+      `Read a public web page and get back what it says, answering a question about it if you give one. Use it for any URL you need to read (from a web search, the brief or a file). ${web.provider} fetches the page, through Guild, and answers from it.`,
       {
         url: z.string().url().max(2000),
         question: z.string().max(2000).optional().describe("What you want from the page. Leave out to get its main content as Markdown."),
