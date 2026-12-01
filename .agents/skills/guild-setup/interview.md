@@ -252,7 +252,7 @@ Only for an agent with the brief chat. Without it the chat already works from th
 Mostly your recommendations, confirmed with a multiple-choice question.
 
 **Ask (multiple choice)**
-- The model was chosen at the start (`SKILL.md`, "Starting", step 5). Name it back and ask if they'd like to change it now that they've seen the work, with the same choices and costs. Never change it without their answer.
+- The model, and the one its helpers use, were chosen at the start (`SKILL.md`, "Starting", step 4). Name them back and ask if they'd like to change either now that they've seen the work, with the same choices and costs. Never change them without their answer.
 - Which model reviews it? The same model is safest; a cheaper one if the checks are mechanical.
 - How many revisions should a buyer get, if they ask with feedback after delivery? (`revisions.included`, 1 to 5; the creator pays each revision's model cost. These aren't the agent's rounds of fixes inside a task.) Recommend 1, or 2 if clients usually go back and forth.
 
