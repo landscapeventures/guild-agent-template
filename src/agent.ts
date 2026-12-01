@@ -24,6 +24,9 @@ import type { Specialist } from "./specialist.ts";
 import { agentTools, MAX_REPLY_CHARS, type ToolContext } from "./tools.ts";
 import type { Tracer } from "./trace.ts";
 
+/** How long background commands alone, with nothing else happening, keep a finished session open. */
+const BACKGROUND_COMMANDS_QUIET_MS = 10 * 60_000;
+
 /**
  * The services in specialist/settings.json, as the Agent SDK's MCP servers (Guild decision 032).
  * Each one's key, if its host declares one, goes in the declared header as the stand-in Guild
@@ -87,6 +90,24 @@ async function work(options: WorkOptions): Promise<WorkResult> {
 
   // A safeguard stops the session (decision 064); nothing else does.
   const safeguards = watchSafeguards(limits, abort);
+  // Background work the agent started (subagents, background commands, monitors) that hasn't
+  // finished. When the agent ends its turn while some is running, the session stays open, as it
+  // does in the creator's own Claude Code: the SDK wakes the agent with each one's result and gives
+  // it another turn. Ending on the first result instead killed a reviewer subagent mid-call.
+  let background: Array<{ task_type: string }> = [];
+  let held: WorkResult | undefined;
+  // Background commands alone (a dev server left running) hold the session only while they're
+  // still writing something: after a quiet spell the agent's last result stands.
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  let stoppedWaiting = false;
+  const waitQuietly = () => {
+    clearTimeout(quiet);
+    if (!held || !background.length || background.some((task) => task.task_type !== "local_bash")) return;
+    quiet = setTimeout(() => {
+      stoppedWaiting = true;
+      abort.abort();
+    }, BACKGROUND_COMMANDS_QUIET_MS);
+  };
   try {
     for await (const message of query({
       prompt: fullPrompt,
@@ -145,6 +166,8 @@ async function work(options: WorkOptions): Promise<WorkResult> {
     })) {
       options.trace?.observe(message as Parameters<Tracer["observe"]>[0]);
       if (message.type === "system" && message.subtype === "init") sessionId = message.session_id;
+      if (message.type === "system" && message.subtype === "background_tasks_changed") background = message.tasks.filter((task) => !task.ambient);
+      waitQuietly();
       if (message.type === "assistant") {
         const id = message.message?.id ?? message.uuid;
         if (!replies.has(id)) {
@@ -156,7 +179,14 @@ async function work(options: WorkOptions): Promise<WorkResult> {
       if (message.type === "result" && safeguards.reached()) break;
       if (message.type === "result") {
         // A "success" result can still carry an API error (is_error): treat that as a failure.
-        if (message.subtype === "success" && !message.is_error) return { ok: true, summary: message.result, sessionId, turns };
+        if (message.subtype === "success" && !message.is_error) {
+          const done: WorkResult = { ok: true, summary: message.result, sessionId, turns };
+          if (!background.length) return done;
+          // Still waiting on its own background work: keep the session open (see `background`).
+          held = done;
+          waitQuietly();
+          continue;
+        }
         if (message.subtype === "error_max_turns") {
           return { ok: false, stopped: "steps", summary: `The session used all ${steps} of its steps.`, sessionId, turns };
         }
@@ -174,6 +204,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
       }
     }
   } catch (error) {
+    if (stoppedWaiting && held && !safeguards.reached()) return held;
     if (!safeguards.reached()) {
       if (TEMPORARY_ERROR.test(String((error as Error)?.message ?? error))) {
         return { ok: false, temporary: true, summary: `The work stopped early: ${String((error as Error)?.message ?? error).slice(0, 300)}`, sessionId, turns };
@@ -181,9 +212,11 @@ async function work(options: WorkOptions): Promise<WorkResult> {
       throw error;
     }
   } finally {
+    clearTimeout(quiet);
     safeguards.stop();
   }
   const wrapUp = safeguards.reached();
+  if (!wrapUp && held) return held;
   if (wrapUp) return { ok: false, stopped: wrapUp, summary: wrapUp === "time" ? "The task reached its time ceiling." : "The task reached its cost ceiling.", sessionId, turns };
   return { ok: false, summary: "The work ended without a result.", sessionId, turns };
 }
