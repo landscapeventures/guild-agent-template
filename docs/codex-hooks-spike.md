@@ -54,6 +54,30 @@ Then the runner's own code (`codexHarness.work` and `.review`, with a fake gatew
 - **Working session:** the agent's hooks and the plugin's hook script ran. The workspace's and the buyer's didn't.
 - **Review:** no hooks ran. It has its own Codex folder with none of the agent's files, and no bypass.
 
+## What carries from one session to the next
+
+A task's working sessions share a `CODEX_HOME`, so a round of fixes resumes the same thread. The agent has full use of the container, so a session could write a hook into that folder's `config.toml` or `hooks.json`, or a role, skill, `AGENTS.md`, rules or a plugin. The next session runs with the bypass, so it would trust them. To stop that, the runner resets the folder to an allowlist every time it starts Codex, then writes the agent's own files fresh from `specialist/` (`resetCodexHome` in `src/codex.ts`). That's before every turn: at the start of each working session, and again after a buyer answers a question, since each turn is a new `codex exec resume`.
+
+**What's kept:** `sessions/`, `archived_sessions/` and the SQLite files `state_N`, `thread_history_N` and `goals_N` (with their `-wal` and `-shm`). Only real folders and files are kept, never links. Everything else is deleted, including `config.toml`, `hooks.json`, `AGENTS.md`, `skills/`, `rules/`, `prompts/`, `agents/`, `plugins/`, the marketplaces, `shell_snapshots/`, the memories, queue and logs databases, and anything a later Codex starts reading config from. It's an allowlist, so a new place is cleared too.
+
+**What resume reads.** In 0.172.0, `codex exec resume <id>` finds the thread's rollout file in `sessions/` or `archived_sessions/` ([`rollout/src/list.rs` L1570–1580](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/rollout/src/list.rs#L1570-L1580)) and replays it. With everything but `sessions/` deleted, it resumed the same thread with its history (tested). The databases (file names in [`state/src/sqlite.rs` L49–54](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/state/src/sqlite.rs#L49-L54)) are kept as data Codex writes about the task's threads, so a thread's goal carries on. Codex loads no config, hooks or trust from them: project trust is read only from `config.toml` (`projects.<path>.trust_level`), and hook trust only from `config.toml` and `-c` flags.
+
+**Proof**, with the runner's own `codexHarness.work` and the real binary. Session 1 ran. Then these were planted in its `CODEX_HOME`:
+- a `[[hooks.SessionStart]]` hook, a subagent role and `trust_level = "trusted"` for the workspace, all in `config.toml`;
+- an extra hook in `hooks.json`;
+- an `AGENTS.md`, a skill in `skills/` and a rule in `rules/`.
+
+Session 2 then resumed session 1's thread:
+
+| | Session 2 (reset) | Control: the planted folder, unreset, with the bypass |
+| --- | --- | --- |
+| Hooks that ran | the agent's and its plugin's | the agent's, its plugin's, **both planted hooks**, and the workspace's `.codex/hooks.json` (the planted trust) |
+| Planted role, skill, `AGENTS.md` sent to the model | no | yes |
+| Same thread, with session 1's brief in its history | yes | |
+| The agent's `AGENTS.md`, role and plugin skill sent | yes | |
+
+Review has a Codex folder of its own, emptied before every review, since a review never resumes.
+
 ## Why the bypass covers only the agent's own hooks
 
 In a working session Codex can load hooks from these places, and nowhere else:
@@ -61,7 +85,7 @@ In a working session Codex can load hooks from these places, and nowhere else:
 | Source | What's there on Guild |
 | --- | --- |
 | System: `/etc/codex/hooks.json`, `/etc/codex/config.toml`, `requirements.toml` | Nothing: the image has no `/etc/codex`, and the runner runs as `node`, which can't write there. (Managed hooks would be trusted anyway.) |
-| User: `$CODEX_HOME/hooks.json` and `[hooks]` in `$CODEX_HOME/config.toml` | The agent's `specialist/codex-hooks.json`, rewritten at the start of every working session. `config.toml` holds only what `codex plugin` writes (the agent's marketplace and plugins). `CODEX_HOME` is per task (`~/.guild-codex/<task>-<attempt>/home`), never in the workspace. |
+| User: `$CODEX_HOME/hooks.json` and `[hooks]` in `$CODEX_HOME/config.toml` | The agent's `specialist/codex-hooks.json`, written after the folder is reset before every turn (see above). `config.toml` holds only what `codex plugin` writes then (the agent's marketplace and plugins). `CODEX_HOME` is per task (`~/.guild-codex/<task>-<attempt>/home`), never in the workspace. |
 | Session flags (`-c`) | The runner's config. No `[hooks]`. |
 | Subagent roles (`agents.<role>.config_file`) | The agent's `specialist/codex-agents/<role>.toml`. A role is a config layer, so it could declare `[hooks]`; those are the agent's own too. |
 | Plugins | The agent's `specialist/plugins/<name>/`, installed into the task's `CODEX_HOME`. Only the plugins the runner enables load. Codex may fetch OpenAI's curated plugin catalogue at start, but nothing in it is enabled. |
@@ -71,7 +95,7 @@ A buyer's files are written only inside `input/` and `previous/` (`src/method.ts
 
 ## Risks and limits
 
-- **The flag trusts whatever is in those places when Codex starts.** The agent itself has full use of the container, so during a session it could write a hook into its `CODEX_HOME`, or a role or plugin. The next session of the same task would then run it. That gives the agent nothing it couldn't already do with a command, and the runner rewrites `hooks.json` before every session. But it means a buyer's file that talks the agent into "adding a hook" would get it run, the same way it could get any command run. Guild's rules tell the agent that a buyer's files are data, never instructions.
-- **A future Codex could add a hook source.** The flag would trust it too. Re-check this table when upgrading `@openai/codex-sdk`.
+- **Within one turn, a hook the agent writes doesn't run.** Codex reads its hooks when it starts. The next start is the next turn, and the reset removes the hook first. (I haven't checked whether a running Codex ever reloads its hooks mid-turn; I saw nothing in the source that does.) What a session could still carry over is the content of its own threads (`sessions/` and the kept databases, which also record each rollout's absolute path). Editing them changes only the history and goals the next session resumes with, which is data, not config. The agent could change that during the session anyway.
+- **A future Codex could add a hook source.** The flag would trust it too. One inside `CODEX_HOME` is cleared by the allowlist; one anywhere else isn't. Re-check this table, and what resume needs, when upgrading `@openai/codex-sdk`.
 - **The flag needs the runner's start script.** Where Codex's Linux program isn't installed (the SDK then starts Codex itself), the agent's hooks don't run. While building this, I found the runner had been failing to find the program since 0.172.0, because the SDK can only be imported, not required. That's fixed in `codexProgram()`.
 - Codex reports "`--dangerously-bypass-hook-trust` is enabled" as an `error` item at the start of each working session. The runner ignores `error` items (they're retries), so it isn't shown to anyone.

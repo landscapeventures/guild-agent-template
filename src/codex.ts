@@ -59,14 +59,41 @@ const STATE_DIR = join(homedir(), ".guild-codex");
 const CODEX_RUN = join(STATE_DIR, "codex-run.sh");
 
 /**
- * A task's Codex folders (CODEX_HOME). Working sessions share one, with the agent's hooks and
- * plugins, and its sessions, so a round of fixes carries on the same one. Review has its own, with
- * none of the agent's files. Each task has its own pair, so nothing one agent brings reaches
- * another task.
+ * A task's Codex folders (CODEX_HOME). Each task has its own pair, so nothing one agent brings
+ * reaches another task.
+ *
+ * Working sessions share one, so a round of fixes carries on the same thread. Before each turn
+ * (each start of Codex) it's reset to the threads alone (resetCodexHome), then the agent's hooks
+ * and plugins are written fresh from specialist/: whatever a session wrote there (a hook, a
+ * config.toml, a plugin) is gone before Codex starts again and runs hooks without a person
+ * trusting them (docs/codex-hooks-spike.md).
+ *
+ * Review has its own, emptied before each review, with none of the agent's files.
  */
 function codexHomes(workdir: string): { work: string; review: string } {
   const root = join(STATE_DIR, basename(workdir));
   return { work: join(root, "home"), review: join(root, "review-home") };
+}
+
+/**
+ * What a working session's Codex folder keeps from one start of Codex to the next: only the
+ * task's own threads, so the next turn or session can resume them. Codex 0.172.0 resumes a
+ * thread from its rollout file in sessions/ (or archived_sessions/) alone; its SQLite databases of
+ * threads, their history and their goals are kept too, as data Codex writes about the threads, so
+ * a goal carries on.
+ * Everything else goes, including config.toml, hooks.json, AGENTS.md, skills/, rules/, prompts/,
+ * agents/, plugins/ and the marketplaces, and anything a later Codex starts reading config from.
+ */
+const KEPT_IN_CODEX_HOME = /^(sessions|archived_sessions|(state|thread_history|goals)_\d+\.sqlite(-wal|-shm)?)$/;
+
+/** Resets a working session's Codex folder to what KEPT_IN_CODEX_HOME allows. */
+async function resetCodexHome(home: string): Promise<void> {
+  await mkdir(home, { recursive: true });
+  for (const entry of await readdir(home, { withFileTypes: true })) {
+    // A thread folder or database, not a link to one somewhere else.
+    const kept = KEPT_IN_CODEX_HOME.test(entry.name) && (entry.name.includes(".sqlite") ? entry.isFile() : entry.isDirectory());
+    if (!kept) await rm(join(home, entry.name), { recursive: true, force: true });
+  }
 }
 
 /** The marketplace the agent's plugins are installed from, in its task's Codex folder. */
@@ -186,58 +213,50 @@ async function makeScriptsRunnable(dir: string): Promise<void> {
   }
 }
 
-const pluginsInstalled = new Map<string, Promise<void>>();
-
 /**
- * The agent's plugins (Guild decision 081), from specialist/plugins/<name>/, installed once a task
- * into its Codex folder: copied into a marketplace of their own there, then added with Codex's
- * `plugin` command, as a creator would locally. A plugin may have a .codex-plugin/ or a
+ * The agent's plugins (Guild decision 081), from specialist/plugins/<name>/, installed afresh
+ * before each turn of a working session into its task's Codex folder (after resetCodexHome):
+ * copied into a marketplace of their own there, then added with Codex's `plugin` command, as a creator would
+ * locally. A plugin may have a .codex-plugin/ or a
  * .claude-plugin/ manifest; Codex reads either. Its skills (skills/), hooks (hooks/hooks.json)
  * and anything else its manifest names load with it.
  */
-function installPlugins(specialist: Specialist, home: string): Promise<void> {
-  let done = pluginsInstalled.get(home);
-  if (!done) {
-    done = (async () => {
-      const entries = await readdir(join(specialist.dir, "plugins"), { withFileTypes: true }).catch(() => []);
-      const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-      if (folders.length === 0) return;
-      if (process.platform !== "linux" || !codexProgram()) {
-        console.error("The agent's plugins weren't installed: Codex's program isn't installed on this runner.");
-        return;
-      }
-      const marketplace = join(home, "agent-plugins");
-      await rm(marketplace, { recursive: true, force: true });
-      const plugins: Array<{ name: string; source: { source: "local"; path: string } }> = [];
-      for (const folder of folders) {
-        const to = join(marketplace, "plugins", folder);
-        await cp(join(specialist.dir, "plugins", folder), to, { recursive: true });
-        await makeScriptsRunnable(to);
-        let manifest: { name?: unknown } | null = null;
-        for (const path of [join(to, ".codex-plugin", "plugin.json"), join(to, ".claude-plugin", "plugin.json")]) {
-          manifest ??= await readFile(path, "utf8").then((text) => JSON.parse(text) as { name?: unknown }, () => null);
-        }
-        // Guild doesn't send hidden folders, so a plugin usually arrives without its manifest. Codex
-        // needs one: it gets the plainest, named after its folder, with Codex's usual layout.
-        if (!manifest) {
-          await mkdir(join(to, ".codex-plugin"), { recursive: true });
-          await writeFile(join(to, ".codex-plugin", "plugin.json"), JSON.stringify({ name: folder }));
-        }
-        plugins.push({ name: typeof manifest?.name === "string" && manifest.name ? manifest.name : folder, source: { source: "local", path: `./plugins/${folder}` } });
-      }
-      await mkdir(join(marketplace, ".agents", "plugins"), { recursive: true });
-      await writeFile(join(marketplace, ".agents", "plugins", "marketplace.json"), JSON.stringify({ name: PLUGIN_MARKETPLACE, plugins }, null, 2));
-      await codexCommand(home, ["plugin", "marketplace", "add", marketplace]);
-      for (const plugin of plugins) await codexCommand(home, ["plugin", "add", `${plugin.name}@${PLUGIN_MARKETPLACE}`]);
-    })();
-    pluginsInstalled.set(home, done);
+async function installPlugins(specialist: Specialist, home: string): Promise<void> {
+  const entries = await readdir(join(specialist.dir, "plugins"), { withFileTypes: true }).catch(() => []);
+  const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  if (folders.length === 0) return;
+  if (process.platform !== "linux" || !codexProgram()) {
+    console.error("The agent's plugins weren't installed: Codex's program isn't installed on this runner.");
+    return;
   }
-  return done;
+  const marketplace = join(home, "agent-plugins");
+  await rm(marketplace, { recursive: true, force: true });
+  const plugins: Array<{ name: string; source: { source: "local"; path: string } }> = [];
+  for (const folder of folders) {
+    const to = join(marketplace, "plugins", folder);
+    await cp(join(specialist.dir, "plugins", folder), to, { recursive: true });
+    await makeScriptsRunnable(to);
+    let manifest: { name?: unknown } | null = null;
+    for (const path of [join(to, ".codex-plugin", "plugin.json"), join(to, ".claude-plugin", "plugin.json")]) {
+      manifest ??= await readFile(path, "utf8").then((text) => JSON.parse(text) as { name?: unknown }, () => null);
+    }
+    // Guild doesn't send hidden folders, so a plugin usually arrives without its manifest. Codex
+    // needs one: it gets the plainest, named after its folder, with Codex's usual layout.
+    if (!manifest) {
+      await mkdir(join(to, ".codex-plugin"), { recursive: true });
+      await writeFile(join(to, ".codex-plugin", "plugin.json"), JSON.stringify({ name: folder }));
+    }
+    plugins.push({ name: typeof manifest?.name === "string" && manifest.name ? manifest.name : folder, source: { source: "local", path: `./plugins/${folder}` } });
+  }
+  await mkdir(join(marketplace, ".agents", "plugins"), { recursive: true });
+  await writeFile(join(marketplace, ".agents", "plugins", "marketplace.json"), JSON.stringify({ name: PLUGIN_MARKETPLACE, plugins }, null, 2));
+  await codexCommand(home, ["plugin", "marketplace", "add", marketplace]);
+  for (const plugin of plugins) await codexCommand(home, ["plugin", "add", `${plugin.name}@${PLUGIN_MARKETPLACE}`]);
 }
 
 /**
  * The agent's hooks, from specialist/codex-hooks.json, as the hooks.json in its task's Codex folder
- * (Codex's user hooks). Written for every working session, so they're always the agent's own.
+ * (Codex's user hooks). Written before every turn, after resetCodexHome.
  */
 async function writeHooks(specialist: Specialist, home: string): Promise<void> {
   const target = join(home, "hooks.json");
@@ -653,9 +672,6 @@ async function work(options: WorkOptions): Promise<WorkResult> {
   try {
     const services = serviceServers(specialist);
     const home = codexHomes(workdir).work;
-    await mkdir(home, { recursive: true });
-    await installPlugins(specialist, home);
-    await writeHooks(specialist, home);
     const codex = await codexWith({
       instructions: await agentInstructions(specialist, "codex"),
       servers: { ...tools.config, ...services.config },
@@ -666,6 +682,12 @@ async function work(options: WorkOptions): Promise<WorkResult> {
     let prompt = sessionPrompt(options);
     for (let turn = 1; ; turn++) {
       asked = null;
+      // Each turn starts Codex afresh, which runs the hooks in its folder without a person
+      // trusting them: only the task's threads carry over, and the agent's own files are written
+      // fresh from specialist/, so nothing an earlier turn wrote there runs.
+      await resetCodexHome(home);
+      await installPlugins(specialist, home);
+      await writeHooks(specialist, home);
       const thread = sessionId ? codex.resumeThread(sessionId, threadOptions(settings.model, workdir)) : codex.startThread(threadOptions(settings.model, workdir));
       const end = await runTurn(thread, prompt, {
         signal: abort.signal,
@@ -735,7 +757,10 @@ async function review({ specialist, workdir, brief, signal }: ReviewOptions): Pr
       await reviewInstructions(specialist),
       "You may run commands to read and inspect files (to list a folder, read a document's text, look at an image). Never change, create, move or delete anything in the workspace: if you need a scratch file, put it in /tmp.",
     ].join("\n\n");
-    const codex = await codexWith({ instructions, servers: {}, home: codexHomes(workdir).review });
+    // An empty Codex folder each time: a review never resumes, and keeps nothing a session wrote.
+    const reviewHome = codexHomes(workdir).review;
+    await rm(reviewHome, { recursive: true, force: true });
+    const codex = await codexWith({ instructions, servers: {}, home: reviewHome });
     const end = await runTurn(codex.startThread(threadOptions(specialist.settings.reviewModel, workdir)), reviewPrompt(brief), {
       signal: abort.signal,
       label: "review",
