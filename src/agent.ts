@@ -4,7 +4,8 @@
 // container, and intercepts api.anthropic.com too (Guild decision 081).
 // What every harness shares (the prompts, the safeguards) is in src/harness.ts.
 import { execFile } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { readdir, realpath } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { createSdkMcpServer, query, tool, type HookCallbackMatcher, type McpServerConfig } from "@anthropic-ai/claude-agent-sdk";
@@ -21,6 +22,7 @@ import {
   type WorkResult,
 } from "./harness.ts";
 import { noVerdict, reviewInstructions, reviewPrompt, VERDICT_SCHEMA, verdictFrom, type Verdict } from "./judgement.ts";
+import type { SessionFiles } from "./session.ts";
 import type { Specialist } from "./specialist.ts";
 import { agentTools, MAX_REPLY_CHARS, type ToolContext } from "./tools.ts";
 import type { Tracer } from "./trace.ts";
@@ -336,6 +338,32 @@ export async function readPage(model: string, url: string, question?: string): P
   }
 }
 
+/**
+ * Where Claude Code keeps a workspace's sessions: ~/.claude/projects/, in a folder named after the
+ * workspace's path with every character but a letter or digit made "-". A revision's workspace has
+ * the same path as the attempt it revises (src/method.ts), and its session goes in this folder
+ * whatever folder it was saved from, so Claude Code finds it to resume.
+ */
+async function claudeProjectDir(workdir: string): Promise<string> {
+  const config = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+  const path = await realpath(workdir).catch(() => workdir);
+  return join(config, "projects", path.replace(/[^a-zA-Z0-9]/g, "-"));
+}
+
+/**
+ * A working session's files (src/session.ts): its transcript, <id>.jsonl, and the folder named
+ * after it with its subagents' transcripts. Only .jsonl files: never the project's memory or
+ * Claude Code's settings, which stay as the agent's folder sets them.
+ */
+async function sessionFiles(workdir: string, sessionId: string): Promise<SessionFiles> {
+  return {
+    root: await claudeProjectDir(workdir),
+    keeps: (path, isDirectory) =>
+      path === `${sessionId}.jsonl` ? !isDirectory : path === sessionId ? isDirectory : path.startsWith(`${sessionId}/`) && (isDirectory || path.endsWith(".jsonl")),
+    resumable: (files) => files.includes(`${sessionId}.jsonl`),
+  };
+}
+
 export const claudeHarness: Harness = {
   name: "claude",
   // The Agent SDK's Claude Code binary: its first start in a container can be slow.
@@ -349,4 +377,5 @@ export const claudeHarness: Harness = {
   },
   work,
   review,
+  sessionFiles,
 };

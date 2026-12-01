@@ -2,7 +2,8 @@
 // the file to shape around your craft (docs/anatomy.md, "Method").
 //
 //   1. Prepare   a fresh workspace: the brief, the buyer's files, your skills and references
-//                (and, for a buyer's revision, the earlier delivery in previous/)
+//                (and, for a buyer's revision, the earlier delivery in previous/, and the
+//                session that made it, to carry on in: src/session.ts)
 //   2. Work      one session of the agent's harness (the Claude Agent SDK for Claude models,
 //                the Codex SDK for OpenAI's; src/harness.ts): Guild's rules, then your skills (and specialist/method.md,
 //                if you have one; Guild decision 058). If the job can't be
@@ -23,6 +24,7 @@ import { basename, extname, join, normalize } from "node:path";
 import { guildClient, type Budget, type GuildClient, type StartTaskRequest } from "./guild.ts";
 import { harnessFor, loadHarness, safeguardReason, type WorkLimits, type WorkOptions, type WorkResult } from "./harness.ts";
 import { checkOutputs, type Verdict } from "./judgement.ts";
+import { restoreSession, saveSession } from "./session.ts";
 import { loadSpecialist, type Specialist } from "./specialist.ts";
 import { Tracer } from "./trace.ts";
 
@@ -34,7 +36,9 @@ export interface TaskControl {
 
 export async function runSpecialist(task: StartTaskRequest, control: TaskControl): Promise<void> {
   const guild = guildClient(task.taskId);
-  const workdir = `/work/${task.taskId}-${task.attempt}`;
+  // The same path for every attempt of a task (each runs in its own container), so a revision
+  // resumes the session of the attempt it revises where it was made (src/session.ts).
+  const workdir = `/work/${task.taskId}`;
   const signal = control.abort.signal;
   // Guild replies to each progress report with the budget so far, for the cost safeguard (decision 064).
   let budget: Budget | null = null;
@@ -57,6 +61,9 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
     // The agent's model decides its harness (decision 067): one provider per agent.
     const harness = await loadHarness(harnessFor(specialist.settings.model));
     await prepareWorkspace(specialist, workdir, task, guild);
+    // A buyer's revision carries on in the session that did the work, if it can be restored
+    // (Guild decision 081); otherwise it starts a fresh one, as before.
+    const resumed = task.revision ? await restoreSession(harness, workdir, guild) : undefined;
 
     // 2. Work ----------------------------------------------------------------
     await progress("Starting work", 10);
@@ -76,7 +83,7 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
       return result;
     };
 
-    let result = await steady({
+    const first: WorkOptions = {
       specialist,
       workdir,
       brief: task.brief,
@@ -84,11 +91,25 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
       signal,
       waitForAnswer: control.waitForAnswer,
       buyerRevision: task.revision ? { number: task.revision.number, feedback: task.revision.feedback } : undefined,
+      ...(resumed ? { resume: resumed } : {}),
       limits,
       span: [10, 70],
       progress,
       trace: tracer,
-    });
+    };
+    let result: WorkResult;
+    try {
+      result = await steady(first);
+    } catch (error) {
+      if (!resumed || signal.aborted) throw error;
+      result = { ok: false, summary: String((error as Error)?.message ?? error), sessionId: undefined, turns: 0 };
+    }
+    // A restored session that couldn't be resumed, or broke before it made anything (its history
+    // refused, say): start afresh instead, as a revision did before.
+    if (resumed && !result.ok && !result.stopped && !result.temporary && !signal.aborted && !(await hasDeliverables(workdir))) {
+      console.error(`The restored session couldn't be resumed (${result.summary.slice(0, 300)}): the revision starts a fresh one.`);
+      result = await steady({ ...first, resume: undefined });
+    }
 
     // 3 and 4. Judge, then fix, round after round, until the work passes (decision 064) -----
     let round = 0;
@@ -178,6 +199,8 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
     // A session that stopped at a safeguard never wrote its summary for the buyer: name what's delivered.
     const summary = result.ok ? result.summary : `Here is the work: ${delivered.join(", ")}.`;
     await tracer.end();
+    // The working session, for a revision of this delivery to carry on in (src/session.ts).
+    await saveSession(harness, workdir, result.sessionId, guild);
     await guild.complete(summary.slice(0, 1800), delivered, {
       turns: result.turns,
       fixRounds: round,
