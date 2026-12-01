@@ -21,6 +21,7 @@ import {
   type WorkOptions,
   type WorkResult,
 } from "./harness.ts";
+import { pinnedSubagentModel, type Settings } from "./config.ts";
 import { noVerdict, reviewInstructions, reviewPrompt, VERDICT_SCHEMA, verdictFrom, type Verdict } from "./judgement.ts";
 import type { SessionFiles } from "./session.ts";
 import type { Specialist } from "./specialist.ts";
@@ -92,6 +93,23 @@ function serviceToolsGuard(specialist: Specialist): HookCallbackMatcher[] {
 async function pluginDirs(specialist: Specialist): Promise<Array<{ type: "local"; path: string }>> {
   const entries = await readdir(join(specialist.dir, "plugins"), { withFileTypes: true }).catch(() => []);
   return entries.filter((entry) => entry.isDirectory()).map((entry) => ({ type: "local", path: join(specialist.dir, "plugins", entry.name) }));
+}
+
+/**
+ * The model Claude Code runs subagents and its own background calls on, as the creator chose in
+ * specialist/settings.json (`subagentModel`): pinned to the agent's model or a cheaper one, or left
+ * to Claude Code. Pinned, it's forced onto every subagent, whatever its definition or Claude asks
+ * for, and onto the `haiku` model Claude Code uses for background calls. Guild meters each call.
+ */
+export function subagentModelEnv(settings: Settings): Record<string, string> {
+  const pinned = pinnedSubagentModel(settings);
+  if (!pinned) return {};
+  return {
+    CLAUDE_CODE_SUBAGENT_MODEL: pinned,
+    CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "1",
+    ANTHROPIC_DEFAULT_HAIKU_MODEL: pinned,
+    ANTHROPIC_SMALL_FAST_MODEL: pinned,
+  };
 }
 
 /** This agent's tools (src/tools.ts), as an MCP server inside the Agent SDK's own process. */
@@ -188,6 +206,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
         env: {
           ...process.env,
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(settings.maxOutputTokens),
+          ...subagentModelEnv(settings),
           // No telemetry, error reports or updates from a task: Guild doesn't want them.
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
         },
@@ -280,6 +299,7 @@ async function review({ specialist, workdir, brief, signal }: ReviewOptions): Pr
         ...process.env,
         // A verdict is short, but a big delivery's can list many problems (decision 064).
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(Math.min(specialist.settings.maxOutputTokens, 16_000)),
+        ...subagentModelEnv(specialist.settings),
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
       },
     },
