@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (7dfc3f1b). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (3492e965). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -21531,7 +21531,8 @@ var TEMPLATE_CODE = /* @__PURE__ */ new Map([
   ["30daa5cf197fa7797ce42a9288d267a8a5d88674d8e44cc9dd4f78c022a38df4", "6b23c39 2026-12-01"],
   ["bdd94252b5efb2f552fc49232250b5a698c2ec5ea727b18aa8e53f7c709e616d", "34c9e9a 2026-12-01"],
   ["de70fc16466b10a37a76c5a66549cbf270b93979982408e3b3fdc83997235c70", "28634fe 2026-12-01"],
-  ["3d856b9d31be7822c4e67c4218bec14cfbfbeb56fd896c6a0b56f22f305e0494", "e1bdde3 2026-12-01"]
+  ["3d856b9d31be7822c4e67c4218bec14cfbfbeb56fd896c6a0b56f22f305e0494", "e1bdde3 2026-12-01"],
+  ["d6f70d0c49106a60f5674140b89a843f5114d8b7ddc12c49f0c56bbc021964ff", "ddca199 2026-12-01"]
 ]);
 
 // src/content-files.ts
@@ -23678,7 +23679,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (7dfc3f1b)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (3492e965)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
