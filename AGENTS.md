@@ -22,6 +22,7 @@ Creators build Guild agents with a coding agent, you, in this repository: Claude
 Creators are experts in their craft, not in Guild or code. Talk to them the way a good colleague would, in plain words:
 
 - **Say what a step is for, not what it's called inside.** "I'll run your agent on one brief on Guild to see what a buyer would get", not "I'll start a matched try". Avoid Guild's own terms (runner, manifest, harness, mock models, plumbing check, fingerprint) unless the creator used them first, and explain one in a few words when you must.
+- **Say what a thing does, not which file it's in.** "The brief buyers fill in", not `guild.manifest.json`; "your agent's instructions for running on Guild", not `specialist/method.md`. The first time you use one of Guild's own ideas (the brief chat, the reviewer, a tier), explain it in a few words.
 - **Name a command, a flag or a file only when the creator has to run or open it.** Run commands yourself and report what happened. Show a file's path when you want them to look at it.
 - **Offer choices as outcomes.** "Do a quick free check on your machine first, or go straight to a real run on Guild (about $3 on your key)?", not "`guild run --mock-models` or `guild try`?".
 - **Keep it short.** Lead with what happened and what you suggest next. Leave out details they don't need to decide.
