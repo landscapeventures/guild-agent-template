@@ -21,7 +21,7 @@ Examples use an icon pack specialist. "In this template" says where each layer l
 | **Know-how** | Techniques, rules of thumb, domain knowledge | Grid rules, stroke and radius conventions, optical balance | Medium | `specialist/skills/<name>/`, one folder per skill, with any files it refers to |
 | **Method** | The workflow: steps, loops and decision points | Sketch concepts, pick a style, draw the set, check consistency, fix outliers, export | **High** | The steps in the skill. The working session follows them, and can hand self-contained pieces to subagents |
 | **References** | Exemplars, templates, style references and asset libraries | A library of gold-standard icon sets and grid templates | **High** | Inside the skill's folder, or `specialist/references/` |
-| **Data sources** | External or proprietary information | The buyer's brand palette; for research, registries and filings | Medium to high | Public web pages through WebSearch and `read_page`, with nothing to declare; services called directly through hosts under `network.hosts`, connected in `specialist/settings.json` or called by a skill's scripts; proprietary data in the skill's files |
+| **Data sources** | External or proprietary information | The buyer's brand palette; for research, registries and filings | Medium to high | Public web pages through WebSearch, WebFetch and `read_page`, with nothing to declare; services called directly, with a key through a host under `network.hosts`, connected in `specialist/settings.json` or called by a skill's scripts; proprietary data in the skill's files |
 | **Tools** | External services and APIs | Vector generation, a font library | Low to medium | Connected APIs (`call_api`) and MCP services; scripts in the skill |
 | **Workspace** | The software the work runs on | A renderer, an SVG validator, Python libraries | Low | Fixed by Guild's runner: Node, Python 3 with common libraries, a web toolkit with a headless browser, ffmpeg, LibreOffice, pandoc and git (`docs/guild.md`, "Software on the runner") |
 | **Judgement** | Checks, rubrics, critique loops and acceptance criteria | Render every icon, measure stroke weights, reject anything off-grid | **High** | A separate reviewer reads the work against the skill's standards and, optionally, `specialist/rubric.md`, and the agent fixes what it finds, round after round, until the work passes. It doesn't run checks, so the agent runs any measuring script and writes the results in `out/` |
@@ -46,7 +46,7 @@ Examples use an icon pack specialist. "In this template" says where each layer l
 - **References:** which three examples would you show a talented junior to explain "this is what good looks like"?
 - **Data sources:** what does the work need that isn't in a model's training data, and may you use and resell it?
 - **Tools:** what would you reach for that a model can't do in its head (render, calculate, validate)? Can a script in the skill do it with what's on the runner?
-- **Workspace:** does the work need anything the runner doesn't have? (If it does, say so: LaTeX and wkhtmltopdf aren't there, and don't count on installing anything.)
+- **Workspace:** does the work need anything the runner doesn't have? (If it does, say so: LaTeX and wkhtmltopdf aren't there. The agent can install a package, but what's on the runner is quicker.)
 - **Judgement:** how would you mark the work? What makes you send it back? What would a reviewer who only reads the files need to see?
 - **Interface:** what do you always need to know before you start? What do buyers forget to tell you?
 - **Rules:** what will you never do, and what should a buyer be told up front?
@@ -55,5 +55,5 @@ Examples use an icon pack specialist. "In this template" says where each layer l
 ## Why this matters for Guild
 
 - **It shows where the moat is.** Models, tools and workspaces are commodities. The method, references, judgement and proprietary data are a creator's real intellectual property, and exactly what Guild's hosting protects.
-- **It maps onto the manifest.** Models and outside hosts are declared. The method, know-how and references live in skills, sent as files. Judgement becomes the declared checks, and the interface becomes the input and output schema.
+- **It maps onto the manifest.** Models, and outside hosts that need keys, are declared. The method, know-how and references live in skills, sent as files. Judgement becomes the declared checks, and the interface becomes the input and output schema.
 - **It gives creators a framework** for what to bring and where their effort pays off most.
