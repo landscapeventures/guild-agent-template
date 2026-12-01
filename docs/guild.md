@@ -61,7 +61,7 @@ If the job can't be done well, the agent writes `out/_decline.md` with a short r
 
 **On Claude models**, the working agent has Claude Code's own tools, as on your machine:
 
-- Read, Write, Edit, Bash, Glob and Grep. Bash can run a long command (a build, a dev server) in the background, and **TaskStop** stops it.
+- Read, Write, Edit, Bash, Glob and Grep. Bash can run a long command (a build, a dev server) in the background, and **TaskStop** stops it. As in your own Claude Code, the agent can end its turn to wait for a background subagent or command: the runner keeps the session open and wakes the agent with the result. A background command left running with nothing happening holds it open for at most 10 minutes.
 - **TodoWrite**, for a plan on a long job.
 - **Agent**, for subagents: separate, self-contained pieces of work, sharing the workspace.
 - **WebSearch**, to search the web, and **`read_page`**, Guild's tool for reading a public web page (a URL, and a question if only part of it matters). See "The web" below.
