@@ -1,0 +1,43 @@
+# Checks that a fresh copy of this template works for a creator (Guild GLD-341).
+# Runs only in Guild's template repository, not in creators' copies of it.
+name: Template check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    if: github.repository == 'landscapeventures/guild-agent-template'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+
+      - name: The build skills are the same for Claude Code and Codex
+        run: |
+          diff -r .claude/skills .agents/skills || {
+            echo "::error::.claude/skills and .agents/skills differ. Copy one over the other: Guild's publish script refuses to publish them otherwise."
+            exit 1
+          }
+
+      - name: A fresh copy passes guild validate
+        run: npm run guild -- validate .
+
+      # Older copies have no "kind" in their manifest: they stay standard agents only while the
+      # guild command knows this version of the template's code (template-code.ts in Guild).
+      - name: The bundled guild command knows this template's code
+        run: |
+          copy="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$copy"
+          node -e 'const f=process.argv[1]; const m=JSON.parse(require("fs").readFileSync(f,"utf8")); delete m.kind; require("fs").writeFileSync(f, JSON.stringify(m, null, 2));' "$copy/guild.manifest.json"
+          (cd "$copy" && node guild-kit/guild.mjs validate .) || {
+            echo "::error::The template's code (src/, package.json, package-lock.json, toolkit/) isn't known to guild-kit. Add its fingerprint to packages/kit/src/template-code.ts in Guild (scripts/publish-runner.ts prints the line), merge that, then rebundle guild-kit here from Guild main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/guild-kit"
+            exit 1
+          }
+
+      - run: npm run typecheck

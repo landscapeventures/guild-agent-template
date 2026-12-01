@@ -64,7 +64,7 @@ Only where the skill relies on something a task doesn't have. Read it against th
 
 **Check for**
 - **Subagents** (Agent or Task), TodoWrite and background commands: work as they are on Claude models. Subagents share the workspace and use the agent's model. On OpenAI models there are no subagents: if the skill hands work to them, a line in `method.md` says to do it in turn instead.
-- **AskUserQuestion, or waiting for approval**: there's no one there. The agent decides, states its assumption and carries on. `ask_buyer` is for a question that changes the result: one question of 5 to 500 characters, early. The task's time keeps running while it waits, and in Guild's checks no one answers.
+- **AskUserQuestion, or waiting for approval**: there's no one there. The agent decides, states its assumption and carries on. `ask_buyer` is for a question that changes the result: one question of 5 to 500 characters, early. The deadline pauses while it waits, for up to 24 hours, and in Guild's checks no one answers.
 - **WebSearch, "look it up"**: works, with nothing to declare (on OpenAI models it's called `search_web`). Searches go to the agent's provider, so the skill should keep the buyer's private details out of them.
 - **WebFetch, "fetch this URL"**: Claude Code's WebFetch is off; `read_page` does the same through Guild. If the skill names WebFetch, map it in `method.md`.
 - **A script that calls a service or downloads a file** (`curl`, `fetch`, `requests`): declare the host (step "Connections").
@@ -72,7 +72,7 @@ Only where the skill relies on something a task doesn't have. Read it against th
 - **Paths** under `~/.claude`, `~/.codex` or the creator's folders: on Guild the skill is at `.claude/skills/<name>/`, relative to the workspace, with `brief.json`, `input/`, `references/` and `out/` beside it.
 - **Installing packages**: not possible. ffmpeg, LibreOffice, pandoc and git are there; ImageMagick, LaTeX and wkhtmltopdf aren't. Use what's on the runner (`docs/guild.md`, "Software on the runner").
 - **Where the work goes**: deliverables in `out/`, flat; scratch names start with `_`.
-- **Checks that need running something**: the agent runs them and writes the results in `out/_checks.md`, because the reviewer can only read files.
+- **Checks that need running something**: the agent runs them and writes the results in `out/_checks.md`, because the reviewer doesn't run checks (on Claude models it can only read files).
 - **Timelines, minute or step counts, "finish by" guidance**: not needed, and better gone. The agent isn't told its limits; it works the way it would in their own Claude Code or Codex, and Guild's safeguards step in only when needed. With their agreement, take it out of the copy in `specialist/skills/`, and never put it in `method.md`.
 
 **Writes**

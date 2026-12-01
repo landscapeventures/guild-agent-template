@@ -1,4 +1,4 @@
-// Guild agent kit 2026-11-25 (129ec9dd). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-11-30 (56529b23). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
