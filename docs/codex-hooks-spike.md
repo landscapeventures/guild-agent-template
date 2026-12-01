@@ -85,7 +85,7 @@ In a working session Codex can load hooks from these places, and nowhere else:
 | Source | What's there on Guild |
 | --- | --- |
 | System: `/etc/codex/hooks.json`, `/etc/codex/config.toml`, `requirements.toml` | Nothing: the image has no `/etc/codex`, and the runner runs as `node`, which can't write there. (Managed hooks would be trusted anyway.) |
-| User: `$CODEX_HOME/hooks.json` and `[hooks]` in `$CODEX_HOME/config.toml` | The agent's `specialist/codex-hooks.json`, written after the folder is reset before every turn (see above). `config.toml` holds only what `codex plugin` writes then (the agent's marketplace and plugins). `CODEX_HOME` is per task (`~/.guild-codex/<task>-<attempt>/home`), never in the workspace. |
+| User: `$CODEX_HOME/hooks.json` and `[hooks]` in `$CODEX_HOME/config.toml` | The agent's `specialist/codex-hooks.json`, written after the folder is reset before every turn (see above). `config.toml` holds only what `codex plugin` writes then (the agent's marketplace and plugins). `CODEX_HOME` is per task (`~/.guild-codex/<task>/home`), never in the workspace. |
 | Session flags (`-c`) | The runner's config. No `[hooks]`. |
 | Subagent roles (`agents.<role>.config_file`) | The agent's `specialist/codex-agents/<role>.toml`. A role is a config layer, so it could declare `[hooks]`; those are the agent's own too. |
 | Plugins | The agent's `specialist/plugins/<name>/`, installed into the task's `CODEX_HOME`. Only the plugins the runner enables load. Codex may fetch OpenAI's curated plugin catalogue at start, but nothing in it is enabled. |

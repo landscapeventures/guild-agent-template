@@ -50,6 +50,7 @@ import {
   type WorkResult,
 } from "./harness.ts";
 import { noVerdict, reviewInstructions, reviewPrompt, VERDICT_SCHEMA, verdictFrom, type Verdict } from "./judgement.ts";
+import type { SessionFiles } from "./session.ts";
 import type { Specialist } from "./specialist.ts";
 import { agentTools, MAX_REPLY_CHARS, recordAnswer, type AgentTool, type WebAccess } from "./tools.ts";
 import type { Tracer } from "./trace.ts";
@@ -85,6 +86,26 @@ function codexHomes(workdir: string): { work: string; review: string } {
  * agents/, plugins/ and the marketplaces, and anything a later Codex starts reading config from.
  */
 const KEPT_IN_CODEX_HOME = /^(sessions|archived_sessions|(state|thread_history|goals)_\d+\.sqlite(-wal|-shm)?)$/;
+
+/**
+ * A working session's files (src/session.ts): what KEPT_IN_CODEX_HOME keeps of its Codex folder, the
+ * task's threads (sessions/ and archived_sessions/) and the databases about them. Nothing else is
+ * saved, or restored into a revision's folder, which resetCodexHome then resets before each turn as
+ * always. A revision's workspace has the same path as the attempt it revises (src/method.ts), so it
+ * has the same Codex folder, and the paths the databases hold still lead to the threads.
+ */
+async function sessionFiles(workdir: string, sessionId: string): Promise<SessionFiles> {
+  return {
+    root: codexHomes(workdir).work,
+    keeps: (path, isDirectory) => {
+      const [top, ...rest] = path.split("/");
+      if (top === "sessions" || top === "archived_sessions") return isDirectory || rest.length > 0;
+      return rest.length === 0 && !isDirectory && KEPT_IN_CODEX_HOME.test(path) && path.includes(".sqlite");
+    },
+    // Codex finds a thread by its rollout file, named after it.
+    resumable: (files) => files.some((file) => /^(archived_)?sessions\//.test(file) && file.endsWith(`${sessionId}.jsonl`)),
+  };
+}
 
 /** Resets a working session's Codex folder to what KEPT_IN_CODEX_HOME allows. */
 async function resetCodexHome(home: string): Promise<void> {
@@ -794,4 +815,5 @@ export const codexHarness: Harness = {
   },
   work,
   review,
+  sessionFiles,
 };

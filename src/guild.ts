@@ -3,6 +3,8 @@
 
 const GUILD_URL = process.env.GUILD_URL ?? "http://guild.internal";
 const TOKEN = process.env.GUILD_TASK_TOKEN ?? "";
+/** The headers a saved session travels with (Guild's SESSION_HEADERS). */
+const SESSION_HEADERS = { id: "X-Guild-Session-Id", harness: "X-Guild-Session-Harness" } as const;
 
 export interface StartTaskRequest {
   taskId: string;
@@ -65,6 +67,27 @@ export function guildClient(taskId: string) {
     fail: (reason: string, retryable: boolean, declined = false) => call("POST", `${base}/fail`, JSON.stringify({ reason, retryable, ...(declined ? { declined: true } : {}) })),
     /** Sends the run trace (src/trace.ts); each upload replaces the last. */
     trace: (trace: unknown) => call("PUT", `${base}/trace`, JSON.stringify(trace)),
+    /** Saves the working session (src/session.ts), a gzipped tar, for a revision to resume (decision 081). */
+    saveSession: async (archive: Uint8Array, sessionId: string, harness: string) => {
+      const response = await fetch(`${GUILD_URL}${base}/session`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/gzip", [SESSION_HEADERS.id]: sessionId, [SESSION_HEADERS.harness]: harness },
+        body: archive as BodyInit,
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (!response.ok) throw new Error(`PUT ${base}/session → ${response.status} ${(await response.text()).slice(0, 300)}`);
+    },
+    /** For a revision: the session the attempt being revised saved, or null if it saved none. */
+    revisionSession: async (): Promise<{ archive: Uint8Array; sessionId: string; harness: string } | null> => {
+      const response = await fetch(`${GUILD_URL}${base}/revision/session`, { headers: { Authorization: `Bearer ${TOKEN}` }, signal: AbortSignal.timeout(120_000) });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`GET ${base}/revision/session → ${response.status} ${(await response.text()).slice(0, 300)}`);
+      return {
+        archive: new Uint8Array(await response.arrayBuffer()),
+        sessionId: response.headers.get(SESSION_HEADERS.id) ?? "",
+        harness: response.headers.get(SESSION_HEADERS.harness) ?? "",
+      };
+    },
   };
 }
 

@@ -70,8 +70,9 @@ COPY src ./src
 COPY specialist ./specialist
 COPY guild.manifest.json ./
 
-# Tasks work in /work/<task>-<attempt>. The toolkit is linked above them, so imports find it by
-# walking up and an `npm install` in a workspace adds to it rather than replacing it (GLD-350).
+# Tasks work in /work/<task>, the same for each attempt (src/method.ts). The toolkit is linked above
+# them, so imports find it by walking up and an `npm install` in a workspace adds to it rather than
+# replacing it (GLD-350).
 RUN mkdir -p /work && chown node /work && ln -s /opt/guild-toolkit/node_modules /work/node_modules
 USER node
 ENV NODE_ENV=production

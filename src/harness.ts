@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { Budget, GuildClient } from "./guild.ts";
 import { GUILD_RULES, listSkills, runnerTools, skillsPrompt } from "./guild-rules.ts";
 import type { Verdict } from "./judgement.ts";
+import type { SessionFiles } from "./session.ts";
 import { specialistFile, type Specialist } from "./specialist.ts";
 import { ANSWERS_FILE } from "./tools.ts";
 import type { Tracer } from "./trace.ts";
@@ -24,6 +25,11 @@ export interface Harness {
   work(options: WorkOptions): Promise<WorkResult>;
   /** A separate session that reads the work and judges it. It can read files but not change them. */
   review(options: ReviewOptions): Promise<Verdict>;
+  /**
+   * Where a working session's files are, and which of them carry it to a revision (src/session.ts):
+   * its transcripts, never settings, hooks or instructions.
+   */
+  sessionFiles(workdir: string, sessionId: string): Promise<SessionFiles>;
 }
 
 /** The harness for a model: Codex for OpenAI's GPT models, the Claude Agent SDK for Claude's. */
@@ -83,7 +89,7 @@ export interface WorkOptions {
   guild: GuildClient;
   signal: AbortSignal;
   waitForAnswer: () => Promise<string>;
-  /** Continue an earlier session (for a revision). */
+  /** Continue an earlier session: for a round of fixes, carrying on, or a buyer's revision (src/session.ts). */
   resume?: string;
   /** What review found, for the agent to fix. */
   revision?: string[];
@@ -227,8 +233,8 @@ export async function agentInstructions(specialist: Specialist, harness: Harness
 }
 
 /** What a session is asked to do: the job, fixes after review, a buyer's revision, or carrying on. */
-export function sessionPrompt(options: Pick<WorkOptions, "specialist" | "brief" | "revision" | "carryOn" | "buyerRevision">): string {
-  const { specialist, brief, revision, carryOn, buyerRevision } = options;
+export function sessionPrompt(options: Pick<WorkOptions, "specialist" | "brief" | "revision" | "carryOn" | "buyerRevision" | "resume">): string {
+  const { specialist, brief, revision, carryOn, buyerRevision, resume } = options;
   const prompt = carryOn
     ? "Carry on from where you were: your files in out/ are as you left them."
     : revision
@@ -252,6 +258,10 @@ export function sessionPrompt(options: Pick<WorkOptions, "specialist" | "brief" 
             "```json",
             JSON.stringify(brief, null, 2),
             "```",
+            // Carrying on in the session that did the work (Guild decision 081), in a fresh workspace.
+            ...(resume
+              ? ["", "You're carrying on in the session that did that work, in a fresh workspace: the delivery is in previous/, out/ starts empty, and other files you made then aren't here. Deliver the whole set again in out/."]
+              : []),
           ].join("\n")
         : ["Here is the brief. Do the work.", "", "```json", JSON.stringify(brief, null, 2), "```"].join("\n");
   return [prompt, deliverablesPrompt(specialist.settings.requiredOutputs), writingPrompt()].filter(Boolean).join("\n\n");

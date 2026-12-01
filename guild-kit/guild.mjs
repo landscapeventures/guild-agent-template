@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (3492e965). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (89684109). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -21532,7 +21532,8 @@ var TEMPLATE_CODE = /* @__PURE__ */ new Map([
   ["bdd94252b5efb2f552fc49232250b5a698c2ec5ea727b18aa8e53f7c709e616d", "34c9e9a 2026-12-01"],
   ["de70fc16466b10a37a76c5a66549cbf270b93979982408e3b3fdc83997235c70", "28634fe 2026-12-01"],
   ["3d856b9d31be7822c4e67c4218bec14cfbfbeb56fd896c6a0b56f22f305e0494", "e1bdde3 2026-12-01"],
-  ["d6f70d0c49106a60f5674140b89a843f5114d8b7ddc12c49f0c56bbc021964ff", "ddca199 2026-12-01"]
+  ["d6f70d0c49106a60f5674140b89a843f5114d8b7ddc12c49f0c56bbc021964ff", "ddca199 2026-12-01"],
+  ["0d5aab132ad58e09b697ac6598a00024e8d0a84d17e9e0fac6afff6550029d1e", "3d22c7a 2026-12-01"]
 ]);
 
 // src/content-files.ts
@@ -21978,9 +21979,11 @@ function parseChatTurn(manifest, reply) {
 }
 
 // src/prices.ts
+var OPENAI_TIER_RATES = { flex: 0.5, priority: 2 };
 var OPENAI_LONG_CONTEXT_TOKENS = 272e3;
-function openaiPrice(input2, output2, cacheRead) {
-  return { input: input2, output: output2, cacheRead, longContextThreshold: OPENAI_LONG_CONTEXT_TOKENS, longContextInput: input2 * 2, longContextOutput: output2 * 1.5 };
+function openaiPrice(input2, output2, cacheRead, flex = true) {
+  const tiers = flex ? { ...OPENAI_TIER_RATES } : { priority: OPENAI_TIER_RATES.priority };
+  return { input: input2, output: output2, cacheRead, longContextThreshold: OPENAI_LONG_CONTEXT_TOKENS, longContextInput: input2 * 2, longContextOutput: output2 * 1.5, tiers };
 }
 var PRICES = {
   "claude-fable-5-2": { input: 8e6, output: 4e7, cacheRead: 2e5 },
@@ -22005,9 +22008,9 @@ var PRICES = {
     longContextOutput: 25e5
   },
   "claude-haiku-4-5": { input: 1e6, output: 5e6, cacheRead: 1e5 },
-  "gpt-6.2-astra": openaiPrice(8e6, 4e7, 4e5),
+  "gpt-6.2-astra": openaiPrice(8e6, 4e7, 4e5, false),
   "gpt-6-astra": openaiPrice(1e7, 5e7, 1e6),
-  "gpt-6.2-sol": openaiPrice(2e6, 1e7, 1e5),
+  "gpt-6.2-sol": openaiPrice(2e6, 1e7, 1e5, false),
   "gpt-6.1-sol": openaiPrice(2e6, 1e7, 1e5),
   "gpt-6-sol": openaiPrice(2e6, 1e7, 2e5),
   "gpt-6.1-terra": openaiPrice(1e6, 5e6, 5e4),
@@ -23679,7 +23682,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (3492e965)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (89684109)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);

@@ -1,4 +1,4 @@
-// Guild agent kit 2026-12-01 (3492e965). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (89684109). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -23,6 +23,13 @@ var guildPaths = {
   file: (taskId, name) => `/v1/tasks/${taskId}/files/${encodeURIComponent(name)}`,
   /** A deliverable from the attempt being revised (decision 025). */
   revisionFile: (taskId, name) => `/v1/tasks/${taskId}/revision/files/${encodeURIComponent(name)}`,
+  /**
+   * The attempt's working session (decision 081): PUT a gzipped tar of the harness's session files,
+   * with SESSION_HEADERS; each upload replaces the last. A revision of this attempt resumes it.
+   */
+  session: (taskId) => `/v1/tasks/${taskId}/session`,
+  /** The session of the attempt being revised (decision 081), as it was saved, with SESSION_HEADERS. */
+  revisionSession: (taskId) => `/v1/tasks/${taskId}/revision/session`,
   deliverable: (taskId, name) => `/v1/tasks/${taskId}/deliverables/${encodeURIComponent(name)}`,
   /** The agent's own files, for Guild's shared runner (decision 032): a content bundle as JSON. */
   content: (taskId) => `/v1/tasks/${taskId}/content`,
@@ -73,10 +80,12 @@ function providerOfModel(model) {
 }
 
 // src/prices.ts
-var PRICE_VERSION = "2026-11-24";
+var PRICE_VERSION = "2026-12-01";
+var OPENAI_TIER_RATES = { flex: 0.5, priority: 2 };
 var OPENAI_LONG_CONTEXT_TOKENS = 272e3;
-function openaiPrice(input2, output2, cacheRead) {
-  return { input: input2, output: output2, cacheRead, longContextThreshold: OPENAI_LONG_CONTEXT_TOKENS, longContextInput: input2 * 2, longContextOutput: output2 * 1.5 };
+function openaiPrice(input2, output2, cacheRead, flex = true) {
+  const tiers = flex ? { ...OPENAI_TIER_RATES } : { priority: OPENAI_TIER_RATES.priority };
+  return { input: input2, output: output2, cacheRead, longContextThreshold: OPENAI_LONG_CONTEXT_TOKENS, longContextInput: input2 * 2, longContextOutput: output2 * 1.5, tiers };
 }
 var PRICES = {
   "claude-fable-5-2": { input: 8e6, output: 4e7, cacheRead: 2e5 },
@@ -101,15 +110,16 @@ var PRICES = {
     longContextOutput: 25e5
   },
   "claude-haiku-4-5": { input: 1e6, output: 5e6, cacheRead: 1e5 },
-  "gpt-6.2-astra": openaiPrice(8e6, 4e7, 4e5),
+  "gpt-6.2-astra": openaiPrice(8e6, 4e7, 4e5, false),
   "gpt-6-astra": openaiPrice(1e7, 5e7, 1e6),
-  "gpt-6.2-sol": openaiPrice(2e6, 1e7, 1e5),
+  "gpt-6.2-sol": openaiPrice(2e6, 1e7, 1e5, false),
   "gpt-6.1-sol": openaiPrice(2e6, 1e7, 1e5),
   "gpt-6-sol": openaiPrice(2e6, 1e7, 2e5),
   "gpt-6.1-terra": openaiPrice(1e6, 5e6, 5e4),
   "gpt-6-luna": openaiPrice(1e5, 5e5, 1e4)
 };
 var WEB_SEARCH_MICROS = 1e4;
+var OPENAI_PREVIEW_SEARCH_MICROS = 25e3;
 var perToken = (tokens, microsPerMillion) => tokens * microsPerMillion / 1e6;
 function costFromUsage(model, usage) {
   const price = PRICES[model];
@@ -138,27 +148,62 @@ function openaiTokens(usage) {
   const cacheWrite12h = Math.min(cacheWrite, Math.max(0, details.cache_write_tokens_details?.ttl_12h_tokens ?? 0));
   return { input: prompt - cacheRead - cacheWrite, cacheRead, cacheWrite, cacheWrite12h, output: Math.max(0, usage.output_tokens ?? 0), prompt };
 }
-function costFromOpenAIUsage(model, usage, webSearches = 0) {
+function openaiTierRate(model, tier) {
+  const price = PRICES[model];
+  if (!price) return null;
+  return tier === "default" ? 1 : price.tiers?.[tier] ?? null;
+}
+function openaiServiceTier(reported, requested) {
+  if (reported === "default" || reported === "flex" || reported === "priority") return reported;
+  if (reported === "fast") return "priority";
+  return requested;
+}
+function costFromOpenAIUsage(model, usage, webSearches = 0, tier = "default", searchMicros = WEB_SEARCH_MICROS) {
   const price = PRICES[model];
   if (!price) throw new Error(`No price for model ${model}`);
+  const rate = openaiTierRate(model, tier) ?? Math.max(1, ...Object.values(price.tiers ?? {}));
   const tokens = openaiTokens(usage);
   const long = price.longContextThreshold !== void 0 && tokens.prompt > price.longContextThreshold;
-  const inputRate = long ? price.longContextInput : price.input;
-  const outputRate = long ? price.longContextOutput : price.output;
-  const cacheReadRate = long ? price.cacheRead * price.longContextInput / price.input : price.cacheRead;
+  const inputRate = (long ? price.longContextInput : price.input) * rate;
+  const outputRate = (long ? price.longContextOutput : price.output) * rate;
+  const cacheReadRate = (long ? price.cacheRead * price.longContextInput / price.input : price.cacheRead) * rate;
   return Math.ceil(
-    perToken(tokens.input, inputRate) + perToken(tokens.cacheWrite - tokens.cacheWrite12h, inputRate * OPENAI_CACHE_WRITE.ttl30m) + perToken(tokens.cacheWrite12h, inputRate * OPENAI_CACHE_WRITE.ttl12h) + perToken(tokens.cacheRead, cacheReadRate) + perToken(tokens.output, outputRate) + Math.max(0, webSearches) * WEB_SEARCH_MICROS
+    perToken(tokens.input, inputRate) + perToken(tokens.cacheWrite - tokens.cacheWrite12h, inputRate * OPENAI_CACHE_WRITE.ttl30m) + perToken(tokens.cacheWrite12h, inputRate * OPENAI_CACHE_WRITE.ttl12h) + perToken(tokens.cacheRead, cacheReadRate) + perToken(tokens.output, outputRate) + Math.max(0, webSearches) * searchMicros
   );
 }
 function openaiWebSearches(response) {
   const count = response?.tool_usage?.web_search?.num_requests;
   return typeof count === "number" && Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
 }
+var IMAGE_GENERATION_PRICE = { textInput: 5e6, imageInput: 8e6, imageOutput: 3e7 };
+function imageGenerationCost(usage) {
+  if (!usage) return 0;
+  const input2 = Math.max(0, usage.input_tokens ?? 0);
+  const text2 = Math.min(input2, Math.max(0, usage.input_tokens_details?.text_tokens ?? 0));
+  const output2 = Math.max(0, usage.output_tokens ?? 0);
+  return Math.ceil(
+    perToken(text2, IMAGE_GENERATION_PRICE.textInput) + perToken(input2 - text2, IMAGE_GENERATION_PRICE.imageInput) + perToken(output2, IMAGE_GENERATION_PRICE.imageOutput)
+  );
+}
+function openaiImageGeneration(response) {
+  const usage = response?.tool_usage?.image_gen;
+  if (!usage || typeof usage !== "object") return null;
+  const { input_tokens: input2, output_tokens: output2 } = usage;
+  return typeof input2 === "number" && input2 > 0 || typeof output2 === "number" && output2 > 0 ? usage : null;
+}
+function openaiCharges(response) {
+  const tier = response?.service_tier;
+  const imageGen = openaiImageGeneration(response);
+  return { webSearches: openaiWebSearches(response), ...typeof tier === "string" ? { serviceTier: tier } : {}, ...imageGen ? { imageGen } : {} };
+}
+function openaiResponseCost(model, result, requested = "default", searchMicros = WEB_SEARCH_MICROS) {
+  return costFromOpenAIUsage(model, result.usage, result.webSearches, openaiServiceTier(result.serviceTier, requested), searchMicros) + imageGenerationCost(result.imageGen);
+}
 function openaiResultFromResponse(text2, streamed) {
   if (!streamed) {
     try {
       const response = JSON.parse(text2);
-      return response.usage ? { usage: response.usage, webSearches: openaiWebSearches(response) } : null;
+      return response.usage ? { usage: response.usage, ...openaiCharges(response) } : null;
     } catch {
       return null;
     }
@@ -168,7 +213,10 @@ function openaiResultFromResponse(text2, streamed) {
     const line = raw.trim();
     if (!line.startsWith("data:")) continue;
     const last = openaiUsageFromEvent(line.slice(5));
-    if (last?.usage) result = { usage: last.usage, webSearches: last.webSearches };
+    if (last?.usage) {
+      const { ending: _ending, usage, ...charges } = last;
+      result = { usage, ...charges };
+    }
   }
   return result;
 }
@@ -176,7 +224,7 @@ function openaiUsageFromEvent(data) {
   try {
     const event = JSON.parse(data);
     const ending = event.type === "response.completed" ? "completed" : event.type === "response.incomplete" ? "incomplete" : event.type === "response.failed" || event.type === "error" ? "failed" : null;
-    return ending ? { ending, usage: event.response?.usage ?? null, webSearches: openaiWebSearches(event.response) } : null;
+    return ending ? { ending, usage: event.response?.usage ?? null, ...openaiCharges(event.response) } : null;
   } catch {
     return null;
   }
@@ -20195,8 +20243,8 @@ function record2(model, usage) {
   const tokens = { input: usage.input_tokens ?? 0, output: usage.output_tokens ?? 0, cacheRead: usage.cache_read_input_tokens ?? 0, cacheWrite: usage.cache_creation_input_tokens ?? 0 };
   return addCall(model, tokens, PRICES[model] ? costFromUsage(model, usage) : 0);
 }
-function recordOpenAI(model, usage, webSearches) {
-  return addCall(model, openaiTokens(usage), PRICES[model] ? costFromOpenAIUsage(model, usage, webSearches) : 0);
+function recordOpenAI(model, result, requested, searchMicros) {
+  return addCall(model, openaiTokens(result.usage), PRICES[model] ? openaiResponseCost(model, result, requested, searchMicros) : 0);
 }
 function warnIfOverBudget() {
   if (overBudgetLogged || costSoFar <= task.budgetMicros) return;
@@ -20392,13 +20440,14 @@ data: ${JSON.stringify({ ...event, sequence_number: sequence++ })}
   const upstream = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-    // As on Guild: the response isn't kept at OpenAI.
-    body: JSON.stringify({ ...body, store: false })
+    // As on Guild: the response isn't kept at OpenAI unless the agent asks.
+    body: JSON.stringify({ ...body, store: body.store === true })
   });
   const text2 = await upstream.text();
   const result = upstream.ok ? openaiResultFromResponse(text2, Boolean(body.stream)) : null;
   const usage = result?.usage ?? null;
-  const costMicros = result ? recordOpenAI(body.model, result.usage, result.webSearches) : 0;
+  const searchMicros = JSON.stringify(body.tools ?? []).includes('"web_search_preview') ? OPENAI_PREVIEW_SEARCH_MICROS : WEB_SEARCH_MICROS;
+  const costMicros = result ? recordOpenAI(body.model, result, openaiServiceTier(body.service_tier, "default"), searchMicros) : 0;
   log("model_call", {
     model: body.model,
     status: upstream.status,
@@ -20444,6 +20493,12 @@ var server = createServer(async (request, response) => {
       const checked = checkTrace(body, task.traceDetail ?? "full");
       if (!checked.ok) return refuse(response, 400, "invalid_request", checked.issue);
       writeFileSync(join(RUN_DIR, "trace.json"), JSON.stringify(checked.trace, null, 2));
+      sendJson(response, 202, { accepted: true });
+      return;
+    }
+    if (request.method === "PUT" && path === guildPaths.session(id2)) {
+      const raw = await readBody(request);
+      if (raw.byteLength > 50 * 1024 * 1024) return refuse(response, 413, "invalid_request", "A saved session is limited to 50 MB.");
       sendJson(response, 202, { accepted: true });
       return;
     }

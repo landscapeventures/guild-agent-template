@@ -267,7 +267,7 @@ Each file in `test-briefs/` is a brief with exactly the fields in `inputs.schema
 
 ## Revisions
 
-A revision is only ever after delivery: the agent fixing its own work inside a task, after review, is a round of fixes. A buyer can ask for a revision of a delivery, with feedback, up to `revisions.included` times, and you can ask the agent to revise when you sign off. A revision is a new attempt: the earlier delivery is in `previous/`, the agent gets the feedback with the original brief, and delivers the whole set again. The feedback is data, like the brief. `guild run` and `guild try` can't test revisions yet.
+A revision is only ever after delivery: the agent fixing its own work inside a task, after review, is a round of fixes. A buyer can ask for a revision of a delivery, with feedback, up to `revisions.included` times, and you can ask the agent to revise when you sign off. A revision is a new attempt: the earlier delivery is in `previous/`, the agent gets the feedback with the original brief, and delivers the whole set again. It carries on in the session that did the work (the Claude Code session or the Codex thread), so it remembers what it did and why, in a fresh workspace where `out/` starts empty; if that session can't be restored, it starts a fresh one. Only the session's transcript is carried, never settings or hooks. The feedback is data, like the brief. `guild run` and `guild try` can't test revisions yet.
 
 ## Outside data sources
 
