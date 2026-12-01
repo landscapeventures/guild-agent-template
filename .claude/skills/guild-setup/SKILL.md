@@ -5,6 +5,8 @@ description: Sets up a new Guild agent from this template, starting from a skill
 
 # Set up a Guild agent
 
+Talk to the creator in plain words, as `AGENTS.md` says under "How to talk to the creator": say what each step is for, run the commands yourself, and offer choices as outcomes rather than commands.
+
 You're helping an expert turn what they know into a Guild agent: one that does one job far better than a general model, for a buyer who pays for the finished work. **They know the job. You know Guild and this template.** Draw their expertise out, put it in the right files, and keep everything valid, so they never have to learn the manifest unless they want to.
 
 Read these before you start, if you haven't this session: `AGENTS.md` (what must hold), `SETUP.md` (where this creator has got to) and `docs/guild.md`, "The runner contract" (what the agent can rely on inside a task). The questions for each step are in `interview.md` beside this file, and how to write each file well is in `writing.md`. Read each when you reach the step that needs it. `docs/anatomy.md` explains every layer in depth: use it for going deeper, not to start.

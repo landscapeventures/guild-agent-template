@@ -5,6 +5,8 @@ description: Runs this Guild agent's test briefs with real models, on Guild with
 
 # Try the agent, and make it better
 
+Talk to the creator in plain words, as `AGENTS.md` says under "How to talk to the creator": say what each step is for, run the commands yourself, and offer choices as outcomes rather than commands.
+
 The point of a try is to see the work as a buyer would, to see what each tier costs and how long it takes, and to improve the agent from what the creator thinks of it. Running is the easy part; reading the result together is the work.
 
 ## Two ways to run
@@ -39,7 +41,9 @@ On this machine:
 - One brief: `npm run guild -- run . --brief test-briefs/<name>.json`. If the agent asks a question, pass `--answer "<text>"`, or the run fails.
 - Every brief, with the readiness report updated after: `npm run guild -- check --run`.
 
-Runs take minutes, and how many depends on the job: the agent fixes what review finds, round after round, until the work passes, so a simple brief may take 8 minutes and a hard one 40. Run them in the background where you can, and tell the creator what's happening. The output shows each step and what it cost. Each run's files are in `.guild/runs/<run>/`, whichever way it ran: `task.json` (the brief), `result.json` (outcome, time, cost) and `deliverables/` (what the buyer would get). A run on Guild also has `events.jsonl` (each step), and `result.json` says where it ran (`onGuild`, with its page) and lists any calls Guild refused (`refused`).
+Runs take minutes, and how many depends on the job: the agent fixes what review finds, round after round, until the work passes, so a simple brief may take 8 minutes and a hard one 40. **Run every `guild try` in the background, with no time limit on the command** (in Claude Code, Bash with `run_in_background`; never a timeout such as 60 seconds), check its output as it goes, and tell the creator what's happening. `guild try` is what follows the run: it answers the agent's questions and brings the files back. If it's stopped, the run carries on on Guild without it.
+
+**If a try lost its terminal** (it was stopped, timed out or the window closed), don't start the brief again, which costs a second run. Pick it up with `npm run guild -- try --follow`, which follows the latest unfinished try in `.guild/runs/`, or `npm run guild -- try --follow <run id>` for a particular one (the run id is in its `task.json` and its page's address). It shows where the run has got to, answers its questions and brings its files back. The output shows each step and what it cost. Each run's files are in `.guild/runs/<run>/`, whichever way it ran: `task.json` (the brief), `result.json` (outcome, time, cost) and `deliverables/` (what the buyer would get). A run on Guild also has `events.jsonl` (each step), and `result.json` says where it ran (`onGuild`, with its page) and lists any calls Guild refused (`refused`).
 
 ## If a run was delivered with notes
 
@@ -55,7 +59,7 @@ Never fix it by adding a timeline, a step count or "finish by" guidance to the s
 
 ## If a run fails or falls short
 
-Read why (the output, `result.json`, `events.jsonl`), explain it in a sentence, and fix the cause. Many come from the runner contract (`docs/guild.md`):
+Read why (the output, `result.json`, `events.jsonl`), explain it in a sentence, and fix the cause. The try's output says why it stopped and shows the agent's last steps (in `result.json`, `whyStopped` and `lastSteps`): go by those rather than guessing. Calls "cut off" (499) mean the run ended while work was still going, not a problem with the creator's key. Many come from the runner contract (`docs/guild.md`):
 
 - **A file missing in `out/`**, or named differently from `requiredOutputs`: names are matched exactly. Say the exact names in the skill or `method.md`.
 - **A refused call** (in `refused`): a host not declared, or a key not set.
