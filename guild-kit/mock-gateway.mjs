@@ -1,4 +1,4 @@
-// Guild agent kit 2026-12-01 (04dece5f). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (0ed9d99e). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -121,7 +121,7 @@ var PRICES = {
 var WEB_SEARCH_MICROS = 1e4;
 var OPENAI_PREVIEW_SEARCH_MICROS = 25e3;
 var perToken = (tokens, microsPerMillion) => tokens * microsPerMillion / 1e6;
-function costFromUsage(model, usage) {
+function costFromUsage(model, usage, rate = 1) {
   const price = PRICES[model];
   if (!price) throw new Error(`No price for model ${model}`);
   const input2 = usage.input_tokens ?? 0;
@@ -132,9 +132,9 @@ function costFromUsage(model, usage) {
   const cacheWrite5m = Math.max(0, cacheWrite - cacheWrite1h);
   const promptTokens = input2 + cacheRead + cacheWrite;
   const long = price.longContextThreshold !== void 0 && promptTokens > price.longContextThreshold;
-  const inputRate = long ? price.longContextInput : price.input;
-  const outputRate = long ? price.longContextOutput : price.output;
-  const cacheReadRate = long ? price.cacheRead * price.longContextInput / price.input : price.cacheRead;
+  const inputRate = (long ? price.longContextInput : price.input) * rate;
+  const outputRate = (long ? price.longContextOutput : price.output) * rate;
+  const cacheReadRate = (long ? price.cacheRead * price.longContextInput / price.input : price.cacheRead) * rate;
   return Math.ceil(
     perToken(input2, inputRate) + perToken(cacheWrite5m, inputRate * 1.25) + perToken(cacheWrite1h, inputRate * 2) + perToken(cacheRead, cacheReadRate) + perToken(output2, outputRate) + (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_MICROS
   );
