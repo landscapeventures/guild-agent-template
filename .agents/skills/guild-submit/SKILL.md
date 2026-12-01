@@ -30,14 +30,15 @@ Submitting sends a new version to Guild. Guild runs every test brief as a real t
 ## Submit
 
 1. **Signed in?** Run `npm run guild -- whoami`. If not, run `npm run guild -- login`: it shows a code and a link, and the creator approves it in their browser, signed in to Guild. Signing in is theirs to do; you can start the command.
-2. **Ask, plainly:** "Shall I submit version X now?" Then run `npm run guild -- submit . --wait`.
+2. **Show what's going, then ask.** Run `npm run guild -- check` and show them **What's in your agent**, its last part: every skill, and anything from their Claude Code or Codex setup. Then ask, plainly: "Shall I submit version X with these files?" If the list marks anything as running code by itself (a hook, a plugin, a program started in every task), name each one in the question.
+   With a yes, run `npm run guild -- submit . --wait`, adding `--yes` only when they've agreed to the parts that run code: without it, `submit` stops before sending anything new that runs code, because no one can answer its question from here. It says what changed since the live version, if there is one: tell them in a line. In Codex, if it asks to let the command reach the internet, ask the creator to allow it: it sends the agent to Guild.
    - A standard agent: only its content goes to Guild (no Docker needed), Guild runs it on its shared runner, and checks start at once.
    - A Guild Pro agent: the command builds an image with Docker and uploads it. That takes longer.
 3. **Keys.** If the agent declares keys, the creator sets each one in the Studio (**your agent → Versions and keys**). Checks wait until every required key is set. Never handle their keys yourself.
 
 ## After submitting
 
-- `--wait` shows Guild's checks as they run. If you stopped waiting, `npm run guild -- status <version-id> --wait` picks it up again.
+- `--wait` shows Guild's checks as they run. `submit` also prints a link to the version's page in the Studio, where the creator can follow the checks and the review: give them that link. If you stopped waiting, `npm run guild -- status <version-id> --wait` picks it up again.
 ### How Guild grades the checks
 
 Each test brief's task ends as one of these:

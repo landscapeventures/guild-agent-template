@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (d455cfba). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (0118271b). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -18,7 +18,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/deep-compare-strict.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/deep-compare-strict.js
 function deepCompareStrict(a, b) {
   const typeofa = typeof a;
   if (typeofa !== typeof b) {
@@ -64,7 +64,7 @@ function deepCompareStrict(a, b) {
   return a === b;
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/pointer.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/pointer.js
 function encodePointer(p) {
   return encodeURI(escapePointer(p));
 }
@@ -72,7 +72,7 @@ function escapePointer(p) {
   return p.replace(/~/g, "~0").replace(/\//g, "~1");
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/dereference.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/dereference.js
 var schemaArrayKeyword = {
   prefixItems: true,
   items: true,
@@ -194,7 +194,7 @@ function dereference(schema, lookup = /* @__PURE__ */ Object.create(null), baseU
   return lookup;
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/format.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/format.js
 var DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
 var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 var TIME = /^(\d\d):(\d\d):(\d\d)(\.\d+)?(z|[+-]\d\d(?::?\d\d)?)?$/i;
@@ -298,7 +298,7 @@ function regex(str) {
   }
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/ucs2-length.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/ucs2-length.js
 function ucs2length(s) {
   let result = 0;
   let length = s.length;
@@ -317,7 +317,7 @@ function ucs2length(s) {
   return result;
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/validate.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/validate.js
 function hasOwnProperty(instance, key) {
   return Object.prototype.hasOwnProperty.call(instance, key);
 }
@@ -1099,7 +1099,7 @@ Known schemas:
   return { valid: errors.length === 0, errors };
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/validator.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/validator.js
 var Validator = class {
   schema;
   draft;
@@ -1171,7 +1171,7 @@ function validateBrief(manifest, brief) {
   return issues.length === 0 ? { ok: true } : { ok: false, issues };
 }
 
-// ../../../repo/node_modules/zod/v4/classic/external.js
+// ../../node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -1434,7 +1434,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// ../../../repo/node_modules/zod/v4/core/index.js
+// ../../node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -1751,7 +1751,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// ../../../repo/node_modules/zod/v4/core/util.js
+// ../../node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -2607,7 +2607,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// ../../../repo/node_modules/zod/v4/core/core.js
+// ../../node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -2729,7 +2729,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../../repo/node_modules/zod/v4/core/errors.js
+// ../../node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -2921,7 +2921,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// ../../../repo/node_modules/zod/v4/core/parse.js
+// ../../node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -3081,7 +3081,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// ../../../repo/node_modules/zod/v4/core/regexes.js
+// ../../node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -3253,7 +3253,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// ../../../repo/node_modules/zod/v4/core/checks.js
+// ../../node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -3729,7 +3729,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../../repo/node_modules/zod/v4/core/doc.js
+// ../../node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -3770,14 +3770,14 @@ ${content.join("\n")}
   }
 };
 
-// ../../../repo/node_modules/zod/v4/core/versions.js
+// ../../node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// ../../../repo/node_modules/zod/v4/core/schemas.js
+// ../../node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -6219,7 +6219,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// ../../../repo/node_modules/zod/v4/core/memoizer.js
+// ../../node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -6496,7 +6496,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// ../../../repo/node_modules/zod/v4/locales/index.js
+// ../../node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -6564,7 +6564,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// ../../../repo/node_modules/zod/v4/locales/ar.js
+// ../../node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -6676,7 +6676,7 @@ function ar_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/az.js
+// ../../node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -6787,7 +6787,7 @@ function az_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/be.js
+// ../../node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -6956,7 +6956,7 @@ function be_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/bg.js
+// ../../node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -7082,7 +7082,7 @@ function bg_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/bn.js
+// ../../node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -7196,7 +7196,7 @@ function bn_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ca.js
+// ../../node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -7310,7 +7310,7 @@ function ca_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ckb.js
+// ../../node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -7443,7 +7443,7 @@ function ckb_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/cs.js
+// ../../node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -7560,7 +7560,7 @@ function cs_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/da.js
+// ../../node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -7681,7 +7681,7 @@ function da_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/de.js
+// ../../node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -7795,7 +7795,7 @@ function de_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/el.js
+// ../../node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -7908,7 +7908,7 @@ function el_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/en.js
+// ../../node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -8033,7 +8033,7 @@ function en_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/eo.js
+// ../../node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -8148,7 +8148,7 @@ function eo_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/es.js
+// ../../node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -8285,7 +8285,7 @@ function es_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fa.js
+// ../../node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -8405,7 +8405,7 @@ function fa_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fi.js
+// ../../node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -8523,7 +8523,7 @@ function fi_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fr.js
+// ../../node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -8653,7 +8653,7 @@ function fr_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fr-CA.js
+// ../../node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -8766,7 +8766,7 @@ function fr_CA_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/gu.js
+// ../../node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -8880,7 +8880,7 @@ function gu_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/he.js
+// ../../node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -9082,7 +9082,7 @@ function he_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hi.js
+// ../../node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -9194,7 +9194,7 @@ function hi_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hr.js
+// ../../node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -9321,7 +9321,7 @@ function hr_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hu.js
+// ../../node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -9435,7 +9435,7 @@ function hu_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hy.js
+// ../../node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -9594,7 +9594,7 @@ function hy_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/id.js
+// ../../node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -9706,7 +9706,7 @@ function id_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/is.js
+// ../../node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -9821,7 +9821,7 @@ function is_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/it.js
+// ../../node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -9935,7 +9935,7 @@ function it_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ja.js
+// ../../node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -10048,7 +10048,7 @@ function ja_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ka.js
+// ../../node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -10166,7 +10166,7 @@ function ka_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/km.js
+// ../../node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -10282,12 +10282,12 @@ function km_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/kh.js
+// ../../node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// ../../../repo/node_modules/zod/v4/locales/kn.js
+// ../../node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -10403,7 +10403,7 @@ function kn_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ko.js
+// ../../node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -10520,9 +10520,9 @@ function ko_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/lt.js
-var capitalizeFirstCharacter = (text) => {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+// ../../node_modules/zod/v4/locales/lt.js
+var capitalizeFirstCharacter = (text2) => {
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
 function getUnitTypeFromNumber(number4) {
   const abs = Math.abs(number4);
@@ -10728,7 +10728,7 @@ function lt_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/mk.js
+// ../../node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -10843,7 +10843,7 @@ function mk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ms.js
+// ../../node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -10956,7 +10956,7 @@ function ms_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ne.js
+// ../../node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -11068,7 +11068,7 @@ function ne_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/nl.js
+// ../../node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -11184,7 +11184,7 @@ function nl_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/nn.js
+// ../../node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -11298,7 +11298,7 @@ function nn_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/no.js
+// ../../node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -11412,7 +11412,7 @@ function no_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ota.js
+// ../../node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -11527,7 +11527,7 @@ function ota_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ps.js
+// ../../node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -11647,7 +11647,7 @@ function ps_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/pl.js
+// ../../node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -11762,7 +11762,7 @@ function pl_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/pt.js
+// ../../node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -11882,8 +11882,8 @@ var error43 = () => {
       case "not_multiple_of":
         return `N\xFAmero inv\xE1lido: deve ser m\xFAltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural3 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural3} inv\xE1lida${plural3}: ${joinValues(issue2.keys, ", ")}`;
+        const plural4 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural4} inv\xE1lida${plural4}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inv\xE1lida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -11906,7 +11906,7 @@ function pt_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/pt-BR.js
+// ../../node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -12027,8 +12027,8 @@ var error44 = () => {
       case "not_multiple_of":
         return `N\xFAmero inv\xE1lido: deve ser m\xFAltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural3 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural3} inv\xE1lida${plural3}: ${joinValues(issue2.keys, ", ")}`;
+        const plural4 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural4} inv\xE1lida${plural4}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inv\xE1lida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -12051,7 +12051,7 @@ function pt_BR_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ro.js
+// ../../node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -12174,7 +12174,7 @@ function ro_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ru.js
+// ../../node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -12343,7 +12343,7 @@ function ru_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/sk.js
+// ../../node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -12460,7 +12460,7 @@ function sk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/sl.js
+// ../../node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -12575,7 +12575,7 @@ function sl_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/sv.js
+// ../../node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -12691,7 +12691,7 @@ function sv_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ta.js
+// ../../node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -12807,7 +12807,7 @@ function ta_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/tg.js
+// ../../node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -12924,7 +12924,7 @@ function tg_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/th.js
+// ../../node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -13040,7 +13040,7 @@ function th_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/tk.js
+// ../../node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -13148,7 +13148,7 @@ function tk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/tr.js
+// ../../node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -13259,7 +13259,7 @@ function tr_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/uk.js
+// ../../node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -13373,12 +13373,12 @@ function uk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ua.js
+// ../../node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ur.js
+// ../../node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -13494,7 +13494,7 @@ function ur_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/uz.js
+// ../../node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -13608,7 +13608,7 @@ function uz_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/vi.js
+// ../../node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -13722,7 +13722,7 @@ function vi_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/zh-CN.js
+// ../../node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -13837,7 +13837,7 @@ function zh_CN_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/zh-TW.js
+// ../../node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -13950,7 +13950,7 @@ function zh_TW_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/yo.js
+// ../../node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -14063,7 +14063,7 @@ function yo_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/core/registries.js
+// ../../node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -14113,7 +14113,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../../repo/node_modules/zod/v4/core/compile.js
+// ../../node_modules/zod/v4/core/compile.js
 var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -15723,7 +15723,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// ../../../repo/node_modules/zod/v4/core/api.js
+// ../../node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -16782,7 +16782,7 @@ function _stringFormat(Class2, format2, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// ../../../repo/node_modules/zod/v4/core/to-json-schema.js
+// ../../node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -17312,7 +17312,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../../repo/node_modules/zod/v4/core/json-schema-processors.js
+// ../../node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -18060,7 +18060,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// ../../../repo/node_modules/zod/v4/core/json-schema-generator.js
+// ../../node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -18138,10 +18138,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// ../../../repo/node_modules/zod/v4/core/json-schema.js
+// ../../node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// ../../../repo/node_modules/zod/v4/classic/schemas.js
+// ../../node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -18322,7 +18322,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// ../../../repo/node_modules/zod/v4/classic/checks.js
+// ../../node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -18357,7 +18357,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// ../../../repo/node_modules/zod/v4/classic/errors.js
+// ../../node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -18403,7 +18403,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// ../../../repo/node_modules/zod/v4/classic/parse.js
+// ../../node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -18417,7 +18417,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../../repo/node_modules/zod/v4/classic/schemas.js
+// ../../node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -19882,7 +19882,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// ../../../repo/node_modules/zod/v4/classic/compat.js
+// ../../node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -19908,7 +19908,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// ../../../repo/node_modules/zod/v4/classic/iso.js
+// ../../node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -19933,7 +19933,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// ../../../repo/node_modules/zod/v4/classic/from-json-schema.js
+// ../../node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -20666,7 +20666,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// ../../../repo/node_modules/zod/v4/core/visit.js
+// ../../node_modules/zod/v4/core/visit.js
 var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -20821,7 +20821,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// ../../../repo/node_modules/zod/v4/classic/deep-partial.js
+// ../../node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -20833,7 +20833,7 @@ function deepPartial(schema) {
   });
 }
 
-// ../../../repo/node_modules/zod/v4/classic/in-out.js
+// ../../node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -20863,7 +20863,7 @@ function output(schema) {
   });
 }
 
-// ../../../repo/node_modules/zod/v4/classic/coerce.js
+// ../../node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -21312,11 +21312,11 @@ var settingsSchema = external_exports.object({
   }).strict().default({ services: [], apis: [] })
 }).strict();
 var DEFAULT_SETTINGS = settingsSchema.parse({});
-function parseSettings(text) {
-  if (text === null || text === void 0 || text.trim() === "") return { ok: true, settings: DEFAULT_SETTINGS };
+function parseSettings(text2) {
+  if (text2 === null || text2 === void 0 || text2.trim() === "") return { ok: true, settings: DEFAULT_SETTINGS };
   let json2;
   try {
-    json2 = JSON.parse(text);
+    json2 = JSON.parse(text2);
   } catch (error62) {
     return { ok: false, issues: [{ path: "", message: `settings.json isn't valid JSON: ${error62 instanceof Error ? error62.message : String(error62)}` }] };
   }
@@ -21527,6 +21527,188 @@ async function fingerprintCode(files) {
   return sha256Hex(new TextEncoder().encode(lines));
 }
 
+// src/inventory.ts
+var TITLES = {
+  skills: "Skills",
+  instructions: "Instructions",
+  listing: "Listing",
+  "test-briefs": "Test briefs",
+  setup: "From your Claude Code or Codex setup",
+  unused: "Sent, but your agent never sees them"
+};
+var ORDER = ["skills", "instructions", "listing", "test-briefs", "setup", "unused"];
+var SETUP = {
+  "CLAUDE.md": { note: () => "read as the project's CLAUDE.md", only: "anthropic" },
+  "agents/": { note: () => "subagents", only: "anthropic" },
+  "commands/": { note: () => "commands", only: "anthropic" },
+  "hooks/": { note: () => "scripts your hooks run", runsCode: "your hooks run these scripts" },
+  "claude-settings.json": { note: () => "Claude Code settings", only: "anthropic" },
+  "AGENTS.md": { note: () => "added to the agent's instructions", only: "openai" },
+  "codex-agents/": { note: () => "subagent roles", only: "openai" },
+  "codex-hooks.json": { note: () => "Codex hooks", runsCode: "runs commands during every task", only: "openai" }
+};
+var INSTRUCTIONS = {
+  "method.md": "read after Guild's own rules",
+  "instructions.md": "read before the method",
+  "rubric.md": "the reviewer's checklist",
+  "settings.json": "models, outputs and connections",
+  "references/": "examples of excellent work"
+};
+function providerOf(files) {
+  const manifest = files.find((file2) => file2.path === "guild.manifest.json");
+  if (!manifest || manifest.encoding !== "utf8") return null;
+  try {
+    const provider = JSON.parse(manifest.data).models?.[0]?.provider;
+    return provider === "anthropic" || provider === "openai" ? provider : null;
+  } catch {
+    return null;
+  }
+}
+function text(file2) {
+  if (!file2) return null;
+  if (file2.encoding === "utf8") return file2.data;
+  try {
+    return new TextDecoder().decode(Uint8Array.from(atob(file2.data), (char) => char.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+function settingsRunHooks(file2) {
+  const body = text(file2);
+  if (!body) return false;
+  try {
+    const hooks = JSON.parse(body).hooks;
+    return typeof hooks === "object" && hooks !== null && Object.keys(hooks).length > 0;
+  } catch {
+    return false;
+  }
+}
+function localServers(file2) {
+  const body = text(file2);
+  if (!body) return [];
+  try {
+    const services = JSON.parse(body).connections?.services;
+    if (!Array.isArray(services)) return [];
+    return services.flatMap(
+      (service) => typeof service?.command === "string" && typeof service.name === "string" ? [{ name: service.name, command: [service.command, ...Array.isArray(service.args) ? service.args.filter((arg) => typeof arg === "string") : []].join(" ").slice(0, 120) }] : []
+    );
+  } catch {
+    return [];
+  }
+}
+function contentInventory(files) {
+  const provider = providerOf(files);
+  const items = /* @__PURE__ */ new Map();
+  const add = (group, key, label, bytes, extra = {}) => {
+    const found = items.get(key);
+    if (found) {
+      found.item.files++;
+      found.item.bytes += bytes;
+      return;
+    }
+    items.set(key, { group, item: { key, label, files: 1, bytes, ...extra } });
+  };
+  let total = 0;
+  for (const file2 of [...files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)) {
+    const bytes = decodedBytes(file2);
+    total += bytes;
+    const { path } = file2;
+    if (path === "guild.manifest.json" || path === "intake.md") {
+      add("listing", path, path, bytes, path === "intake.md" ? { note: "what the brief chat asks about" } : {});
+      continue;
+    }
+    if (path.startsWith("test-briefs/")) {
+      add("test-briefs", path, path.slice("test-briefs/".length).replace(/\.json$/, ""), bytes);
+      continue;
+    }
+    const rest = path.slice("specialist/".length);
+    const [first, second] = rest.split("/");
+    const nested = rest.includes("/");
+    const top = nested ? `${first}/` : first;
+    if (first === "skills" && nested && second && rest.split("/").length > 2) {
+      add("skills", `specialist/skills/${second}/`, second, bytes);
+    } else if (first === "plugins" && nested && second && rest.split("/").length > 2) {
+      add("setup", `specialist/plugins/${second}/`, `plugins/${second}/`, bytes, {
+        note: provider === null ? "a plugin" : `a ${provider === "openai" ? "Codex" : "Claude Code"} plugin`,
+        runsCode: "a plugin's hooks and servers run during every task"
+      });
+    } else if (INSTRUCTIONS[top]) {
+      add("instructions", `specialist/${top}`, top, bytes, { note: INSTRUCTIONS[top] });
+    } else if (SETUP[top]) {
+      const known = SETUP[top];
+      const unused = known.only && provider && known.only !== provider;
+      const runsCode = top === "claude-settings.json" ? settingsRunHooks(file2) && !unused ? "its hooks run commands during every task" : void 0 : unused ? void 0 : known.runsCode;
+      add("setup", `specialist/${top}`, top, bytes, {
+        note: unused ? `${known.note(provider)}; not used on ${provider === "openai" ? "OpenAI" : "Claude"} models` : known.note(provider),
+        ...runsCode ? { runsCode } : {}
+      });
+    } else {
+      add("unused", `specialist/${top}`, top, bytes);
+    }
+  }
+  const settings = files.find((file2) => file2.path === SETTINGS_PATH);
+  for (const server of localServers(settings)) {
+    items.set(`mcp:${server.name}`, {
+      group: "setup",
+      item: { key: `mcp:${server.name}`, label: `MCP server "${server.name}"`, files: 0, bytes: 0, note: `starts \`${server.command}\``, runsCode: "the runner starts it at the beginning of every task" }
+    });
+  }
+  const groups = ORDER.map((id) => ({ id, title: TITLES[id], items: [...items.values()].filter((entry) => entry.group === id).map((entry) => entry.item) })).filter(
+    (group) => group.items.length > 0
+  );
+  return { files: files.length, bytes: total, groups, runsCode: groups.flatMap((group) => group.items.filter((item) => item.runsCode)) };
+}
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+function plural2(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+function inventoryLines(inventory) {
+  const lines = [`What's in your agent (${plural2(inventory.files, "file")}, ${formatBytes(inventory.bytes)}):`];
+  const width = Math.max(...inventory.groups.map((group) => group.title.length));
+  for (const group of inventory.groups) {
+    const shown = group.items.map((item) => {
+      if (group.id === "skills") return `${item.label} (${plural2(item.files, "file")})`;
+      if (group.id === "test-briefs" || group.id === "listing") return item.label;
+      const size = item.label.endsWith("/") ? ` (${item.files})` : "";
+      return `${item.label}${size}${item.note && group.id === "setup" ? `: ${item.note}` : ""}`;
+    });
+    lines.push(`  ${group.title.padEnd(width)}  ${shown.join(", ")}`);
+  }
+  if (inventory.runsCode.length > 0) {
+    lines.push(`  ! These run code on Guild by themselves, in every task, without your agent choosing to:`);
+    for (const item of inventory.runsCode) lines.push(`    ${item.key.startsWith("mcp:") ? item.label : item.key}: ${item.runsCode}`);
+  }
+  const unused = inventory.groups.find((group) => group.id === "unused");
+  if (unused) {
+    const it = unused.items.length === 1 && unused.items[0].files === 1 ? "it" : "them";
+    lines.push(`  ! Your agent never sees ${unused.items.map((item) => item.label).join(", ")}. If it needs ${it}, move ${it} into a skill's folder; if not, delete ${it}.`);
+  }
+  return lines;
+}
+async function fileDigests(files) {
+  return Promise.all(
+    files.map(async (file2) => {
+      const bytes = file2.encoding === "utf8" ? new TextEncoder().encode(file2.data) : Uint8Array.from(atob(file2.data), (char) => char.charCodeAt(0));
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return { path: file2.path, bytes: bytes.length, sha256: [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("") };
+    })
+  );
+}
+function contentChanges(before, after) {
+  const old = new Map(before.map((file2) => [file2.path, file2.sha256]));
+  const now = new Map(after.map((file2) => [file2.path, file2.sha256]));
+  const sorted = (paths) => paths.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  return {
+    added: sorted([...now.keys()].filter((path) => !old.has(path))),
+    removed: sorted([...old.keys()].filter((path) => !now.has(path))),
+    changed: sorted([...now.entries()].filter(([path, sha]) => old.has(path) && old.get(path) !== sha).map(([path]) => path))
+  };
+}
+
 // src/template-code.ts
 var TEMPLATE_CODE = /* @__PURE__ */ new Map([
   ["250825b3ae96a13b1b20ea09bca5039d4621704e6f0d041217a2643243b21246", "af128f1 2026-11-04"],
@@ -21560,7 +21742,7 @@ var TEMPLATE_CODE = /* @__PURE__ */ new Map([
 
 // src/content-files.ts
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", ".guild", "guild-kit", "out", "dist", ".claude", "material"]);
-var SKIP_ANYWHERE = /* @__PURE__ */ new Set(["node_modules", ".git"]);
+var SKIP_ANYWHERE = /* @__PURE__ */ new Set(["node_modules", ".git", "__pycache__"]);
 function walk(root, dir2 = root, out = [], skipped = []) {
   if (!existsSync(dir2)) return out;
   for (const entry of readdirSync(dir2, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
@@ -21581,7 +21763,7 @@ function walk(root, dir2 = root, out = [], skipped = []) {
 function leftOutFromDir(agentDir2) {
   const skipped = [];
   const paths = walk(agentDir2, agentDir2, [], skipped);
-  const folders = skipped.filter((path) => path.startsWith("specialist/") || path.startsWith("test-briefs/")).map((path) => ({ path, why: path.endsWith("node_modules/") ? "installed packages aren't sent: Guild's runner has its own, and a skill's scripts use those" : "git's own files aren't sent" }));
+  const folders = skipped.filter((path) => path.startsWith("specialist/") || path.startsWith("test-briefs/")).filter((path) => !path.endsWith("__pycache__/")).map((path) => ({ path, why: path.endsWith("node_modules/") ? "installed packages aren't sent: Guild's runner has its own, and a skill's scripts use those" : "git's own files aren't sent" }));
   return [...folders, ...leftOutContent(paths)];
 }
 function leftOutLines(leftOut, shown = 12) {
@@ -21591,8 +21773,8 @@ function leftOutLines(leftOut, shown = 12) {
 }
 function contentFile(path, bytes) {
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (!text.includes("\0")) return { path, encoding: "utf8", data: text };
+    const text2 = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (!text2.includes("\0")) return { path, encoding: "utf8", data: text2 };
   } catch {
   }
   return { path, encoding: "base64", data: Buffer.from(bytes).toString("base64") };
@@ -21600,6 +21782,9 @@ function contentFile(path, bytes) {
 function bundleFromDir(agentDir2) {
   const files = walk(agentDir2).filter((path) => isContentPath(path)).map((path) => contentFile(path, readFileSync(join(agentDir2, path))));
   return { format: CONTENT_FORMAT, files };
+}
+function inventoryFromDir(agentDir2) {
+  return contentInventory(bundleFromDir(agentDir2).files);
 }
 async function codeFingerprint(agentDir2) {
   if (!existsSync(join(agentDir2, "Dockerfile"))) return null;
@@ -21859,11 +22044,11 @@ ${typeof summary === "string" ? summary : ""}
     messages: turns
   };
 }
-function words(text) {
-  return text.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}']+/gu) ?? [];
+function words(text2) {
+  return text2.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}']+/gu) ?? [];
 }
-function sharesLongRun(text, source, run = LEAK_RUN_WORDS) {
-  const target = words(text);
+function sharesLongRun(text2, source, run = LEAK_RUN_WORDS) {
+  const target = words(text2);
   if (target.length < run) return false;
   const grams = /* @__PURE__ */ new Set();
   const from = words(source);
@@ -21877,19 +22062,19 @@ function strings(value) {
   if (typeof value === "object" && value !== null) return Object.values(value).flatMap(strings);
   return [];
 }
-function fitTo(text, max) {
-  if (text.length <= max) return text;
-  const head = text.slice(0, max);
+function fitTo(text2, max) {
+  if (text2.length <= max) return text2;
+  const head = text2.slice(0, max);
   const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf(".\n"), head.lastIndexOf("! "), head.lastIndexOf("? "));
   if (sentence > max / 2) return head.slice(0, sentence + 1).trim();
   const space = head.lastIndexOf(" ");
   return (space > max / 2 ? head.slice(0, space) : head).trim();
 }
-function plain(text) {
-  return String(text ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁦-⁩]/g, "").trim();
+function plain(text2) {
+  return String(text2 ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁦-⁩]/g, "").trim();
 }
-function clean(text, max) {
-  return plain(text).slice(0, max);
+function clean(text2, max) {
+  return plain(text2).slice(0, max);
 }
 function toolInput(reply, name) {
   const content = reply?.content ?? [];
@@ -21921,7 +22106,7 @@ function readOutside(manifest, value, leaks) {
 function parseChatTurn(manifest, reply) {
   const input2 = toolInput(reply, "brief_turn");
   const instructions = manifest.intake?.instructions ?? "";
-  const leaks = (text2) => instructions.length > 0 && sharesLongRun(text2, instructions);
+  const leaks = (text3) => instructions.length > 0 && sharesLongRun(text3, instructions);
   const properties = briefProperties(manifest);
   const turn = {
     reply: MISSED_REPLY,
@@ -21936,12 +22121,12 @@ function parseChatTurn(manifest, reply) {
     withheld: 0,
     cutShort: reply?.stop_reason === "max_tokens"
   };
-  const text = fitTo(plain(input2.reply), MAX_REPLY);
-  if (text && leaks(text)) {
+  const text2 = fitTo(plain(input2.reply), MAX_REPLY);
+  if (text2 && leaks(text2)) {
     turn.reply = REDIRECT_REPLY;
     turn.withheld++;
-  } else if (text) {
-    turn.reply = text;
+  } else if (text2) {
+    turn.reply = text2;
   }
   const fields = typeof input2.fields === "object" && input2.fields !== null && !Array.isArray(input2.fields) ? input2.fields : {};
   for (const [name, value] of Object.entries(fields)) {
@@ -22066,8 +22251,8 @@ var SKILL_LIMITS = {
 };
 var SKILL_FILE = /^specialist\/skills\/([^/]+)\/SKILL\.md$/;
 var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-function skillFrontmatter(text) {
-  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1];
+function skillFrontmatter(text2) {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text2)?.[1];
   if (front === void 0) return null;
   const value = (key) => (new RegExp(`^${key}:\\s*(.*)$`, "m").exec(front)?.[1] ?? "").trim().replace(/^["']|["']$/g, "");
   return { name: value("name"), description: value("description") };
@@ -22108,7 +22293,8 @@ var WATCH = [
     // A path, without the full stop or comma after it.
     pattern: /(~|\$HOME|\$\{HOME\})\/\.(claude|codex)\b(?:[^\s"'`)]*[^\s"'`).,;:])?/,
     message: `points to {match}, which isn't there on Guild: a skill's files are in .claude/skills/<name>/, relative to the workspace. ${ADAPT}`,
-    mapped: /\.claude\/skills|~\/\.(claude|codex)/
+    // On OpenAI models the skills are at .agents/skills/ too (decision 067), so either path maps it.
+    mapped: /\.(claude|agents)\/skills|~\/\.(claude|codex)/
   },
   {
     // A time limit the skill sets itself, not a fact about time ("the last 30 minutes of trading"),
@@ -22131,11 +22317,11 @@ var INSTEAD = {
   latexmk: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word."
 };
 var NEGATED = /\b(no|not|without|lacks?|isn'?t|aren'?t|doesn'?t (have|ship|include)|don'?t (have|need|use)|avoid|never|instead of)\b[^.\n]{0,24}$/i;
-function firstUnnegated(pattern, text) {
+function firstUnnegated(pattern, text2) {
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
-  for (const match of text.matchAll(global)) {
-    const lineStart = text.lastIndexOf("\n", match.index) + 1;
-    if (!NEGATED.test(text.slice(lineStart, match.index))) return match[0];
+  for (const match of text2.matchAll(global)) {
+    const lineStart = text2.lastIndexOf("\n", match.index) + 1;
+    if (!NEGATED.test(text2.slice(lineStart, match.index))) return match[0];
   }
   return null;
 }
@@ -22184,9 +22370,9 @@ function skillIssues(files, options = {}) {
       const match = firstUnnegated(pattern, file2.text);
       if (!match) continue;
       if (mapped && method && mapped.test(method)) continue;
-      const text = message.replace("{match}", PROGRAM_NAMES[match.toLowerCase()] ?? match).replace("{instead}", INSTEAD[match.toLowerCase()] ?? "");
-      const key = `${folder}\0${text}`;
-      const entry = found.get(key) ?? { message: text, paths: [] };
+      const text2 = message.replace("{match}", PROGRAM_NAMES[match.toLowerCase()] ?? match).replace("{instead}", INSTEAD[match.toLowerCase()] ?? "");
+      const key = `${folder}\0${text2}`;
+      const entry = found.get(key) ?? { message: text2, paths: [] };
       entry.paths.push(file2.path);
       found.set(key, entry);
     }
@@ -22256,8 +22442,8 @@ function walk2(root, dir2 = root, out = []) {
 function readText(path) {
   try {
     if (statSync2(path).size > MAX_SCANNED_BYTES) return null;
-    const text = readFileSync3(path, "utf8");
-    return text.includes("\0") ? null : text;
+    const text2 = readFileSync3(path, "utf8");
+    return text2.includes("\0") ? null : text2;
   } catch {
     return null;
   }
@@ -22277,14 +22463,14 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 function ignoreFileCovers(agentDir2, file2, name) {
-  const text = readText(join3(agentDir2, file2));
-  if (!text) return false;
-  return text.split("\n").some((line) => {
+  const text2 = readText(join3(agentDir2, file2));
+  if (!text2) return false;
+  return text2.split("\n").some((line) => {
     const rule = line.trim();
     return rule === name || rule === `${name}*` || rule === `*${name}` || rule === `${name}.*` || rule === `/${name}`;
   });
 }
-function plural2(count, one, many = `${one}s`) {
+function plural3(count, one, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 function seconds(total) {
@@ -22292,9 +22478,9 @@ function seconds(total) {
   return total % 60 === 0 ? `${total / 60} min` : `${Math.floor(total / 60)} min ${total % 60} s`;
 }
 function checkSettings(ctx) {
-  const text = readText(join3(ctx.dir, SETTINGS_PATH));
-  if (text === null) return;
-  const parsed2 = parseSettings(text);
+  const text2 = readText(join3(ctx.dir, SETTINGS_PATH));
+  if (text2 === null) return;
+  const parsed2 = parseSettings(text2);
   if (!parsed2.ok) {
     for (const issue2 of parsed2.issues) ctx.add("fail", "Guild's rules", `${SETTINGS_PATH}${issue2.path ? ` ${issue2.path}` : ""}: ${issue2.message}`);
     return;
@@ -22379,11 +22565,11 @@ function checkInterface(ctx) {
     ctx.add("tip", "What it's hired for", "Add a `scope`: what your agent does and doesn't, in short lines. Guild warns buyers whose brief asks for something else, before they hire.");
   }
   if (!chatIntakeOffered(m)) {
-    ctx.add("tip", "What it's hired for", 'If your brief needs a conversation (taste, audience, context), buyers can talk it through with a brief agent: add `"intake": { "mode": "chat" }`.');
+    if (!m.intake) ctx.add("tip", "What it's hired for", 'If your brief needs a conversation (taste, audience, context), buyers can talk it through with a brief agent: add `"intake": { "mode": "chat" }`.');
   } else {
     const secret = ctx.files.filter((file2) => file2.startsWith("specialist/") && /\.(md|txt)$/.test(file2) && !file2.endsWith("README.md")).map((file2) => readText(join3(ctx.dir, file2)) ?? "").join("\n");
-    const written = [m.intake?.instructions, m.intake?.personality, m.intake?.opening].filter((text) => Boolean(text));
-    if (written.some((text) => sharesLongRun(text, secret))) {
+    const written = [m.intake?.instructions, m.intake?.personality, m.intake?.opening].filter((text2) => Boolean(text2));
+    if (written.some((text2) => sharesLongRun(text2, secret))) {
       ctx.add("warn", "What it's hired for", "Your brief chat's instructions, personality or opening repeat wording from your specialist files (method, rubric, skills or references). The brief chat runs outside your agent: keep it to what to collect, never how the work is done.");
     } else {
       ctx.add("pass", "What it's hired for", "The brief chat is on, and what you wrote for it doesn't repeat your method.");
@@ -22425,8 +22611,8 @@ function checkSpecialist(ctx) {
   const skills = existsSync3(skillsDir) ? readdirSync2(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [];
   for (const [file2, signature] of Object.entries(TEMPLATE_PLACEHOLDERS.files)) {
     const part = FILE_PART[file2];
-    const text = readText(join3(ctx.dir, file2));
-    if (text === null) {
+    const text2 = readText(join3(ctx.dir, file2));
+    if (text2 === null) {
       if (file2 === "specialist/rubric.md") {
         ctx.add("pass", part, "No rubric: Guild's reviewer checks the work against the brief, your skills' own standards and Guild's bar. Add specialist/rubric.md only if you want checks of your own.");
       } else if (skills.length === 0) {
@@ -22434,7 +22620,7 @@ function checkSpecialist(ctx) {
       }
       continue;
     }
-    if (text.includes(signature)) ctx.add("open", part, `${file2} is still the template's example. Replace it with your own.`);
+    if (text2.includes(signature)) ctx.add("open", part, `${file2} is still the template's example. Replace it with your own.`);
     else ctx.add("pass", part, `${file2} is your own.`);
   }
   const instructions = readText(join3(ctx.dir, "specialist", "instructions.md"));
@@ -22449,8 +22635,8 @@ function checkSpecialist(ctx) {
     ctx.add("tip", "How it does the work", "No skills yet. A skill is know-how a general model gets wrong: techniques, rules of thumb, checklists (specialist/skills/<name>/SKILL.md).");
   }
   const skillFiles = existsSync3(skillsDir) ? walk2(skillsDir).flatMap((file2) => {
-    const text = readText(join3(skillsDir, file2));
-    return text === null ? [] : [{ path: `specialist/skills/${file2}`, text }];
+    const text2 = readText(join3(skillsDir, file2));
+    return text2 === null ? [] : [{ path: `specialist/skills/${file2}`, text: text2 }];
   }) : [];
   const method = readText(join3(ctx.dir, "specialist", "method.md"));
   if (method !== null) skillFiles.push({ path: "specialist/method.md", text: method });
@@ -22461,13 +22647,16 @@ function checkSpecialist(ctx) {
     if (skill === TEMPLATE_PLACEHOLDERS.skill) ctx.add("open", "How it does the work", `specialist/skills/${skill} is the template's example skill. Replace it with your own know-how, or delete it.`);
   }
   const own2 = skills.filter((skill) => skill !== TEMPLATE_PLACEHOLDERS.skill);
-  if (own2.length > 0) ctx.add("pass", "How it does the work", `${plural2(own2.length, "skill")}: ${own2.join(", ")}.`);
+  if (own2.length > 0) ctx.add("pass", "How it does the work", `${plural3(own2.length, "skill")}: ${own2.join(", ")}.`);
   const referencesDir = join3(ctx.dir, "specialist", "references");
   const references = existsSync3(referencesDir) ? walk2(referencesDir).filter((file2) => file2.toLowerCase() !== "readme.md") : [];
-  if (references.length === 0) {
+  const skillExamples = own2.some(
+    (skill) => ["examples", "references", "samples", "assets"].some((folder) => existsSync3(join3(ctx.dir, "specialist", "skills", skill, folder)))
+  );
+  if (references.length === 0 && !skillExamples) {
     ctx.add("tip", "What great looks like", "No examples yet. Add at least one example of excellent work to specialist/references/, with a note on what makes it excellent: showing what great looks like often does more than any instruction.");
   } else {
-    ctx.add("pass", "What great looks like", `${plural2(references.length, "reference file")} in specialist/references/.`);
+    ctx.add("pass", "What great looks like", `${plural3(references.length, "reference file")} in specialist/references/.`);
     ctx.add("todo", "What great looks like", "You have the right to use every file in specialist/references/ in a paid service.");
   }
 }
@@ -22477,8 +22666,8 @@ function checkModels(ctx) {
   const listed = new Set(m.models.map((model) => model.model));
   const used = /* @__PURE__ */ new Map();
   const run = ctx.kind?.kind === "standard" ? ctx.code.filter(({ path }) => path.startsWith("specialist/")) : ctx.code;
-  for (const { path, text } of run) {
-    for (const match of withoutComments(text).matchAll(/["'`]((?:claude-(?:fable|opus|sonnet|haiku|instant|\d)|gpt-\d)[a-z0-9.-]*)["'`]/g)) {
+  for (const { path, text: text2 } of run) {
+    for (const match of withoutComments(text2).matchAll(/["'`]((?:claude-(?:fable|opus|sonnet|haiku|instant|\d)|gpt-\d)[a-z0-9.-]*)["'`]/g)) {
       if (!used.has(match[1])) used.set(match[1], path);
     }
   }
@@ -22493,8 +22682,8 @@ function checkModels(ctx) {
   if (used.size > 0 && unused.length > 0) ctx.add("tip", "Guild's rules", `The manifest lists ${unused.join(", ")}, which the code doesn't seem to use. Remove ${unused.length === 1 ? "it" : "them"} if so.`);
   if (used.size > 0 && [...used.keys()].every((model) => isAllowedModel(model))) ctx.add("pass", "Guild's rules", `Guild has a price for every model the code uses (${[...used.keys()].join(", ")}).`);
   const onOpenAI = manifestProvider(m) === "openai";
-  for (const { path, text } of ctx.code) {
-    const code = withoutComments(text);
+  for (const { path, text: text2 } of ctx.code) {
+    const code = withoutComments(text2);
     if (/api\.anthropic\.com/.test(code)) {
       ctx.add("fail", "Guild's rules", `${path} calls api.anthropic.com directly. Use ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY as Guild sets them.`);
     }
@@ -22508,7 +22697,7 @@ function checkKeysAndHosts(ctx) {
   if (!m) return;
   const declared = new Set(declaredKeys(m).map(({ key }) => key.secret));
   const onOpenAI = manifestProvider(m) === "openai";
-  const allCode = ctx.code.map(({ text }) => text).join("\n");
+  const allCode = ctx.code.map(({ text: text2 }) => text2).join("\n");
   const connected = /* @__PURE__ */ new Set([
     ...ctx.settings?.connections.services.flatMap((service) => service.url ? [new URL(service.url).hostname] : []) ?? [],
     ...ctx.settings?.connections.apis.map((api) => api.host) ?? []
@@ -22519,8 +22708,8 @@ function checkKeysAndHosts(ctx) {
     }
   }
   const read = /* @__PURE__ */ new Map();
-  for (const { path, text } of ctx.kind?.kind === "standard" ? ctx.code.filter(({ path: path2 }) => path2.startsWith("specialist/")) : ctx.code) {
-    const code = withoutComments(text);
+  for (const { path, text: text2 } of ctx.kind?.kind === "standard" ? ctx.code.filter(({ path: path2 }) => path2.startsWith("specialist/")) : ctx.code) {
+    const code = withoutComments(text2);
     for (const match of code.matchAll(/process\.env(?:\.([A-Z][A-Z0-9_]*)|\[["'`]([A-Z][A-Z0-9_]*)["'`]\])|os\.environ(?:\.get\(|\[)\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
       const name = match[1] ?? match[2] ?? match[3];
       if (!read.has(name)) read.set(name, path);
@@ -22546,8 +22735,8 @@ function checkKeysAndHosts(ctx) {
     }
   }
   const called = /* @__PURE__ */ new Map();
-  for (const { path, text } of ctx.code) {
-    for (const match of withoutComments(text).matchAll(/(?:https?|wss?):\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/gi)) {
+  for (const { path, text: text2 } of ctx.code) {
+    for (const match of withoutComments(text2).matchAll(/(?:https?|wss?):\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/gi)) {
       const host = match[1].toLowerCase();
       if (!called.has(host)) called.set(host, path);
     }
@@ -22567,9 +22756,9 @@ function checkSecrets(ctx) {
   for (const file2 of ctx.files) {
     const base = file2.split("/").pop() ?? file2;
     if (base.startsWith(".env")) continue;
-    const text = readText(join3(ctx.dir, file2));
-    if (!text) continue;
-    const lines = text.split("\n");
+    const text2 = readText(join3(ctx.dir, file2));
+    if (!text2) continue;
+    const lines = text2.split("\n");
     for (let i = 0; i < lines.length; i++) {
       const hit = SECRET_PATTERNS.find(({ pattern }) => pattern.test(lines[i]));
       if (hit) {
@@ -22594,15 +22783,15 @@ function readTestBriefs(ctx) {
     return [];
   }
   if (files.length > MAX_TEST_BRIEFS) ctx.add("fail", "Test briefs", `Guild runs at most ${MAX_TEST_BRIEFS} test briefs; test-briefs/ has ${files.length}.`);
-  if (files.length < RECOMMENDED_TEST_BRIEFS) ctx.add("warn", "Test briefs", `Only ${plural2(files.length, "test brief")}. Three or more realistic ones, including a hard and a thin one, show you and Guild's review how the agent copes.`);
+  if (files.length < RECOMMENDED_TEST_BRIEFS) ctx.add("warn", "Test briefs", `Only ${plural3(files.length, "test brief")}. Three or more realistic ones, including a hard and a thin one, show you and Guild's review how the agent copes.`);
   const briefs = [];
   let matching = 0;
   for (const file2 of files) {
     const name = file2.replace(/\.json$/, "");
-    const text = readText(join3(dir2, file2)) ?? "";
+    const text2 = readText(join3(dir2, file2)) ?? "";
     let brief;
     try {
-      brief = JSON.parse(text);
+      brief = JSON.parse(text2);
     } catch {
       ctx.add("fail", "Test briefs", `test-briefs/${file2} isn't valid JSON.`);
       continue;
@@ -22618,7 +22807,7 @@ function readTestBriefs(ctx) {
       else matching++;
     }
   }
-  if (matching > 0) ctx.add("pass", "Test briefs", `${plural2(matching, "test brief")} ${matching === 1 ? "matches" : "match"} the brief's fields.`);
+  if (matching > 0) ctx.add("pass", "Test briefs", `${plural3(matching, "test brief")} ${matching === 1 ? "matches" : "match"} the brief's fields.`);
   return briefs;
 }
 function latestRuns(agentDir2, briefs) {
@@ -22685,7 +22874,7 @@ function checkRuns(ctx, runs) {
     if (run.empty.length > 0) {
       ctx.add("fail", "Runs and cost", `${label} delivered ${run.empty.join(", ")} empty. See ${run.runDir}.`);
     }
-    const facts = [`${plural2(run.delivered.length, "file")} delivered`];
+    const facts = [`${plural3(run.delivered.length, "file")} delivered`];
     if (run.seconds !== null) facts.push(seconds(run.seconds));
     if (run.costMicros !== null) facts.push(`model cost ${formatMicros(run.costMicros)}`);
     ctx.add("pass", "Runs and cost", `${label} completed${facts.length ? `: ${facts.join(", ")}` : ""}.`);
@@ -22706,7 +22895,7 @@ function checkRuns(ctx, runs) {
   if (!m || costs.length === 0) return;
   const highest = Math.max(...costs);
   const average = Math.round(costs.reduce((sum, cost) => sum + cost, 0) / costs.length);
-  ctx.add("pass", "Runs and cost", `Model cost per task: ${formatMicros(average)} on average, ${formatMicros(highest)} at most, across ${plural2(costs.length, "run")}.`);
+  ctx.add("pass", "Runs and cost", `Model cost per task: ${formatMicros(average)} on average, ${formatMicros(highest)} at most, across ${plural3(costs.length, "run")}.`);
   for (const tier of m.pricing.tiers) {
     if (tier.name.toLowerCase().includes(TEMPLATE_PLACEHOLDERS.tierName)) continue;
     const shareMicros = Math.floor(tier.priceCents * (1e4 - GUILD_COMMISSION_BPS) / 1e4) * 1e4;
@@ -22723,7 +22912,7 @@ function checkTodos(ctx) {
   );
   for (const file2 of scanned) {
     const count = (readText(join3(ctx.dir, file2))?.match(/\bTODO:/g) ?? []).length;
-    if (count > 0) ctx.add("open", partOf(file2), `${file2} has ${plural2(count, "TODO")} left to fill in.`);
+    if (count > 0) ctx.add("open", partOf(file2), `${file2} has ${plural3(count, "TODO")} left to fill in.`);
   }
 }
 function partOf(file2) {
@@ -22734,10 +22923,10 @@ function partOf(file2) {
   return "How it does the work";
 }
 function checkSetup(ctx) {
-  const text = readText(join3(ctx.dir, "SETUP.md"));
-  if (!text) return;
-  const open2 = text.match(/^- \[ \] .+$/gm) ?? [];
-  if (open2.length > 0) ctx.add("tip", "Only you can check", `SETUP.md has ${plural2(open2.length, "item")} not ticked yet. Run /guild-setup in Claude Code (the guild-setup skill in Codex) to carry on, or delete SETUP.md if you're done.`);
+  const text2 = readText(join3(ctx.dir, "SETUP.md"));
+  if (!text2) return;
+  const open2 = text2.match(/^- \[ \] .+$/gm) ?? [];
+  if (open2.length > 0) ctx.add("tip", "Only you can check", `SETUP.md has ${plural3(open2.length, "item")} not ticked yet. Run /guild-setup in Claude Code (the guild-setup skill in Codex) to carry on, or delete SETUP.md if you're done.`);
 }
 var MANUAL_CHECKS = [
   ["Only you can check", "You've read every test brief's result as a buyer would, and you'd be happy to be paid for it."],
@@ -22756,8 +22945,8 @@ function checkAgent(agentDir2, options = {}) {
     manifest: null,
     files,
     code: files.filter((file2) => CODE_EXTENSIONS.test(file2) && !file2.startsWith("test-briefs/") && inImage(file2, sources)).flatMap((path) => {
-      const text = readText(join3(agentDir2, path));
-      return text === null ? [] : [{ path, text }];
+      const text2 = readText(join3(agentDir2, path));
+      return text2 === null ? [] : [{ path, text: text2 }];
     }),
     add: (level, area, message) => findings.push({ level, area, message })
   };
@@ -22774,7 +22963,7 @@ function checkAgent(agentDir2, options = {}) {
   const briefs = readTestBriefs(ctx);
   const runs = latestRuns(agentDir2, briefs);
   checkRuns(ctx, runs);
-  for (const [area, message] of MANUAL_CHECKS) ctx.add("todo", area, message);
+  for (const [area, message] of MANUAL_CHECKS) if (area !== "Guild's rules" || ctx.kind?.kind !== "standard") ctx.add("todo", area, message);
   if (ctx.manifest?.dataHandling.some((statement) => statement.level === "declared")) {
     ctx.add("todo", "Only you can check", "Every `declared` data-handling statement is true of what the agent does, with the matching rule in its instructions if it depends on the model.");
   }
@@ -22795,7 +22984,7 @@ function checkAgent(agentDir2, options = {}) {
   };
 }
 var MARKS = { fail: "\u2717", open: "\u25CB", warn: "!", tip: "+", todo: "\u2610", pass: "\u2713" };
-var ORDER = ["fail", "open", "warn", "tip", "todo", "pass"];
+var ORDER2 = ["fail", "open", "warn", "tip", "todo", "pass"];
 var SHORT_LIST = 3;
 var NOT_STARTED = [
   "# Not set up yet",
@@ -22810,14 +22999,14 @@ function formatReadiness(readiness, options = {}) {
   const title = readiness.agent ? `${readiness.agent.name} ${readiness.agent.version}` : "This agent";
   const done = readiness.parts.filter((part) => part.done).length;
   const next = readiness.parts.find((part) => !part.done);
-  const blocking = [counts.fail > 0 ? `${plural2(counts.fail, "thing")} Guild would refuse` : "", counts.open > 0 ? `${counts.open} not done yet` : ""].filter(Boolean).join(", ");
+  const blocking = [counts.fail > 0 ? `${plural3(counts.fail, "thing")} Guild would refuse` : "", counts.open > 0 ? `${counts.open} not done yet` : ""].filter(Boolean).join(", ");
   const lines = [
     ...readiness.started ? [] : [...NOT_STARTED, "", "The full report is below.", ""],
     `# Readiness: ${title}`,
     "",
     done === PARTS.length ? "**All five parts done.**" : `**${done} of ${PARTS.length} parts done.** Next: ${next.name}.`,
     "",
-    readiness.ready ? `**Ready to submit**, once you've gone through the ${plural2(counts.todo, "item")} only you can check.` : `**Not ready to submit yet:** ${blocking}.`,
+    readiness.ready ? `**Ready to submit**, once you've gone through the ${plural3(counts.todo, "item")} only you can check.` : `**Not ready to submit yet:** ${blocking}.`,
     "",
     `${MARKS.fail} ${counts.fail} Guild would refuse \xB7 ${MARKS.open} ${counts.open} not done yet \xB7 ${MARKS.warn} ${counts.warn} worth fixing \xB7 ${MARKS.tip} ${counts.tip} ${counts.tip === 1 ? "idea" : "ideas"} \xB7 ${MARKS.todo} ${counts.todo} for you to check \xB7 ${MARKS.pass} ${counts.pass} done`
   ];
@@ -22825,7 +23014,7 @@ function formatReadiness(readiness, options = {}) {
     const partIndex = PARTS.indexOf(area);
     const partDone = partIndex >= 0 && readiness.parts[partIndex].done;
     const heading = partIndex >= 0 ? `## ${partIndex + 1}. ${area}${partDone ? " \u2713" : ""}` : `## ${area}`;
-    const items = readiness.findings.filter((finding) => finding.area === area && (!options.short || finding.level !== "pass")).sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
+    const items = readiness.findings.filter((finding) => finding.area === area && (!options.short || finding.level !== "pass")).sort((a, b) => ORDER2.indexOf(a.level) - ORDER2.indexOf(b.level));
     if (items.length === 0) {
       if (partIndex >= 0) lines.push("", heading);
       continue;
@@ -22939,10 +23128,10 @@ async function redeemCode(env, code, fresh) {
 function applyAgentToManifest(agentDir2, agent) {
   const path = join5(agentDir2, "guild.manifest.json");
   if (!existsSync5(path)) return { changed: false, otherSlug: null };
-  const text = readFileSync5(path, "utf8");
+  const text2 = readFileSync5(path, "utf8");
   let manifest;
   try {
-    manifest = JSON.parse(text);
+    manifest = JSON.parse(text2);
   } catch {
     return { changed: false, otherSlug: null };
   }
@@ -22984,8 +23173,8 @@ function fail(message) {
 function styled(stream) {
   return Boolean(stream.isTTY) && !process.env.NO_COLOR && process.env.TERM !== "dumb";
 }
-var bold = (text) => styled(process.stdout) ? `\x1B[1m${text}\x1B[22m` : text;
-var dim = (text) => styled(process.stdout) ? `\x1B[2m${text}\x1B[22m` : text;
+var bold = (text2) => styled(process.stdout) ? `\x1B[1m${text2}\x1B[22m` : text2;
+var dim = (text2) => styled(process.stdout) ? `\x1B[2m${text2}\x1B[22m` : text2;
 function loginCommandFor(env) {
   return env === "staging" ? "guild login" : `guild login --env ${env}`;
 }
@@ -23207,6 +23396,53 @@ function sayLeftOut(agentDir2) {
   console.log(`! ${leftOut.length} file${leftOut.length === 1 ? "" : "s"} in your agent's folders won't be sent, so the agent won't have ${leftOut.length === 1 ? "it" : "them"} on Guild:`);
   for (const line of leftOutLines(leftOut)) console.log(line);
 }
+async function sayChangesSinceLive(login, slug2, files, yes) {
+  const listed = await platformRequest(login, "GET", `/api/cli/agents/${encodeURIComponent(slug2)}/live-files`).catch(() => null);
+  const live = listed?.status === 200 ? listed.body.live : void 0;
+  const runsCode = contentInventory(files).runsCode;
+  if (live === void 0) console.log("\xB7 Couldn't compare with your live version, so the list above is everything this version sends.");
+  else if (live === null) console.log("\xB7 Nothing of this agent is live yet, so everything above is new.");
+  else {
+    const changes = contentChanges(live.files, await fileDigests(files));
+    const count = changes.added.length + changes.removed.length + changes.changed.length;
+    if (count === 0) console.log(`\xB7 The same files as the live version, ${live.version}.`);
+    else {
+      console.log(`Since the live version, ${live.version}:`);
+      for (const line of changeLines(changes)) console.log(line);
+    }
+  }
+  const before = new Set(live?.runsCode ?? []);
+  const fresh = runsCode.filter((item) => !before.has(item.key));
+  if (fresh.length === 0 || yes) return;
+  const names = fresh.map((item) => item.key.startsWith("mcp:") ? item.label : item.key).join(", ");
+  const question = `This version ${live ? "adds" : "has"} ${fresh.length === 1 ? "something" : "things"} that run code on Guild by ${fresh.length === 1 ? "itself" : "themselves"} in every task: ${names}.`;
+  if (process.stdin.isTTY && process.stdout.isTTY) {
+    const answer = await ask(`${question}
+Send ${fresh.length === 1 ? "it" : "them"} to Guild? (y/N) `);
+    if (/^y(es)?$/i.test(answer.trim())) return;
+    fail("Nothing was submitted.");
+  }
+  fail(`${question}
+  Nothing was submitted. If that's what you meant, submit again with --yes (\`npm run guild -- submit . --yes\`). If not, delete ${fresh.length === 1 ? "it" : "them"} from specialist/ first.`);
+}
+function changeLines(changes, shown = 8) {
+  const lines = [];
+  for (const [label, paths] of [["Added", changes.added], ["Changed", changes.changed], ["Removed", changes.removed]]) {
+    if (paths.length === 0) continue;
+    lines.push(`  ${label} (${paths.length}): ${paths.slice(0, shown).join(", ")}${paths.length > shown ? `, and ${paths.length - shown} more` : ""}`);
+  }
+  return lines;
+}
+function ask(question) {
+  process.stdout.write(question);
+  return new Promise((resolve3) => {
+    process.stdin.setEncoding("utf8");
+    process.stdin.once("data", (data) => {
+      process.stdin.pause();
+      resolve3(String(data));
+    });
+  });
+}
 async function submitCommand(agentDir2, env, options) {
   const login = requireLogin(env);
   let raw;
@@ -23233,9 +23469,8 @@ async function submitCommand(agentDir2, env, options) {
     const bundle = validateBundle(bundleFromDir(agentDir2));
     if (!bundle.ok) fail(`This agent's files aren't ready to submit:
   ${bundle.issues.join("\n  ")}`);
-    console.log(
-      `\xB7 A standard agent: submitting its own files (${bundle.bundle.files.length}), which Guild runs on its shared runner${kind.templateCode ? ". The template's code in this folder isn't needed and isn't sent" : ""}`
-    );
+    console.log(inventoryLines(contentInventory(bundle.bundle.files)).join("\n"));
+    await sayChangesSinceLive(login, manifest.slug, bundle.bundle.files, options.yes ?? false);
     body = { content: bundle.bundle };
   } else if (kind.kind === null && !options.image) {
     fail(undeclaredKindMessage(kind.codeFiles));
@@ -23251,7 +23486,8 @@ async function submitCommand(agentDir2, env, options) {
   }
   console.log(`\u2713 Submitted ${manifest.name} ${manifest.version} (version ${submitted.body.versionId}).`);
   console.log(`  ${submitted.body.runtimeDeploy?.detail ?? ""}`);
-  console.log(`  Review: ${submitted.body.reviewUrl}`);
+  const page = submitted.body.versionUrl ?? (submitted.body.reviewUrl?.includes("/admin/") ? `${login.platformUrl}/studio/agents/${manifest.slug}/versions/${submitted.body.versionId}` : submitted.body.reviewUrl);
+  console.log(`  Follow its checks and review in the Studio: ${page}`);
   const note = keysNote(submitted.body.missingKeys);
   if (note) console.log(`  ${note}`);
   if (options.wait) {
@@ -23538,8 +23774,8 @@ async function followRun(login, agentDir2, run) {
       const question = [...allEvents].reverse().find((event) => event.type === "question");
       if (view.status === "needs_input" && question && !answered.has(question.id)) {
         answered.add(question.id);
-        const text = answers.shift();
-        const sent = await request(login, "POST", `/api/cli/tries/${taskId}/answer`, JSON.stringify(text === void 0 ? { text: CHECK_ANSWER, check: true } : { text }));
+        const text2 = answers.shift();
+        const sent = await request(login, "POST", `/api/cli/tries/${taskId}/answer`, JSON.stringify(text2 === void 0 ? { text: CHECK_ANSWER, check: true } : { text: text2 }));
         if (sent.status !== 200) console.log(`! Couldn't answer: ${sent.body.error ?? sent.status}`);
       }
       if (!view.running) break;
@@ -23657,7 +23893,8 @@ async function tryCommand(agentDir2, options) {
     if (!bundle.ok) fail2(`This agent's files aren't ready to try:
   ${bundle.issues.join("\n  ")}`);
     const content = JSON.stringify(bundle.bundle);
-    console.log(`\xB7 Sending your agent's own files (${bundle.bundle.files.length}) to run on Guild's shared runner`);
+    console.log(inventoryLines(contentInventory(bundle.bundle.files)).join("\n"));
+    console.log("\xB7 Sending these files to Guild, to run as a hire would");
     if (!options.brief) {
       const others = testBriefPaths(agentDir2).length - briefs.length;
       if (others > 0) console.log(`\xB7 Trying ${relative3(agentDir2, briefs[0])}. Pass --all for every test brief, or --brief <file> for another.`);
@@ -23683,7 +23920,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (d455cfba)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (0118271b)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -23966,13 +24203,13 @@ async function runCommand(agentDir2, options) {
         buffer += chunk.toString("utf8");
         let newline;
         while ((newline = buffer.indexOf("\n")) >= 0) {
-          const text = buffer.slice(0, newline);
+          const text2 = buffer.slice(0, newline);
           buffer = buffer.slice(newline + 1);
           try {
-            const line = JSON.parse(text);
+            const line = JSON.parse(text2);
             console.log(`${ICONS2[String(line.type)] ?? "\xB7"} ${describe3(line)}`);
           } catch {
-            console.log(text);
+            console.log(text2);
           }
         }
       });
@@ -24018,13 +24255,23 @@ async function checkCommand(agentDir2, options) {
     }
     console.log("");
   }
-  const readiness = checkAgent(agentDir2, { kind: await agentKind(agentDir2, declaredKind(agentDir2)) });
-  const markdown = formatReadiness(readiness);
+  const kind = await agentKind(agentDir2, declaredKind(agentDir2));
+  const readiness = checkAgent(agentDir2, { kind });
+  const contents = kind.kind === "pro" ? "" : `
+${inventoryLines(inventoryFromDir(agentDir2)).join("\n")}
+`;
+  const markdown = formatReadiness(readiness) + (contents ? `
+## What's in your agent
+
+\`\`\`
+${contents.trim()}
+\`\`\`
+` : "");
   mkdirSync4(join9(agentDir2, ".guild"), { recursive: true });
   writeFileSync4(join9(agentDir2, ".guild", "readiness.md"), markdown);
   writeFileSync4(join9(agentDir2, ".guild", "readiness.json"), JSON.stringify(readiness, null, 2) + "\n");
   if (options.json) console.log(JSON.stringify(readiness, null, 2));
-  else console.log(`${formatReadiness(readiness, { short: true })}
+  else console.log(`${formatReadiness(readiness, { short: true })}${contents}
 The full report, with what's done, is in .guild/readiness.md.`);
   await report(agentDir2, "check", checkReport(readiness));
   process.exitCode = readiness.ready ? 0 : 1;
@@ -24114,7 +24361,7 @@ Summary for the agent: ${draft.summary}`);
   console.log(`
 ${body.usage?.input_tokens ?? 0} input and ${body.usage?.output_tokens ?? 0} output tokens.`);
 }
-var USAGE = "Usage:\n  guild validate [agent-dir]\n  guild check [agent-dir] [--run [--mock-models] [--answer <text>]... [--agent-env NAME=value]...] [--json]\n  guild run [agent-dir] --brief <file> [--file <path>]... [--answer <text>]... [--mock-models [--mock-tool-call <json>]] [--content]\n  guild try [agent-dir] [--brief <file> [--file <path>]... | --all] [--answer <text>]... [--env staging]\n  guild try [agent-dir] --save-key | --forget-key [--env staging]\n  guild try [agent-dir] --follow [run-id] [--answer <text>]... [--env staging]\n  guild intake [agent-dir] --paste <notes-file>\n  guild connect <code> [agent-dir] [--env staging]\n  guild login | whoami | logout [--env staging]\n  guild submit [agent-dir] [--env staging] [--wait] [--image] [--upload-with-wrangler]\n  guild status <version-id> [--env staging] [--wait]\n  guild version\n  guild help";
+var USAGE = "Usage:\n  guild validate [agent-dir]\n  guild check [agent-dir] [--run [--mock-models] [--answer <text>]... [--agent-env NAME=value]...] [--json]\n  guild run [agent-dir] --brief <file> [--file <path>]... [--answer <text>]... [--mock-models [--mock-tool-call <json>]] [--content]\n  guild try [agent-dir] [--brief <file> [--file <path>]... | --all] [--answer <text>]... [--env staging]\n  guild try [agent-dir] --save-key | --forget-key [--env staging]\n  guild try [agent-dir] --follow [run-id] [--answer <text>]... [--env staging]\n  guild intake [agent-dir] --paste <notes-file>\n  guild connect <code> [agent-dir] [--env staging]\n  guild login | whoami | logout [--env staging]\n  guild submit [agent-dir] [--env staging] [--wait] [--yes] [--image] [--upload-with-wrangler]\n  guild status <version-id> [--env staging] [--wait]\n  guild version\n  guild help";
 function argumentProblem(error62) {
   const code = error62?.code;
   if (typeof code !== "string" || !code.startsWith("ERR_PARSE_ARGS_")) return null;
@@ -24161,7 +24408,8 @@ function parseCommandLine() {
       all: { type: "boolean", default: false },
       "save-key": { type: "boolean", default: false },
       "forget-key": { type: "boolean", default: false },
-      follow: { type: "boolean", default: false }
+      follow: { type: "boolean", default: false },
+      yes: { type: "boolean", default: false }
     }
   });
 }
@@ -24201,7 +24449,8 @@ switch (command) {
     await submitCommand(agentDir, values.env ?? "staging", {
       wait: values.wait,
       uploadWithWrangler: values["upload-with-wrangler"],
-      image: values.image
+      image: values.image,
+      yes: values.yes
     });
     break;
   case "try": {

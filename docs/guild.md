@@ -219,7 +219,9 @@ A skill written for your own Claude Code or Codex mostly works as it is, but som
 - Every skill file is sent. Paths may be up to 15 folders deep, and names may start with a letter, digit, `_`, `@`, `(` or `[`, so `__init__.py`, `[slug].tsx` and `(group)` are fine.
 - Hidden files (names starting with a dot) and a skill's own `node_modules/` aren't sent.
 - At most 500 files, 10 MB a file, 25 MB together.
-- `guild validate`, `check`, `try` and `submit` list every file in your agent's own folders that won't be sent, with the reason. Housekeeping files such as `.gitignore` and `.DS_Store` are skipped without a warning.
+- `guild validate`, `check`, `try` and `submit` list every file in your agent's own folders that won't be sent, with the reason. Housekeeping files such as `.gitignore`, `.DS_Store` and Python's `__pycache__/` are skipped without a warning.
+
+Everything in `specialist/` that's sent reaches your agent, so putting a file there is how you choose to send it. `guild check`, `try` and `submit` show the same list of **what's in your agent**: your skills, your instructions, the listing, the test briefs, and anything from your Claude Code or Codex setup (a `CLAUDE.md`, subagents, hooks, plugins, MCP servers), each named. Anything that runs code by itself in every task, without the agent choosing to (a hook, a plugin, an MCP server Guild starts as a program), is marked. `guild submit` also says what changed since your live version, and asks before sending something new that runs code (`--yes` answers for you, when you've already said yes).
 
 ## The brief
 

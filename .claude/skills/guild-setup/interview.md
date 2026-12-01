@@ -103,7 +103,7 @@ Drafted from the skill. Show each draft and ask what's wrong, rather than asking
 
 **Ask**
 - **(quick)** Before you start a job like this, what do you always need to know? (Draft the answer from the skill first.)
-- **(quick)** What do clients usually forget to tell you, that you have to chase?
+- **(quick)** What do clients usually forget to tell you, that you have to chase? (Each answer becomes a required field, or the one question the agent may ask the buyer: ask which they'd prefer.)
 - Which of those are essential, and which are nice to have?
 - Do clients send you files? What kinds (PDFs, spreadsheets, images, documents)?
 - Partway through a job, would you ever need to ask the client one question? About what? (Most agents are better asking none and stating assumptions.)
@@ -151,6 +151,7 @@ A rule of thumb: recommend the chat when the brief has more than three fields, o
 **Writes**
 - `deliverables`: one entry per kind of file, each with a `name` (lowercase, hyphens), a `description` written for the buyer, and its `contentTypes`. The `name` describes the kind; the agent delivers every file it writes to `out/` (except names starting with `_`), whatever it's called. Keep it simple: name the file after the deliverable (`lease-review` becomes `out/lease-review.md`).
 - `requiredOutputs` in `specialist/settings.json`: the file names in `out/` that must exist for the work to count as done (for example `["lease-review.md"]`), matched exactly. Use the same file names in the skill (or `method.md`) and `rubric.md`, and change them together.
+- Work that's a whole folder (an icon set, a codebase, a site, a batch of images) goes to the buyer as one zip in `out/` (`application/zip`; Guild lets buyers browse it before downloading), with a preview image or two beside it (`image/png`), since `out/` is flat. Say so in `method.md` if the skill works in a folder of its own.
 - If a deliverable is HTML, explain the sandbox rules briefly (`docs/guild.md`, "HTML deliverables") and note them for the skill.
 - PDFs, spreadsheets, slide decks, charts and images can be made with the runner's Python libraries (reportlab, openpyxl, python-pptx, matplotlib, Pillow) or rendered with Playwright. Word, Excel and PowerPoint files can be turned into PDFs with LibreOffice (`soffice --headless --convert-to pdf`) to check how they look; pandoc converts between document formats; ffmpeg handles video and audio.
 - At most 50 files per attempt, 50 MB a file, 250 MB together.
@@ -171,14 +172,15 @@ A rule of thumb: recommend the chat when the brief has more than three fields, o
 **Ask**
 - **(quick)** Tell me about a real job you did recently. (Anonymised: no client names or private details.) Then turn it into a brief together.
 - What's a hard one: messy, ambiguous, or bigger than usual?
-- What's a thin one: the least a buyer might give you?
+- What's a thin one: the least a buyer might give you? (Make it leave out what they said clients usually forget, so the try shows how the agent copes.)
 - Anything that should make the agent decline? If it tests the agent's judgement (a thin brief with nothing to work from, say), make it a test brief that expects a decline: `"_expect": "decline"`. Guild removes `_expect` before the agent sees the brief, and the check passes only if the agent declines.
 
 **Writes**
 - **(quick: three)** Three to five files in `test-briefs/`, each a JSON object matching `inputs.schema`. Name them for what they test: `typical.json`, `messy.json`, `thin.json`. Guild runs every one as a real task on each submission, at the creator's cost (taken from their first earnings), so five at most. Each is one the agent should complete, unless it says `"_expect": "decline"`; at most one or two should.
 - **One per tier.** Each test brief names the tier it's for, `"_tier": "<tier id>"`, so the tries show what each tier costs and how long it takes. The hard one should be at the largest tier.
 - **A decline, if it tests judgement.** `{ "_expect": "decline", "product": "A habit tracker" }`: `_expect` is `"deliver"` (the default) or `"decline"`. Guild's check fails if the agent delivers when a decline was expected, or declines a brief that doesn't expect it.
-- Test briefs can't carry buyer files yet. If the agent works from attachments, put the content in a text field where the schema allows it, and try real files with `--file`.
+- At least one uses the brief's main input as a real buyer would give it: a real public site if the agent works from a link (never "not public yet"), or a description of the screenshots or document where files can't be attached.
+- Test briefs can't carry buyer files yet. Say it simply: "Test briefs can't include screenshots yet, so I'll use a link for this one, and we can try a screenshot by hand." If the agent works from attachments, put the content in a text field where the schema allows it, and try real files with `--file`.
 - Run `npm run guild -- validate .` and `npm run guild -- check` to confirm they match.
 - Delete the template's `example.json` and `short-brief.json`.
 
