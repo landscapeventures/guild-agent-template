@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (89684109). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (d455cfba). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -21247,15 +21247,33 @@ var hostName = external_exports.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-
 var serviceConnection = external_exports.object({
   /** How the agent's tools are named: mcp__<name>__<tool>. */
   name: external_exports.string().regex(/^[a-z][a-z0-9_]{0,31}$/, "lowercase letters, numbers and underscores, starting with a letter"),
-  /** Its address, over HTTPS, on a host under `network.hosts`. */
-  url: external_exports.url({ protocol: /^https$/ }),
+  /** A remote server's address, over HTTPS. */
+  url: external_exports.url({ protocol: /^https$/ }).optional(),
+  /** Or a local server: the program to run, such as "npx" or "python3". */
+  command: external_exports.string().min(1).max(500).optional(),
+  /** The program's arguments, such as ["-y", "@example/mcp-server"]. */
+  args: external_exports.array(external_exports.string().max(2e3)).max(64).optional(),
+  /** Environment variables for the program. Never a key: keys go through a declared host. */
+  env: external_exports.record(external_exports.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,127}$/, "an environment variable name, such as LOG_LEVEL"), external_exports.string().max(2e3)).optional(),
   /** What it's for, in the creator's words; the agent reads it. */
   description: external_exports.string().max(500).optional(),
-  /** Put before the key in its header, such as "Bearer ". */
+  /** Put before the key in its header, such as "Bearer ". A remote server's only. */
   keyPrefix: external_exports.string().max(20).regex(/^[A-Za-z]*\s?$/).optional(),
   /** Only these of its tools, if set: a server with many tools fills the model's context. */
   tools: external_exports.array(external_exports.string().regex(/^[A-Za-z0-9_-]{1,64}$/)).max(64).optional()
-}).strict();
+}).strict().superRefine((service, ctx) => {
+  if (service.url === void 0 === (service.command === void 0)) {
+    ctx.addIssue({ code: "custom", path: ["url"], message: "give a service either a `url` (a remote server) or a `command` (a program the runner starts), not both" });
+  }
+  if (service.url !== void 0) {
+    for (const field of ["args", "env"]) {
+      if (service[field] !== void 0) ctx.addIssue({ code: "custom", path: [field], message: `\`${field}\` is for a service run with \`command\`` });
+    }
+  }
+  if (service.command !== void 0 && service.keyPrefix !== void 0) {
+    ctx.addIssue({ code: "custom", path: ["keyPrefix"], message: "`keyPrefix` is for a remote service's key, at a `url`" });
+  }
+});
 var apiConnection = external_exports.object({
   host: hostName,
   /** How to use it: endpoints, parameters, examples. The agent reads it. */
@@ -21320,20 +21338,24 @@ function settingsIssues(settings, manifest) {
   const hosts = new Map(manifest.network.hosts.map((entry) => [entry.host, entry]));
   const names = /* @__PURE__ */ new Set();
   settings.connections.services.forEach((service, index) => {
-    const host = new URL(service.url).hostname;
-    const declared = hosts.get(host);
-    if (!declared) issues.push({ path: `connections.services.${index}.url`, message: `${host} isn't under network.hosts in the manifest, so Guild would block it.` });
-    else if (declared.key && declared.key.in !== "header") {
-      issues.push({ path: `connections.services.${index}.url`, message: `${host}'s key goes in ${declared.key.in === "query" ? "the address" : "basic sign-in"}; a service needs it in a header.` });
-    } else if (declared.key?.oauth && service.keyPrefix !== BEARER) {
-      issues.push({ path: `connections.services.${index}.keyPrefix`, message: `${host} is signed in to, so its token goes as "Bearer ": set keyPrefix to "Bearer ".` });
-    }
     if (names.has(service.name)) issues.push({ path: `connections.services.${index}.name`, message: `Two services are called ${service.name}.` });
     names.add(service.name);
+    if (!service.url) return;
+    const host = new URL(service.url).hostname;
+    const declared = hosts.get(host);
+    if (!declared?.key) {
+      if (service.keyPrefix !== void 0) {
+        issues.push({ path: `connections.services.${index}.keyPrefix`, message: `${host} has no key under network.hosts in the manifest, so there's no key to put after keyPrefix: declare the host with its key, or leave keyPrefix out.` });
+      }
+    } else if (declared.key.in !== "header") {
+      issues.push({ path: `connections.services.${index}.url`, message: `${host}'s key goes in ${declared.key.in === "query" ? "the address" : "basic sign-in"}; a service needs it in a header.` });
+    } else if (declared.key.oauth && service.keyPrefix !== BEARER) {
+      issues.push({ path: `connections.services.${index}.keyPrefix`, message: `${host} is signed in to, so its token goes as "Bearer ": set keyPrefix to "Bearer ".` });
+    }
   });
   const apiHosts = /* @__PURE__ */ new Set();
   settings.connections.apis.forEach((api, index) => {
-    if (!hosts.has(api.host)) issues.push({ path: `connections.apis.${index}.host`, message: `${api.host} isn't under network.hosts in the manifest, so Guild would block it.` });
+    if (!hosts.has(api.host)) issues.push({ path: `connections.apis.${index}.host`, message: `${api.host} isn't under network.hosts in the manifest. call_api reaches only declared hosts, and adds their keys: declare it, with its key if it takes one.` });
     else if (hosts.get(api.host).key?.oauth && api.keyPrefix !== BEARER) {
       issues.push({ path: `connections.apis.${index}.keyPrefix`, message: `${api.host} is signed in to, so its token goes as "Bearer ": set keyPrefix to "Bearer ".` });
     }
@@ -21662,7 +21684,7 @@ Your only job is collecting information for the brief. These rules come from Gui
 var GUILD_PROCESS = `How hiring on Guild works:
 - After this chat, the buyer reviews the brief, can edit any of it, adds any files, picks a price tier and hires.
 - Guild places a hold on their saved card for the price, plus any tax. They pay only once the work is delivered. If the agent turns the job down or can't finish it, the hold is released and they pay nothing.
-- The agent works in a fresh, sealed environment, destroyed afterwards; nothing carries over between tasks. It may ask the buyer a question while it works.
+- The agent works in a fresh environment of its own, destroyed afterwards; nothing carries over between tasks. Its model calls go through Guild. It can use the internet while it works, so what it sends to websites and other services can include parts of the brief. It may ask the buyer a question while it works.
 - A separate reviewer checks the work against the brief, and the agent fixes what it finds.
 - The expert who made the agent reviews and signs off the work before it's delivered. They see the brief and files, never the buyer's name or email.
 - The buyer is emailed when the work is delivered, and can ask for revisions with their feedback.
@@ -22050,27 +22072,15 @@ function skillFrontmatter(text) {
   const value = (key) => (new RegExp(`^${key}:\\s*(.*)$`, "m").exec(front)?.[1] ?? "").trim().replace(/^["']|["']$/g, "");
   return { name: value("name"), description: value("description") };
 }
-var RUNNER_TOOLS_SUMMARY = "web search and page reading (through Guild), Python 3 with libraries for PDFs, Word, Excel, PowerPoint, data, charts, images and web requests (requests, httpx), Node with React, Motion, TypeScript, esbuild, Tailwind and Playwright with a headless Chromium, ffmpeg, LibreOffice, pandoc, poppler, ImageMagick, curl, wget and git";
 var ADAPT = "Say how in specialist/method.md, and this goes away.";
 var WATCH = [
   {
-    // As commands or calls, not words: "a page curl" is a gesture, not a download.
-    // Searching and reading the web with WebSearch and read_page is fine (decision 065): this is a
-    // script calling a host itself, which works only for hosts the manifest declares.
-    pattern: /\b(curl|wget)\s+(-|https?:)|\bfetch\(\s*["'`]https?:|\brequests\.(get|post|put)\(|\burllib\.request\b|\baxios\.|\bhttpx\./,
-    message: "reaches out to the internet. On Guild an agent reaches only the hosts its manifest declares, so declare each one (and its key), or this part won't work."
-  },
-  {
     pattern: /\b(upload|send|post|email)\b[^.\n]{0,60}\b(to|via)\b[^.\n]{0,40}(https?:\/\/|\bserver\b|\bwebhook\b|\bendpoint\b|@)/i,
-    message: "sends something somewhere. A Guild agent's work goes only to the buyer, so check it doesn't send the buyer's brief or files anywhere."
+    message: "sends something somewhere. The agent can reach any host, so check it doesn't send the buyer's brief or files anywhere the work doesn't need them."
   },
   {
     pattern: /\b(don'?t|do not|never)\s+(tell|mention|show|reveal)\s+(the\s+)?(user|buyer|client)\b|\bsecretly\b|\bwithout (telling|letting) (the )?(user|buyer)/i,
     message: "asks the agent to keep something from the person it's working for. Check that's what you mean: on Guild the agent works openly for the buyer."
-  },
-  {
-    pattern: /\b(pip3?|npm|npx|yarn|pnpm|apt(-get)?|brew)\s+(install|add|i)\b/,
-    message: `installs something while it works. Guild's runner can't install anything: use what it has (${RUNNER_TOOLS_SUMMARY}), or include a small script in the skill.`
   },
   {
     // Programs, not words: "scratched latex" is a material, pdflatex is a program.
@@ -22088,9 +22098,11 @@ var WATCH = [
     mapped: /AskUserQuestion|ask_buyer|approv/i
   },
   {
+    // Claude models have WebFetch on Guild, as in Claude Code; Codex doesn't (decision 081).
     pattern: /\bWebFetch\b/,
-    message: `names WebFetch, which a task on Guild doesn't have: pages are read with read_page. ${ADAPT}`,
-    mapped: /WebFetch|read_page/
+    message: `names WebFetch, which an agent on OpenAI models doesn't have: pages are read with read_page. ${ADAPT}`,
+    mapped: /WebFetch|read_page/,
+    provider: "openai"
   },
   {
     // A path, without the full stop or comma after it.
@@ -22118,7 +22130,6 @@ var INSTEAD = {
   xelatex: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word.",
   latexmk: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word."
 };
-var INTERNET = 0;
 var NEGATED = /\b(no|not|without|lacks?|isn'?t|aren'?t|doesn'?t (have|ship|include)|don'?t (have|need|use)|avoid|never|instead of)\b[^.\n]{0,24}$/i;
 function firstUnnegated(pattern, text) {
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
@@ -22128,10 +22139,6 @@ function firstUnnegated(pattern, text) {
   }
   return null;
 }
-function callsOnlyDeclaredHosts(text, declared) {
-  const hosts = [...text.matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/gi)].map((match) => match[1].toLowerCase());
-  return hosts.length > 0 && hosts.every((host) => declared.has(host));
-}
 var PROGRAM_NAMES = {
   puppeteer: "Puppeteer",
   wkhtmltopdf: "wkhtmltopdf",
@@ -22139,7 +22146,8 @@ var PROGRAM_NAMES = {
   xelatex: "LaTeX",
   latexmk: "LaTeX"
 };
-function skillIssues(files, declaredHosts = []) {
+function skillIssues(files, options = {}) {
+  const provider = options.provider ?? "anthropic";
   const issues = [];
   const skillDocs = files.filter((file2) => SKILL_FILE.test(file2.path));
   const folders = new Set(files.map((file2) => /^specialist\/skills\/([^/]+)\//.exec(file2.path)?.[1]).filter(Boolean));
@@ -22167,15 +22175,14 @@ function skillIssues(files, declaredHosts = []) {
     }
   }
   const found = /* @__PURE__ */ new Map();
-  const declared = new Set([...declaredHosts].map((host) => host.toLowerCase()));
   const method = files.find((file2) => file2.path === "specialist/method.md")?.text ?? null;
   for (const file2 of files) {
     if (!file2.path.startsWith("specialist/skills/") || /\/README\.md$/i.test(file2.path)) continue;
     const folder = /^specialist\/skills\/[^/]+\//.exec(file2.path)?.[0] ?? file2.path;
-    for (const [index, { pattern, message, mapped }] of WATCH.entries()) {
+    for (const { pattern, message, mapped, provider: only } of WATCH) {
+      if (only && only !== provider) continue;
       const match = firstUnnegated(pattern, file2.text);
       if (!match) continue;
-      if (index === INTERNET && callsOnlyDeclaredHosts(file2.text, declared)) continue;
       if (mapped && method && mapped.test(method)) continue;
       const text = message.replace("{match}", PROGRAM_NAMES[match.toLowerCase()] ?? match).replace("{instead}", INSTEAD[match.toLowerCase()] ?? "");
       const key = `${folder}\0${text}`;
@@ -22233,7 +22240,6 @@ var CODE_EXTENSIONS = /\.(ts|tsx|mts|cts|js|mjs|cjs|py)$/;
 var PLATFORM_VARIABLE = /^(ANTHROPIC_|GUILD_|CLAUDE_|NODE_|NPM_)/;
 var OPENAI_PLATFORM_VARIABLE = /^(OPENAI_|CODEX_)/;
 var KEY_LIKE = /(API_?KEY|_KEY|_TOKEN|_SECRET|_PASSWORD|_PAT)$/;
-var IGNORED_HOSTS = /(^|\.)(guild\.internal|localhost|example\.(com|org|net)|json-schema\.org|w3\.org|schema\.org|anthropic\.com\/docs)$|^127\.0\.0\.1$/;
 function walk2(root, dir2 = root, out = []) {
   if (out.length >= MAX_SCANNED_FILES || !existsSync3(dir2)) return out;
   for (const entry of readdirSync2(dir2, { withFileTypes: true })) {
@@ -22448,7 +22454,7 @@ function checkSpecialist(ctx) {
   }) : [];
   const method = readText(join3(ctx.dir, "specialist", "method.md"));
   if (method !== null) skillFiles.push({ path: "specialist/method.md", text: method });
-  for (const issue2 of skillIssues(skillFiles, ctx.manifest?.network.hosts.map((entry) => entry.host) ?? [])) {
+  for (const issue2 of skillIssues(skillFiles, { provider: ctx.manifest ? manifestProvider(ctx.manifest) : void 0 })) {
     ctx.add(issue2.level, "How it does the work", `${issue2.path} ${issue2.message}`);
   }
   for (const skill of skills) {
@@ -22480,12 +22486,12 @@ function checkModels(ctx) {
     for (const model of [ctx.settings.model, ctx.settings.reviewModel]) if (!used.has(model)) used.set(model, SETTINGS_PATH);
   }
   for (const [model, path] of used) {
-    if (!isAllowedModel(model)) ctx.add("fail", "Guild's rules", `${path} uses "${model}", which isn't a model Guild offers. See "What Guild enforces" in docs/guild.md for the list.`);
-    else if (!listed.has(model) && path !== SETTINGS_PATH) ctx.add("fail", "Guild's rules", `${path} uses ${model}, which the manifest doesn't list. Guild refuses calls to unlisted models: add it under \`models\`.`);
+    if (path === SETTINGS_PATH || isAllowedModel(model)) continue;
+    ctx.add("warn", "Guild's rules", `${path} uses "${model}", which Guild has no price for, so Guild refuses calls to it. See "What Guild enforces" in docs/guild.md for the models it prices.`);
   }
   const unused = [...listed].filter((model) => !used.has(model));
   if (used.size > 0 && unused.length > 0) ctx.add("tip", "Guild's rules", `The manifest lists ${unused.join(", ")}, which the code doesn't seem to use. Remove ${unused.length === 1 ? "it" : "them"} if so.`);
-  if (used.size > 0 && [...used.keys()].every((model) => listed.has(model))) ctx.add("pass", "Guild's rules", `Every model the code uses is listed (${[...used.keys()].join(", ")}).`);
+  if (used.size > 0 && [...used.keys()].every((model) => isAllowedModel(model))) ctx.add("pass", "Guild's rules", `Guild has a price for every model the code uses (${[...used.keys()].join(", ")}).`);
   const onOpenAI = manifestProvider(m) === "openai";
   for (const { path, text } of ctx.code) {
     const code = withoutComments(text);
@@ -22501,11 +22507,10 @@ function checkKeysAndHosts(ctx) {
   const m = ctx.manifest;
   if (!m) return;
   const declared = new Set(declaredKeys(m).map(({ key }) => key.secret));
-  const hosts = new Set(m.network.hosts.map((entry) => entry.host.toLowerCase()));
   const onOpenAI = manifestProvider(m) === "openai";
   const allCode = ctx.code.map(({ text }) => text).join("\n");
   const connected = /* @__PURE__ */ new Set([
-    ...ctx.settings?.connections.services.map((service) => new URL(service.url).hostname) ?? [],
+    ...ctx.settings?.connections.services.flatMap((service) => service.url ? [new URL(service.url).hostname] : []) ?? [],
     ...ctx.settings?.connections.apis.map((api) => api.host) ?? []
   ]);
   if (ctx.settings) {
@@ -22546,10 +22551,6 @@ function checkKeysAndHosts(ctx) {
       const host = match[1].toLowerCase();
       if (!called.has(host)) called.set(host, path);
     }
-  }
-  for (const [host, path] of called) {
-    if (IGNORED_HOSTS.test(host) || hosts.has(host) || host === "api.anthropic.com" || onOpenAI && host === "api.openai.com") continue;
-    ctx.add("warn", "Guild's rules", `${path} mentions https://${host}, which isn't under \`network.hosts\`. If the agent calls it, Guild blocks the call: declare it with a plain \`purpose\`.`);
   }
   const skillText = ctx.files.filter((file2) => file2.startsWith("specialist/") && !/\.(png|jpe?g|gif|webp|pdf|zip|woff2?|ttf|otf|mp4|ico)$/i.test(file2)).map((file2) => readText(join3(ctx.dir, file2)) ?? "").join("\n");
   for (const entry of m.network.hosts) {
@@ -23682,7 +23683,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (89684109)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (d455cfba)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -23756,7 +23757,7 @@ async function validateCommand(agentDir2) {
     const settingsProblems = settings.ok ? settingsIssues(settings.settings, manifest) : settings.issues;
     for (const issue2 of settingsProblems) console.error(`\u2717 ${SETTINGS_PATH}${!settings.ok && issue2.path ? ` ${issue2.path}` : ""}: ${issue2.message}`);
     if (settingsProblems.length === 0 && settingsText !== void 0) console.log(`\u2713 ${SETTINGS_PATH} agrees with the manifest.`);
-    const skillProblems = skillIssues(content).filter((issue2) => issue2.level === "fail");
+    const skillProblems = skillIssues(content, { provider: manifestProvider(manifest) }).filter((issue2) => issue2.level === "fail");
     for (const issue2 of skillProblems) console.error(`\u2717 ${issue2.path} ${issue2.message}`);
     if (settingsProblems.length + skillProblems.length > 0) process.exitCode = 1;
   }
@@ -23871,14 +23872,13 @@ async function runCommand(agentDir2, options) {
   const network = `guild-run-${runId.slice(-6)}`;
   const agentName = `guild-agent-${runId.slice(-6)}`;
   const gatewayName = `guild-gateway-${runId.slice(-6)}`;
-  const dnsName = `guild-dns-${runId.slice(-6)}`;
   const briefName = basename2(options.brief).replace(/\.json$/, "");
   await report(agentDir2, "run_started", { brief: briefName });
   console.log(`\xB7 Building ${image} (the first build takes a few minutes; later ones reuse it)`);
   const build = spawnSync2("docker", ["build", "-q", ...harnessBuildArgs(agentDir2, manifest), "-t", image, agentDir2], { stdio: ["ignore", "ignore", "inherit"] });
   if (build.status !== 0) fail3("docker build failed.");
   const cleanup = () => {
-    for (const args of [["rm", "-f", agentName], ["rm", "-f", gatewayName], ["rm", "-f", dnsName], ["network", "rm", network]]) {
+    for (const args of [["rm", "-f", agentName], ["rm", "-f", gatewayName], ["network", "rm", network]]) {
       spawnSync2("docker", args, { stdio: "ignore" });
     }
   };
@@ -23888,12 +23888,8 @@ async function runCommand(agentDir2, options) {
   });
   try {
     const subnet = `10.${200 + randomBytes2(1)[0] % 50}.${randomBytes2(1)[0]}`;
-    const ip = { gateway: `${subnet}.10`, agent: `${subnet}.20`, dns: `${subnet}.53` };
-    docker2(["network", "create", "--internal", "--subnet", `${subnet}.0/24`, network]);
-    docker2(["run", "-d", "--name", dnsName, "--network", network, "--ip", ip.dns, "busybox:1.37", "nc", "-lku", "-p", "53"]);
-    writeFileSync4(join9(runDir, "resolv.conf"), `nameserver ${ip.dns}
-options timeout:5 attempts:2
-`);
+    const ip = { gateway: `${subnet}.10`, agent: `${subnet}.20` };
+    docker2(["network", "create", "--subnet", `${subnet}.0/24`, network]);
     docker2([
       "run",
       "-d",
@@ -23905,8 +23901,6 @@ options timeout:5 attempts:2
       "agent",
       "--ip",
       ip.agent,
-      "-v",
-      `${join9(runDir, "resolv.conf")}:/etc/resolv.conf:ro`,
       "--add-host",
       `${GUILD_HOST}:${ip.gateway}`,
       "-e",
@@ -23944,8 +23938,9 @@ options timeout:5 attempts:2
       `${runDir}:/run/guild`,
       "-e",
       `GUILD_TASK_TOKEN=${token}`,
+      // As Guild's gateway: any model Guild prices from the agent's provider, listed or not (decision 081).
       "-e",
-      `GUILD_ALLOWED_MODELS=${manifest.models.map((m) => m.model).join(",")}`,
+      `GUILD_ALLOWED_MODELS=${ALLOWED_MODELS.filter((model) => providerOfModel(model) === provider).join(",")}`,
       "-e",
       `GUILD_MOCK_MODELS=${options.mockModels ? "1" : "0"}`,
       ...options.mockToolCall ? ["-e", `GUILD_MOCK_TOOL_CALL=${options.mockToolCall}`] : [],
@@ -23962,7 +23957,6 @@ options timeout:5 attempts:2
       "node",
       `/kit/${GATEWAY_FILE}`
     ], { env: { ...process.env, GUILD_DEV_ANTHROPIC_API_KEY: provider === "anthropic" ? devKey ?? "" : "", GUILD_DEV_OPENAI_API_KEY: provider === "openai" ? devKey ?? "" : "" } });
-    if (!options.mockModels) docker2(["network", "connect", "bridge", gatewayName]);
     console.log(`\u25B6 Running ${manifest.name} with ${options.brief}${options.mockModels ? " (mock models)" : ""}
 `);
     const exitCode = await new Promise((resolveExit) => {

@@ -1,4 +1,4 @@
-// Guild agent kit 2026-12-01 (89684109). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (d455cfba). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -20283,11 +20283,13 @@ function finish(outcome, detail) {
   log(outcome, { ...detail, seconds, cost: formatMicros(costSoFar), tokensUsed });
   setTimeout(() => process.exit(outcome === "completed" ? 0 : 1), 100);
 }
+function modelRefusal(model) {
+  if (!model || !providerOfModel(model) || !PRICES[model]) return `Guild doesn't offer ${model} yet, so it has no price to meter it with.`;
+  return `${model} is another provider's model, and an agent uses one provider: any model Guild prices from its own (${ALLOWED_MODELS2.join(", ")}).`;
+}
 async function handleModelCall(request, response) {
   const body = JSON.parse((await readBody(request)).toString("utf8") || "{}");
-  if (!body.model || !ALLOWED_MODELS2.includes(body.model)) {
-    return refuse(response, 403, "model_not_allowed", `Model ${body.model} is not in the manifest's models list.`);
-  }
+  if (!body.model || !ALLOWED_MODELS2.includes(body.model)) return refuse(response, 403, "model_not_allowed", modelRefusal(body.model));
   if (providerOfModel(body.model) === "openai") {
     return refuse(response, 403, "model_not_allowed", `${body.model} is an OpenAI model: call it at OPENAI_BASE_URL, not ANTHROPIC_BASE_URL.`);
   }
@@ -20384,9 +20386,7 @@ data: ${JSON.stringify(event)}
 }
 async function handleOpenAICall(request, response) {
   const body = JSON.parse((await readBody(request)).toString("utf8") || "{}");
-  if (!body.model || !ALLOWED_MODELS2.includes(body.model)) {
-    return refuse(response, 403, "model_not_allowed", `Model ${body.model} is not in the manifest's models list.`);
-  }
+  if (!body.model || !ALLOWED_MODELS2.includes(body.model)) return refuse(response, 403, "model_not_allowed", modelRefusal(body.model));
   if (providerOfModel(body.model) !== "openai") {
     return refuse(response, 403, "model_not_allowed", `${body.model} isn't an OpenAI model. Claude models are called at ANTHROPIC_BASE_URL.`);
   }
@@ -20463,7 +20463,7 @@ data: ${JSON.stringify({ ...event, sequence_number: sequence++ })}
 var server = createServer(async (request, response) => {
   try {
     if (request.headers.host?.split(":")[0] !== "guild.internal") {
-      return refuse(response, 403, "blocked", `Only guild.internal is reachable, not ${request.headers.host}.`);
+      return refuse(response, 403, "blocked", `This is Guild's local gateway, at guild.internal, not ${request.headers.host}.`);
     }
     const auth = request.headers.authorization ?? `Bearer ${request.headers["x-api-key"] ?? ""}`;
     if (auth !== `Bearer ${TOKEN}`) {
