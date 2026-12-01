@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (539786be). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (fd49679b). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -23350,6 +23350,28 @@ function reviewOf(view) {
   }
   return { passed: false, fixRounds, ...typeof metadata.stoppedBy === "string" ? { stoppedBy: metadata.stoppedBy } : {}, notes };
 }
+var STOPPED_BY = {
+  "no-progress": "a round of fixes made no progress, so Guild stopped it",
+  time: "it reached its time ceiling",
+  budget: "it reached its cost ceiling",
+  steps: "it used all its steps",
+  reply: "one of its replies was longer than its limit"
+};
+function whyStopped(view, allEvents) {
+  const why = [];
+  const outcome = outcomeOf(view.status);
+  const reason = outcome === "completed" ? null : reasonOf({ events: allEvents });
+  if (reason) why.push(`It ended with: "${reason}"`);
+  const review = reviewOf({ events: allEvents });
+  if (review && !review.passed) why.push(`It was delivered before Guild's reviewer passed it${review.stoppedBy ? `: ${STOPPED_BY[review.stoppedBy] ?? review.stoppedBy}` : ""}.`);
+  for (const call of view.ending?.failedCalls ?? []) {
+    const calls = `${call.count} call${call.count === 1 ? "" : "s"} to ${call.endpoint}`;
+    if (call.httpStatus === 499) why.push(`${calls} ${call.count === 1 ? "was" : "were"} cut off before ${call.count === 1 ? "it" : "they"} finished (499): the session ended while the work was still going.`);
+    else if (call.httpStatus === 401 || call.httpStatus === 403) why.push(`${calls} ${call.count === 1 ? "was" : "were"} refused by the provider (${call.httpStatus}): check your key.`);
+    else why.push(`${calls} failed (${call.httpStatus ?? "no answer"}, ${call.outcome}).`);
+  }
+  return why;
+}
 function tryResult(view, allEvents, url2, provider = "anthropic") {
   const outcome = outcomeOf(view.status);
   const reason = outcome === "completed" ? null : reasonOf({ events: allEvents });
@@ -23362,6 +23384,7 @@ function tryResult(view, allEvents, url2, provider = "anthropic") {
     seconds: view.seconds,
     cost: { costMicros: view.costMicros, mocked: false, paidWith: `your own ${PROVIDERS[provider].name} key` },
     refused: view.refused,
+    ...view.ending ? { whyStopped: whyStopped(view, allEvents), lastSteps: view.ending.lastSteps } : {},
     onGuild: { taskId: view.taskId, version: view.version, status: view.status, url: url2 }
   };
 }
@@ -23470,18 +23493,24 @@ async function tryOne(login, agentDir2, input2) {
   const runId = `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}`;
   const runDir = resolve(agentDir2, ".guild", "runs", runId);
   mkdirSync3(join8(runDir, "deliverables"), { recursive: true });
-  writeFileSync3(join8(runDir, "task.json"), JSON.stringify({ taskId, onGuild: true, briefFile: shown, brief, files: input2.files.map((path) => basename(path)) }, null, 2));
+  writeFileSync3(join8(runDir, "task.json"), JSON.stringify({ taskId, onGuild: true, url: url2, briefFile: shown, brief, files: input2.files.map((path) => basename(path)) }, null, 2));
   const briefName = basename(input2.briefPath).replace(/\.json$/, "");
   await report(agentDir2, "run_started", { brief: briefName });
+  return followRun(login, agentDir2, { taskId, url: url2, runDir, briefName, answers: input2.answers, provider, stopOnInterrupt: true });
+}
+async function followRun(login, agentDir2, run) {
+  const { taskId, url: url2, runDir, briefName, provider } = run;
+  mkdirSync3(join8(runDir, "deliverables"), { recursive: true });
+  writeFileSync3(join8(runDir, "events.jsonl"), "");
   let interrupted = false;
   const onInterrupt = () => {
-    if (interrupted) process.exit(130);
+    if (interrupted || !run.stopOnInterrupt) process.exit(130);
     interrupted = true;
     console.log("\n\u25A0 Stopping the run on Guild\u2026");
     void request(login, "POST", `/api/cli/tries/${taskId}/cancel`).finally(() => process.exit(130));
   };
   process.on("SIGINT", onInterrupt);
-  const answers = [...input2.answers];
+  const answers = [...run.answers];
   const answered = /* @__PURE__ */ new Set();
   const allEvents = [];
   let after = "0";
@@ -23535,6 +23564,18 @@ async function tryOne(login, agentDir2, input2) {
   } else if (review?.passed && review.fixRounds) {
     console.log(`\xB7 Passed review after ${review.fixRounds} round${review.fixRounds === 1 ? "" : "s"} of fixes.`);
   }
+  if (result.outcome !== "completed" || review && !review.passed) {
+    const why = whyStopped(view, allEvents);
+    if (why.length) {
+      console.log("Why it stopped:");
+      for (const line of why) console.log(`  - ${line}`);
+    }
+    const steps = view.ending?.lastSteps ?? [];
+    if (steps.length) {
+      console.log("Its last steps:");
+      for (const step of steps) console.log(`  ${step.error ? "\u2717" : "\xB7"} ${step.tool}${step.text ? `: ${step.text.split("\n")[0].slice(0, 160)}` : ""}${step.error ? ` (${step.error.split("\n")[0].slice(0, 160)})` : ""}`);
+    }
+  }
   console.log(`Run files: ${runDir}`);
   await report(agentDir2, "run", {
     brief: briefName,
@@ -23546,6 +23587,40 @@ async function tryOne(login, agentDir2, input2) {
   });
   return result.outcome;
 }
+function findRunDir(agentDir2, taskId) {
+  const runs = join8(agentDir2, ".guild", "runs");
+  if (!existsSync8(runs)) return null;
+  for (const name of readdirSync4(runs).sort().reverse()) {
+    const runDir = join8(runs, name);
+    let task;
+    try {
+      task = JSON.parse(readFileSync8(join8(runDir, "task.json"), "utf8"));
+    } catch {
+      continue;
+    }
+    if (task.onGuild !== true || typeof task.taskId !== "string") continue;
+    if (taskId ? task.taskId !== taskId : existsSync8(join8(runDir, "result.json"))) continue;
+    return { runDir, taskId: task.taskId, ...typeof task.url === "string" ? { url: task.url } : {}, ...typeof task.briefFile === "string" ? { briefFile: task.briefFile } : {} };
+  }
+  return null;
+}
+async function followCommand(login, agentDir2, manifest, options) {
+  const found = findRunDir(agentDir2, options.task);
+  if (!found && !options.task) fail2("There's no unfinished try in .guild/runs/ to follow. Pass its run id: `guild try --follow <run id>`.");
+  const taskId = found?.taskId ?? options.task;
+  let runDir = found?.runDir;
+  if (!runDir) {
+    runDir = resolve(agentDir2, ".guild", "runs", `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}`);
+    mkdirSync3(runDir, { recursive: true });
+    writeFileSync3(join8(runDir, "task.json"), JSON.stringify({ taskId, onGuild: true, url: `${login.platformUrl}/tasks/${taskId}` }, null, 2));
+  }
+  const url2 = found?.url ?? `${login.platformUrl}/tasks/${taskId}`;
+  console.log(`\u25B6 Following run ${taskId} on Guild`);
+  console.log(`\xB7 In your browser: ${url2}`);
+  const briefName = (found?.briefFile ? basename(found.briefFile) : "followed").replace(/\.json$/, "");
+  const outcome = await followRun(login, agentDir2, { taskId, url: url2, runDir, briefName, answers: options.answers, provider: manifestProvider(manifest), stopOnInterrupt: false });
+  if (outcome !== "completed") process.exitCode = 1;
+}
 async function tryCommand(agentDir2, options) {
   try {
     const login = requireLogin(options.env);
@@ -23554,6 +23629,10 @@ async function tryCommand(agentDir2, options) {
       return;
     }
     const { manifest } = loadManifest(agentDir2);
+    if (options.follow) {
+      await followCommand(login, agentDir2, manifest, options);
+      return;
+    }
     if (options.saveKey) {
       await saveKey(login, agentDir2, manifestProvider(manifest));
       if (!options.brief && !options.all) return;
@@ -23596,7 +23675,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (539786be)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (fd49679b)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -24034,7 +24113,7 @@ Summary for the agent: ${draft.summary}`);
   console.log(`
 ${body.usage?.input_tokens ?? 0} input and ${body.usage?.output_tokens ?? 0} output tokens.`);
 }
-var USAGE = "Usage:\n  guild validate [agent-dir]\n  guild check [agent-dir] [--run [--mock-models] [--answer <text>]... [--agent-env NAME=value]...] [--json]\n  guild run [agent-dir] --brief <file> [--file <path>]... [--answer <text>]... [--mock-models [--mock-tool-call <json>]] [--content]\n  guild try [agent-dir] [--brief <file> [--file <path>]... | --all] [--answer <text>]... [--env staging]\n  guild try [agent-dir] --save-key | --forget-key [--env staging]\n  guild intake [agent-dir] --paste <notes-file>\n  guild connect <code> [agent-dir] [--env staging]\n  guild login | whoami | logout [--env staging]\n  guild submit [agent-dir] [--env staging] [--wait] [--image] [--upload-with-wrangler]\n  guild status <version-id> [--env staging] [--wait]\n  guild version\n  guild help";
+var USAGE = "Usage:\n  guild validate [agent-dir]\n  guild check [agent-dir] [--run [--mock-models] [--answer <text>]... [--agent-env NAME=value]...] [--json]\n  guild run [agent-dir] --brief <file> [--file <path>]... [--answer <text>]... [--mock-models [--mock-tool-call <json>]] [--content]\n  guild try [agent-dir] [--brief <file> [--file <path>]... | --all] [--answer <text>]... [--env staging]\n  guild try [agent-dir] --save-key | --forget-key [--env staging]\n  guild try [agent-dir] --follow [run-id] [--answer <text>]... [--env staging]\n  guild intake [agent-dir] --paste <notes-file>\n  guild connect <code> [agent-dir] [--env staging]\n  guild login | whoami | logout [--env staging]\n  guild submit [agent-dir] [--env staging] [--wait] [--image] [--upload-with-wrangler]\n  guild status <version-id> [--env staging] [--wait]\n  guild version\n  guild help";
 function argumentProblem(error62) {
   const code = error62?.code;
   if (typeof code !== "string" || !code.startsWith("ERR_PARSE_ARGS_")) return null;
@@ -24080,7 +24159,8 @@ function parseCommandLine() {
       json: { type: "boolean", default: false },
       all: { type: "boolean", default: false },
       "save-key": { type: "boolean", default: false },
-      "forget-key": { type: "boolean", default: false }
+      "forget-key": { type: "boolean", default: false },
+      follow: { type: "boolean", default: false }
     }
   });
 }
@@ -24123,17 +24203,21 @@ switch (command) {
       image: values.image
     });
     break;
-  case "try":
-    await tryCommand(agentDir, {
+  case "try": {
+    const runIdFirst = values.follow && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(positionals[1] ?? "") && !positionals[2];
+    await tryCommand(runIdFirst ? resolve2(".") : agentDir, {
       env: values.env ?? "staging",
       brief: values.brief,
       all: values.all,
       files: values.file.map((path) => resolve2(path)),
       answers: values.answer,
       saveKey: values["save-key"],
-      forgetKey: values["forget-key"]
+      forgetKey: values["forget-key"],
+      follow: values.follow,
+      task: values.follow ? runIdFirst ? positionals[1] : positionals[2] : void 0
     });
     break;
+  }
   case "status":
     await statusCommand(values.env ?? "staging", positionals[1], { wait: values.wait });
     break;
