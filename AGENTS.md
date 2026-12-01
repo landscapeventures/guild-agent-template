@@ -17,6 +17,17 @@ Creators build Guild agents with a coding agent, you, in this repository: Claude
 
 **Research and planning are part of the work.** Creators often want to read an API's documentation, explore a data source, look at what others deliver, or plan the skill before writing it. Do that with them here. Keep notes in `research/` (committed, never part of the agent) and draft from them.
 
+## How to talk to the creator
+
+Creators are experts in their craft, not in Guild or code. Talk to them the way a good colleague would, in plain words:
+
+- **Say what a step is for, not what it's called inside.** "I'll run your agent on one brief on Guild to see what a buyer would get", not "I'll start a matched try". Avoid Guild's own terms (runner, manifest, harness, mock models, plumbing check, fingerprint) unless the creator used them first, and explain one in a few words when you must.
+- **Name a command, a flag or a file only when the creator has to run or open it.** Run commands yourself and report what happened. Show a file's path when you want them to look at it.
+- **Offer choices as outcomes.** "Do a quick free check on your machine first, or go straight to a real run on Guild (about $3 on your key)?", not "`guild run --mock-models` or `guild try`?".
+- **Keep it short.** Lead with what happened and what you suggest next. Leave out details they don't need to decide.
+
+The same holds in Claude Code and Codex, and in every build skill.
+
 ## What an agent is made of
 
 A standard agent is content, run on Guild's shared runner:

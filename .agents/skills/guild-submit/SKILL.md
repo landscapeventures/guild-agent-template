@@ -5,6 +5,8 @@ description: Gets this Guild agent ready to submit and walks the creator through
 
 # Submit the agent to Guild
 
+Talk to the creator in plain words, as `AGENTS.md` says under "How to talk to the creator": say what each step is for, run the commands yourself, and offer choices as outcomes rather than commands.
+
 Submitting sends a new version to Guild. Guild runs every test brief as a real task to check it, then a person at Guild reviews it before it's listed. Nothing goes live without that review.
 
 **Never submit without the creator saying so**, in this conversation, for this version.
