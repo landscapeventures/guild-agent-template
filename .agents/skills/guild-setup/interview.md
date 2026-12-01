@@ -252,14 +252,14 @@ Only for an agent with the brief chat. Without it the chat already works from th
 Mostly your recommendations, confirmed with a multiple-choice question.
 
 **Ask (multiple choice)**
-- The model was chosen at the start (`SKILL.md`, "Starting", step 4). Name it back and ask if they'd like to change it now that they've seen the work, with the same choices and costs. Never change it without their answer.
+- The model was chosen at the start (`SKILL.md`, "Starting", step 5). Name it back and ask if they'd like to change it now that they've seen the work, with the same choices and costs. Never change it without their answer.
 - Which model reviews it? The same model is safest; a cheaper one if the checks are mechanical.
 - How many revisions should a buyer get, if they ask with feedback after delivery? (`revisions.included`, 1 to 5; the creator pays each revision's model cost. These aren't the agent's rounds of fixes inside a task.) Recommend 1, or 2 if clients usually go back and forth.
 
 **Writes**
 - Only what they chose: `model` and `reviewModel` in `specialist/settings.json`, and every model they use under `models` in the manifest, each with its `provider` (`"anthropic"` or `"openai"`). On OpenAI models, the reply cap (`maxOutputTokens`) is Guild's: 64,000 tokens.
 - Leave the rest at the template's values: 300 steps per session and 64,000-token replies (technical limits that never end a task), `standard-4`. Rounds of fixes aren't counted: the agent fixes what review finds until the work passes. The time ceiling is Guild's: 3 hours for a standard agent. None of these is told to the agent, so never write them into the skill or `method.md`.
-- Set `limits.budgetMicros` at half the largest tier's price, from $3 to $50 (5,000 micros per cent: a $40 tier gives 20,000,000). Until prices are set, keep $3 and revisit in `/guild-submit`.
+- Set `limits.budgetMicros` at half the largest tier's price, from $3 to $50 (5,000 micros per cent: a $40 tier gives 20,000,000). Until prices are set, keep the ceiling the creator chose for tries (`/guild-try`, "Ask before spending"), and set it from the tries' real costs in `/guild-submit`.
 - `revisions.included`.
 
 ### A Guild Pro agent

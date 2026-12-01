@@ -1,0 +1,3 @@
+# Codex settings for sessions started in this folder, once you trust it. The setup is a long
+# interview, which goes better when Codex reasons a little before each reply.
+model_reasoning_effort = "medium"

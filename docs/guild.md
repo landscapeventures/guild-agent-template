@@ -414,7 +414,7 @@ For anything interactive, also deliver screenshots of its states, taken with Pla
 ## Submitting
 
 ```bash
-npm run guild -- login --env staging
+npm run guild -- login
 ```
 
 ```bash

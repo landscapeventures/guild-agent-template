@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (04dece5f). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (0ed9d99e). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -21099,8 +21099,8 @@ var manifestSchema = external_exports.object({
     deadlineSeconds: external_exports.int().min(60).max(4 * 60 * 60),
     instance: external_exports.enum(INSTANCE_SIZES)
   }).strict(),
-  // The models the agent may call; the gateway refuses any other. Claude models (decision 026) or
-  // OpenAI's GPT-6 models (decision 067), and one provider per agent.
+  // The models the agent works with, all from one provider: Claude models (decision 026) or OpenAI's
+  // GPT-6 models (decision 067). The gateway lets it call any model Guild prices from that provider (decision 081).
   models: external_exports.array(
     external_exports.discriminatedUnion("provider", [
       external_exports.object({
@@ -23031,43 +23031,50 @@ function checkAgent(agentDir2, options = {}) {
 var MARKS = { fail: "\u2717", open: "\u25CB", warn: "!", tip: "+", todo: "\u2610", pass: "\u2713" };
 var ORDER2 = ["fail", "open", "warn", "tip", "todo", "pass"];
 var SHORT_LIST = 3;
+var STEPS = [
+  { part: "How it does the work", name: "The skill" },
+  { part: "What it's hired for", name: "The listing" },
+  { part: "Test briefs", name: "Test briefs" },
+  { part: "What great looks like", name: "Examples of great work (optional)", optional: true },
+  { part: "How the work is checked", name: "A quality checklist (optional)", optional: true }
+];
 var NOT_STARTED = [
   "# Not set up yet",
   "",
   "This is a fresh copy of Guild's agent template. Open this folder in Claude Code and run /guild-setup (in Codex, ask for the guild-setup skill): it asks about your work and writes your agent with you, one part at a time.",
   "",
-  `The five parts: ${PARTS.join(" \xB7 ")}.`
+  `The steps: ${STEPS.filter((step) => !step.optional).map((step) => step.name).join(" \xB7 ")}, then a try.`
 ];
 function formatReadiness(readiness, options = {}) {
   if (!readiness.started && options.short) return NOT_STARTED.join("\n") + "\n";
   const { counts } = readiness;
   const title = readiness.agent ? `${readiness.agent.name} ${readiness.agent.version}` : "This agent";
-  const done = readiness.parts.filter((part) => part.done).length;
-  const next = readiness.parts.find((part) => !part.done);
+  const isDone = (part) => readiness.parts.find((entry) => entry.name === part)?.done ?? false;
+  const shown = STEPS.filter((step) => !step.optional || !isDone(step.part));
+  const next = shown.find((step) => !isDone(step.part));
   const blocking = [counts.fail > 0 ? `${plural3(counts.fail, "thing")} Guild would refuse` : "", counts.open > 0 ? `${counts.open} not done yet` : ""].filter(Boolean).join(", ");
   const lines = [
     ...readiness.started ? [] : [...NOT_STARTED, "", "The full report is below.", ""],
     `# Readiness: ${title}`,
     "",
-    done === PARTS.length ? "**All five parts done.**" : `**${done} of ${PARTS.length} parts done.** Next: ${next.name}.`,
+    `**${shown.map((step) => `${step.name} ${isDone(step.part) ? MARKS.pass : MARKS.open}`).join(" \xB7 ")}.**${next ? ` Next: ${next.name}.` : ""}`,
     "",
     readiness.ready ? `**Ready to submit**, once you've gone through the ${plural3(counts.todo, "item")} only you can check.` : `**Not ready to submit yet:** ${blocking}.`,
     "",
     `${MARKS.fail} ${counts.fail} Guild would refuse \xB7 ${MARKS.open} ${counts.open} not done yet \xB7 ${MARKS.warn} ${counts.warn} worth fixing \xB7 ${MARKS.tip} ${counts.tip} ${counts.tip === 1 ? "idea" : "ideas"} \xB7 ${MARKS.todo} ${counts.todo} for you to check \xB7 ${MARKS.pass} ${counts.pass} done`
   ];
-  for (const area of AREAS) {
-    const partIndex = PARTS.indexOf(area);
-    const partDone = partIndex >= 0 && readiness.parts[partIndex].done;
-    const heading = partIndex >= 0 ? `## ${partIndex + 1}. ${area}${partDone ? " \u2713" : ""}` : `## ${area}`;
+  for (const area of [...STEPS.map((step) => step.part), ...AREAS.filter((area2) => !PARTS.includes(area2))]) {
+    const step = STEPS.find((entry) => entry.part === area);
+    const heading = step ? `## ${step.name}${isDone(step.part) ? " \u2713" : ""}` : `## ${area}`;
     const items = readiness.findings.filter((finding) => finding.area === area && (!options.short || finding.level !== "pass")).sort((a, b) => ORDER2.indexOf(a.level) - ORDER2.indexOf(b.level));
     if (items.length === 0) {
-      if (partIndex >= 0) lines.push("", heading);
+      if (step && !step.optional) lines.push("", heading);
       continue;
     }
     lines.push("", heading, "");
-    const shown = options.short ? items.filter((item, index) => item.level === "fail" || index < SHORT_LIST) : items;
-    for (const item of shown) lines.push(`- ${MARKS[item.level]} ${item.message}`);
-    if (shown.length < items.length) lines.push(`- \u2026 and ${items.length - shown.length} more in .guild/readiness.md`);
+    const shown2 = options.short ? items.filter((item, index) => item.level === "fail" || index < SHORT_LIST) : items;
+    for (const item of shown2) lines.push(`- ${MARKS[item.level]} ${item.message}`);
+    if (shown2.length < items.length) lines.push(`- \u2026 and ${items.length - shown2.length} more in .guild/readiness.md`);
   }
   lines.push("", `${MARKS.fail} Guild would refuse \xB7 ${MARKS.open} not done yet \xB7 ${MARKS.warn} worth fixing \xB7 ${MARKS.tip} would make it better \xB7 ${MARKS.todo} only you can check \xB7 ${MARKS.pass} done`);
   return lines.join("\n") + "\n";
@@ -23584,9 +23591,17 @@ import { basename, join as join8, relative as relative3, resolve } from "node:pa
 var TryError = class extends Error {
 };
 var PROVIDERS = {
-  anthropic: { name: "Anthropic", where: "console.anthropic.com" },
-  openai: { name: "OpenAI", where: "platform.openai.com" }
+  anthropic: { name: "Anthropic", where: "https://console.anthropic.com/settings/keys", billing: "https://console.anthropic.com/settings/billing", plan: "Claude" },
+  openai: { name: "OpenAI", where: "https://platform.openai.com/api-keys", billing: "https://platform.openai.com/settings/organization/billing", plan: "ChatGPT" }
 };
+function keyHelp(provider) {
+  const { name, where, billing, plan } = PROVIDERS[provider];
+  return [
+    `Tries use your own ${name} API key, which pays for them. A ${plan} subscription isn't one: API use is billed separately.`,
+    `  1. Make a key at ${where} (sign in, create a key, copy it), and add some credit at ${billing}.`,
+    `  2. Put it in this agent's .env file as ${MODEL_KEY_NAMES[provider]}=<your key>. Your coding agent can make the file and open it for you to paste into; you don't need to paste the key into the chat.`
+  ].join("\n");
+}
 function keyPath(provider) {
   return provider === "anthropic" ? "/api/cli/anthropic-key" : `/api/cli/anthropic-key?provider=${provider}`;
 }
@@ -23648,7 +23663,7 @@ var STOPPED_BY = {
   steps: "it used all its steps",
   reply: "one of its replies was longer than its limit"
 };
-function whyStopped(view, allEvents) {
+function whyStopped(view, allEvents, provider = "anthropic") {
   const why = [];
   const outcome = outcomeOf(view.status);
   const reason = outcome === "completed" ? null : reasonOf({ events: allEvents });
@@ -23659,7 +23674,9 @@ function whyStopped(view, allEvents) {
     const calls = `${call.count} call${call.count === 1 ? "" : "s"} to ${call.endpoint}`;
     if (call.httpStatus === 499) why.push(`${calls} ${call.count === 1 ? "was" : "were"} cut off before ${call.count === 1 ? "it" : "they"} finished (499): the session ended while the work was still going.`);
     else if (call.httpStatus === 401 || call.httpStatus === 403) why.push(`${calls} ${call.count === 1 ? "was" : "were"} refused by the provider (${call.httpStatus}): check your key.`);
-    else why.push(`${calls} failed (${call.httpStatus ?? "no answer"}, ${call.outcome}).`);
+    else if (call.httpStatus === 400 && provider === "anthropic" || call.httpStatus === 429) {
+      why.push(`${calls} ${call.count === 1 ? "was" : "were"} refused by ${PROVIDERS[provider].name} (${call.httpStatus}). If no call worked, your ${PROVIDERS[provider].name} account may have no credit left: check ${PROVIDERS[provider].billing}.`);
+    } else why.push(`${calls} failed (${call.httpStatus ?? "no answer"}, ${call.outcome}).`);
   }
   return why;
 }
@@ -23675,7 +23692,7 @@ function tryResult(view, allEvents, url2, provider = "anthropic") {
     seconds: view.seconds,
     cost: { costMicros: view.costMicros, mocked: false, paidWith: `your own ${PROVIDERS[provider].name} key` },
     refused: view.refused,
-    ...view.ending ? { whyStopped: whyStopped(view, allEvents), lastSteps: view.ending.lastSteps } : {},
+    ...view.ending ? { whyStopped: whyStopped(view, allEvents, provider), lastSteps: view.ending.lastSteps } : {},
     onGuild: { taskId: view.taskId, version: view.version, status: view.status, url: url2 }
   };
 }
@@ -23713,13 +23730,13 @@ async function saveKey(login, agentDir2, provider) {
   } catch (error62) {
     fail2(error62.message);
   }
-  const { name, where } = PROVIDERS[provider];
+  const { name } = PROVIDERS[provider];
   const key = modelKey(fromFile, provider);
-  if (!key) {
-    fail2(`This agent uses ${name}'s models, so its trial runs use your ${name} key. Find it at ${where}, under API keys, put it in this agent's .env file as ${MODEL_KEY_NAMES[provider]} (or set it in your shell), then run this again.`);
-  }
+  if (!key) fail2(`${keyHelp(provider)}
+  Then run this again.`);
   const saved = await request(login, "POST", keyPath(provider), JSON.stringify({ key }));
-  if (saved.status !== 200) fail2(saved.body.error ?? `Guild couldn't save your key (${saved.status}).`);
+  if (saved.status !== 200) fail2(`${saved.body.error ?? `Guild couldn't save your key (${saved.status}).`}
+  Your ${name} keys are at ${PROVIDERS[provider].where}. Put the right one in this agent's .env file as ${MODEL_KEY_NAMES[provider]}, then run this again.`);
   console.log(`\u2713 Saved your ${name} key (ending ${saved.body.lastFour}) for trial runs. Guild sealed it, uses it only for your trial runs, and never shows it again.`);
 }
 async function forgetKey(login, provider) {
@@ -23773,8 +23790,17 @@ async function tryOne(login, agentDir2, input2) {
   const started = await request(login, "POST", "/api/cli/tries", form, false);
   if (started.status !== 201 || !started.body.taskId) {
     if (started.body.needsKey) {
-      fail2(`${started.body.error}
-  Put your key in this agent's .env file as ${MODEL_KEY_NAMES[provider]}, then run \`npm run guild -- try --save-key\` once.`);
+      let inFile = false;
+      try {
+        inFile = Boolean(modelKey(dotEnv(agentDir2), provider));
+      } catch {
+      }
+      fail2(
+        inFile ? `${started.body.error}
+  Your key is in this agent's .env file. Run \`npm run guild -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.` : `${started.body.error}
+${keyHelp(provider)}
+  3. Run \`npm run guild -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.`
+      );
     }
     fail2(started.body.error ?? `Guild couldn't start the try (${started.status}).`);
   }
@@ -23844,6 +23870,9 @@ async function followRun(login, agentDir2, run) {
   const result = tryResult(view, allEvents, url2, provider);
   writeFileSync3(join8(runDir, "result.json"), JSON.stringify(result, null, 2));
   for (const call of view.refused) console.log(`\u2298 Guild refused ${call.endpoint}${call.reason ? ` (${call.reason})` : ""}`);
+  if (view.refused.some((call) => call.reason === "budget_exceeded")) {
+    console.log(`! It ran out of budget: its cost ceiling (\`limits.budgetMicros\` in guild.manifest.json) stopped its model calls part way, so this isn't what the work costs, and the work may be unfinished. Raise the ceiling for tries (Guild allows up to $50 a task) and try again; set the price from a try that finished.`);
+  }
   const cost = `$${(view.costMicros / 1e6).toFixed(4)} on your ${PROVIDERS[provider].name} key`;
   const time4 = view.seconds !== null ? `${view.seconds} s` : "";
   const mark = { completed: "\u2713", failed: "\u2717", cancelled: "\u25A0" }[result.outcome];
@@ -23856,7 +23885,7 @@ async function followRun(login, agentDir2, run) {
     console.log(`\xB7 Passed review after ${review.fixRounds} round${review.fixRounds === 1 ? "" : "s"} of fixes.`);
   }
   if (result.outcome !== "completed" || review && !review.passed) {
-    const why = whyStopped(view, allEvents);
+    const why = whyStopped(view, allEvents, provider);
     if (why.length) {
       console.log("Why it stopped:");
       for (const line of why) console.log(`  - ${line}`);
@@ -23969,7 +23998,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (04dece5f)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (0ed9d99e)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
