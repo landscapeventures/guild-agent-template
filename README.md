@@ -8,7 +8,7 @@ You'll need [Claude Code](https://claude.com/claude-code) or [Codex](https://dev
 
 Your agent runs on Claude models (Anthropic) or GPT models (OpenAI), one provider per agent; the setup asks which. You try it on Guild with `npm run guild -- try`, on your own key for that provider, so you don't need Docker.
 
-The quickest way: in the Studio, choose **New agent**, name it, and copy the one command it gives you into a terminal. It makes your agent's folder from this template, connects it to the agent's page in the Studio, installs everything and opens Claude Code with `/guild-setup` (or Codex, if that's what you have).
+The quickest way: in the Studio, choose **New agent**, name it, and paste the prompt it gives you into Claude Code or Codex. Your coding agent makes your agent's folder from this template, connects it to the agent's page in the Studio, and takes you through the setup one question at a time.
 
 Or from a copy of this repository:
 
@@ -54,7 +54,9 @@ brief ──► work ──► review ──► deliver
 
 ## Keys
 
-Put your own key for your agent's models, and any keys your agent's connections use, in a `.env` file at the top of this repository. It's ignored by git and never goes into your agent:
+Trying your agent uses your own API key for its models, which pays for your tries. A Claude or ChatGPT subscription isn't one: make a key at https://console.anthropic.com/settings/keys (Claude models) or https://platform.openai.com/api-keys (OpenAI models), and add some credit there. Your coding agent can make the file for it and open it for you to paste into.
+
+Put it, and any keys your agent's connections use, in a `.env` file at the top of this repository. It's ignored by git and never goes into your agent:
 
 ```
 ANTHROPIC_API_KEY=sk-ant-...   # an agent on Claude models
