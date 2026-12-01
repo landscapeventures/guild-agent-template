@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-11-30 (56529b23). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (df8772c4). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -20982,6 +20982,12 @@ var previewItem = external_exports.discriminatedUnion("type", [
     description: previewDescription
   }).strict()
 ]);
+function modelIssue(model, provider) {
+  const other = typeof model === "string" ? providerOfModel(model) : null;
+  const offered = (provider === "openai" ? OPENAI_MODELS : ANTHROPIC_MODELS).join(", ");
+  if (other && other !== provider) return `${model} is one of ${other === "openai" ? "OpenAI" : "Anthropic"}'s models: say "provider": "${other}", or use one of: ${offered}.`;
+  return `Guild doesn't offer this model. Use one of: ${offered}.`;
+}
 var MAX_KEYS_PER_AGENT = 16;
 var keyName = external_exports.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/, "Use capital letters, digits and underscores, starting with a letter, such as TREG_TOKEN.").refine((name) => !RESERVED_KEY_NAMES.includes(name) && !RESERVED_KEY_PREFIXES.some((prefix) => name.startsWith(prefix)), {
   message: `That name is reserved. Avoid ${RESERVED_KEY_NAMES.join(", ")} and names starting ${RESERVED_KEY_PREFIXES.join(", ")}.`
@@ -21090,11 +21096,11 @@ var manifestSchema = external_exports.object({
     external_exports.discriminatedUnion("provider", [
       external_exports.object({
         provider: external_exports.literal("anthropic"),
-        model: external_exports.enum(ANTHROPIC_MODELS, { message: `Guild doesn't offer this model. Use one of: ${ANTHROPIC_MODELS.join(", ")}.` })
+        model: external_exports.enum(ANTHROPIC_MODELS, { error: (issue2) => modelIssue(issue2.input, "anthropic") })
       }).strict(),
       external_exports.object({
         provider: external_exports.literal("openai"),
-        model: external_exports.enum(OPENAI_MODELS, { message: `Guild doesn't offer this model. Use one of: ${OPENAI_MODELS.join(", ")}.` })
+        model: external_exports.enum(OPENAI_MODELS, { error: (issue2) => modelIssue(issue2.input, "openai") })
       }).strict()
     ])
   ).min(1),
@@ -21254,13 +21260,14 @@ var apiConnection = external_exports.object({
   /** Put before the key in its header, such as "Bearer ". */
   keyPrefix: external_exports.string().max(20).regex(/^[A-Za-z]*\s?$/).optional()
 }).strict();
+var NOT_OFFERED = `Guild doesn't offer this model. Use one of: ${ALLOWED_MODELS.join(", ")}.`;
 var settingsSchema = external_exports.object({
   // Claude's models or OpenAI's (decision 067), whichever the manifest lists: an agent uses one
   // provider. The defaults are Claude's, so an agent on OpenAI models names both.
   /** Does the work. Must be listed under `models` in the manifest. */
-  model: external_exports.enum(ALLOWED_MODELS).default("claude-opus-5-5"),
+  model: external_exports.enum(ALLOWED_MODELS, { error: () => NOT_OFFERED }).default("claude-opus-5-5"),
   /** Reviews the work against the rubric before delivery. Also listed in the manifest. */
-  reviewModel: external_exports.enum(ALLOWED_MODELS).default("claude-opus-5-5"),
+  reviewModel: external_exports.enum(ALLOWED_MODELS, { error: () => NOT_OFFERED }).default("claude-opus-5-5"),
   /**
    * Steps (model replies) in one working session before the runner starts the next stretch
    * itself. A technical limit the shared runner raises to at least 300 and never tells the agent;
@@ -21301,11 +21308,12 @@ function settingsIssues(settings, manifest) {
   const models = new Set(manifest.models.map((model) => model.model));
   const provider = manifestProvider(manifest);
   const otherProvider = (model) => providerOfModel(model) !== provider;
-  const choose = `Set it in specialist/settings.json to one of the manifest's models: ${[...models].join(", ")}.`;
-  if (otherProvider(settings.model)) issues.push({ path: "model", message: `${settings.model} isn't one of this agent's models. ${choose}` });
-  else if (!models.has(settings.model)) issues.push({ path: "model", message: `${settings.model} does the work, so list it under models in the manifest.` });
-  if (otherProvider(settings.reviewModel)) issues.push({ path: "reviewModel", message: `${settings.reviewModel} isn't one of this agent's models. ${choose}` });
-  else if (!models.has(settings.reviewModel)) issues.push({ path: "reviewModel", message: `${settings.reviewModel} reviews the work, so list it under models in the manifest.` });
+  const choose = `Use one of the manifest's models: ${[...models].join(", ")}.`;
+  for (const [field, does] of [["model", "does the work"], ["reviewModel", "reviews the work"]]) {
+    const model = settings[field];
+    if (otherProvider(model)) issues.push({ path: field, message: `\`${field}\`: ${model} isn't one of this agent's models. ${choose}` });
+    else if (!models.has(model)) issues.push({ path: field, message: `\`${field}\`: ${model} ${does}, so list it under models in the manifest.` });
+  }
   const hosts = new Map(manifest.network.hosts.map((entry) => [entry.host, entry]));
   const names = /* @__PURE__ */ new Set();
   settings.connections.services.forEach((service, index) => {
@@ -22032,6 +22040,7 @@ function skillFrontmatter(text) {
   return { name: value("name"), description: value("description") };
 }
 var RUNNER_TOOLS_SUMMARY = "web search and page reading (through Guild), Python 3 with libraries for PDFs, Word, Excel, PowerPoint, data, charts and images, Node with React, Motion, TypeScript, esbuild and Playwright with a headless Chromium, ffmpeg, LibreOffice, pandoc and git";
+var ADAPT = "Say how in specialist/method.md, and this goes away.";
 var WATCH = [
   {
     // As commands or calls, not words: "a page curl" is a gesture, not a download.
@@ -22050,18 +22059,61 @@ var WATCH = [
   },
   {
     pattern: /\b(pip3?|npm|npx|yarn|pnpm|apt(-get)?|brew)\s+(install|add|i)\b/,
-    message: "installs something while it works. Guild's runner has no internet for installing: Python 3 and its common libraries are there already, and anything else needs a Guild Pro agent, with code of its own (kind: pro in the manifest)."
+    message: `installs something while it works. Guild's runner can't install anything: use what it has (${RUNNER_TOOLS_SUMMARY}), or include a small script in the skill.`
   },
   {
     // Programs, not words: "scratched latex" is a material, pdflatex is a program.
     // The runner has Playwright with a headless Chromium (GLD-267), so those aren't flagged.
     // The runner has ffmpeg, LibreOffice, pandoc and git too (decision 065), so those aren't flagged.
-    pattern: /\b(imagemagick|puppeteer|wkhtmltopdf|pdflatex|xelatex|latexmk)\b/i,
-    message: `uses {match}, which Guild's shared runner doesn't have. It has ${RUNNER_TOOLS_SUMMARY}; anything else needs a Guild Pro agent, with code of its own (kind: pro in the manifest).`
+    pattern: /\b(puppeteer|wkhtmltopdf|pdflatex|xelatex|latexmk)\b/i,
+    message: `uses {match}, which Guild's shared runner doesn't have. {instead} ${ADAPT}`,
+    mapped: /puppeteer|wkhtmltopdf|latex|playwright|pandoc/i
+  },
+  {
+    // ImageMagick by name, or its commands: `magick …`, `convert in.png out.jpg`, or run from a script.
+    pattern: /\bimagemagick\b|\bmagick\s+(convert|mogrify|identify|composite|montage|-|\S+\.[a-z]{3,4}\b)|\bconvert\s+[^\s|;&]*\.(png|jpe?g|gif|webp|tiff?|bmp|svg|pdf)\b|\b(subprocess\.\w+|spawn(Sync)?|exec(File)?(Sync)?)\(\s*\[?\s*["'](magick|convert)["']/i,
+    message: `uses ImageMagick, which Guild's shared runner doesn't have. Python's Pillow is there and does most of the same: resizing, cropping, converting and compositing. ${ADAPT}`,
+    mapped: /imagemagick|\bmagick\b|\bconvert\b|pillow|\bPIL\b/i
+  },
+  {
+    pattern: /\bAskUserQuestion\b/,
+    message: `uses AskUserQuestion, which a task on Guild doesn't have: no one is there to approve. The agent should decide, state its assumption in the work, and use ask_buyer only for a question that changes the result, asked early. ${ADAPT}`,
+    // The setup skill's own wording for it: "Don't wait for approval. Choose, and say what you chose".
+    mapped: /AskUserQuestion|ask_buyer|approv/i
+  },
+  {
+    pattern: /\bWebFetch\b/,
+    message: `names WebFetch, which a task on Guild doesn't have: pages are read with read_page. ${ADAPT}`,
+    mapped: /WebFetch|read_page/
+  },
+  {
+    // A path, without the full stop or comma after it.
+    pattern: /(~|\$HOME|\$\{HOME\})\/\.(claude|codex)\b(?:[^\s"'`)]*[^\s"'`).,;:])?/,
+    message: `points to {match}, which isn't there on Guild: a skill's files are in .claude/skills/<name>/, relative to the workspace. ${ADAPT}`,
+    mapped: /\.claude\/skills|~\/\.(claude|codex)/
+  },
+  {
+    // A time limit the skill sets itself, not a fact about time ("the last 30 minutes of trading"),
+    // and not a phrase in quotes, which names the habit rather than following it.
+    pattern: /(?<!["'`“‘])(\b(spend|take|use)\s+(no more than|at most|up to|less than|under)\s+\d+\s*(min(ute)?s?|hours?|h|seconds?|steps|turns)\b|\bfinish\s+(by|within|in under)\b|\b(time[- ]?box(ed)?|time budget|hard stop)\b)/i,
+    // Never mapped in method.md (the setup skill's "No pacing"): taking it out of the copy clears it.
+    message: "sets its own time limit. On Guild the agent isn't told its limits and works as it would for you; Guild's safeguards step in only when needed. Take it out of the copy in specialist/skills/ (yours stays as it is), and don't put it in method.md."
+  },
+  {
+    pattern: /~\/(Desktop|Documents|Downloads)\b(?:[^\s"'`)]*[^\s"'`).,;:])?|\/Users\/[A-Za-z0-9._-]+\/(?:[^\s"'`)]*[^\s"'`).,;:])?/,
+    message: `saves to {match}, which isn't there on Guild: deliverables go in out/, with no folders inside it. ${ADAPT}`,
+    mapped: /\bout\//
   }
 ];
+var INSTEAD = {
+  puppeteer: "Use Playwright instead, which is there with a headless Chromium.",
+  wkhtmltopdf: "Make the PDF with Playwright (page.pdf()) or LibreOffice instead.",
+  pdflatex: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word.",
+  xelatex: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word.",
+  latexmk: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word."
+};
 var INTERNET = 0;
-var NEGATED = /\b(no|not|without|lacks?|isn'?t|aren'?t|doesn'?t (have|ship|include)|don'?t (have|need)|never|instead of)\b[^.\n]{0,24}$/i;
+var NEGATED = /\b(no|not|without|lacks?|isn'?t|aren'?t|doesn'?t (have|ship|include)|don'?t (have|need|use)|avoid|never|instead of)\b[^.\n]{0,24}$/i;
 function firstUnnegated(pattern, text) {
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
   for (const match of text.matchAll(global)) {
@@ -22075,8 +22127,7 @@ function callsOnlyDeclaredHosts(text, declared) {
   return hosts.length > 0 && hosts.every((host) => declared.has(host));
 }
 var PROGRAM_NAMES = {
-  imagemagick: "ImageMagick",
-  puppeteer: "Puppeteer (the runner has Playwright instead)",
+  puppeteer: "Puppeteer",
   wkhtmltopdf: "wkhtmltopdf",
   pdflatex: "LaTeX",
   xelatex: "LaTeX",
@@ -22111,14 +22162,16 @@ function skillIssues(files, declaredHosts = []) {
   }
   const found = /* @__PURE__ */ new Map();
   const declared = new Set([...declaredHosts].map((host) => host.toLowerCase()));
+  const method = files.find((file2) => file2.path === "specialist/method.md")?.text ?? null;
   for (const file2 of files) {
     if (!file2.path.startsWith("specialist/skills/") || /\/README\.md$/i.test(file2.path)) continue;
     const folder = /^specialist\/skills\/[^/]+\//.exec(file2.path)?.[0] ?? file2.path;
-    for (const [index, { pattern, message }] of WATCH.entries()) {
+    for (const [index, { pattern, message, mapped }] of WATCH.entries()) {
       const match = firstUnnegated(pattern, file2.text);
       if (!match) continue;
       if (index === INTERNET && callsOnlyDeclaredHosts(file2.text, declared)) continue;
-      const text = message.replace("{match}", PROGRAM_NAMES[match.toLowerCase()] ?? match);
+      if (mapped && method && mapped.test(method)) continue;
+      const text = message.replace("{match}", PROGRAM_NAMES[match.toLowerCase()] ?? match).replace("{instead}", INSTEAD[match.toLowerCase()] ?? "");
       const key = `${folder}\0${text}`;
       const entry = found.get(key) ?? { message: text, paths: [] };
       entry.paths.push(file2.path);
@@ -22133,7 +22186,7 @@ function skillIssues(files, declaredHosts = []) {
     const folder = key.split("\0")[0];
     const names2 = paths.map((path) => path.slice(folder.length));
     const shown = names2.slice(0, 2).join(", ") + (names2.length > 2 ? ` and ${names2.length - 2} more` : "");
-    issues.push({ level: "warn", path: folder, message: message.replace(/^([^,.]+)/, `$1 in ${paths.length} files (${shown})`) });
+    issues.push({ level: "warn", path: folder, message: message.replace(/^(.+?)(?=[,.:]\s)/, `$1 in ${paths.length} files (${shown})`) });
   }
   return issues;
 }
@@ -22387,6 +22440,8 @@ function checkSpecialist(ctx) {
     const text = readText(join3(skillsDir, file2));
     return text === null ? [] : [{ path: `specialist/skills/${file2}`, text }];
   }) : [];
+  const method = readText(join3(ctx.dir, "specialist", "method.md"));
+  if (method !== null) skillFiles.push({ path: "specialist/method.md", text: method });
   for (const issue2 of skillIssues(skillFiles, ctx.manifest?.network.hosts.map((entry) => entry.host) ?? [])) {
     ctx.add(issue2.level, "How it does the work", `${issue2.path} ${issue2.message}`);
   }
@@ -22420,7 +22475,7 @@ function checkModels(ctx) {
   }
   for (const [model, path] of used) {
     if (!isAllowedModel(model)) ctx.add("fail", "Guild's rules", `${path} uses "${model}", which isn't a model Guild offers. See "What Guild enforces" in docs/guild.md for the list.`);
-    else if (!listed.has(model)) ctx.add("fail", "Guild's rules", `${path} uses ${model}, which the manifest doesn't list. Guild refuses calls to unlisted models: add it under \`models\`.`);
+    else if (!listed.has(model) && path !== SETTINGS_PATH) ctx.add("fail", "Guild's rules", `${path} uses ${model}, which the manifest doesn't list. Guild refuses calls to unlisted models: add it under \`models\`.`);
   }
   const unused = [...listed].filter((model) => !used.has(model));
   if (used.size > 0 && unused.length > 0) ctx.add("tip", "Guild's rules", `The manifest lists ${unused.join(", ")}, which the code doesn't seem to use. Remove ${unused.length === 1 ? "it" : "them"} if so.`);
@@ -22453,7 +22508,7 @@ function checkKeysAndHosts(ctx) {
     }
   }
   const read = /* @__PURE__ */ new Map();
-  for (const { path, text } of ctx.code) {
+  for (const { path, text } of ctx.kind?.kind === "standard" ? ctx.code.filter(({ path: path2 }) => path2.startsWith("specialist/")) : ctx.code) {
     const code = withoutComments(text);
     for (const match of code.matchAll(/process\.env(?:\.([A-Z][A-Z0-9_]*)|\[["'`]([A-Z][A-Z0-9_]*)["'`]\])|os\.environ(?:\.get\(|\[)\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
       const name = match[1] ?? match[2] ?? match[3];
@@ -23542,7 +23597,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-11-30 (56529b23)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (df8772c4)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -23610,6 +23665,15 @@ async function validateCommand(agentDir2) {
     } else {
       console.log("\u2713 Every file in specialist/ and test-briefs/ will be sent.");
     }
+    const content = bundleFromDir(agentDir2).files.flatMap((file2) => file2.encoding === "utf8" ? [{ path: file2.path, text: file2.data }] : []);
+    const settingsText = content.find((file2) => file2.path === SETTINGS_PATH)?.text;
+    const settings = parseSettings(settingsText);
+    const settingsProblems = settings.ok ? settingsIssues(settings.settings, manifest) : settings.issues;
+    for (const issue2 of settingsProblems) console.error(`\u2717 ${SETTINGS_PATH}${!settings.ok && issue2.path ? ` ${issue2.path}` : ""}: ${issue2.message}`);
+    if (settingsProblems.length === 0 && settingsText !== void 0) console.log(`\u2713 ${SETTINGS_PATH} agrees with the manifest.`);
+    const skillProblems = skillIssues(content).filter((issue2) => issue2.level === "fail");
+    for (const issue2 of skillProblems) console.error(`\u2717 ${issue2.path} ${issue2.message}`);
+    if (settingsProblems.length + skillProblems.length > 0) process.exitCode = 1;
   }
   const dir2 = join9(agentDir2, "test-briefs");
   const briefs = existsSync9(dir2) ? readdirSync5(dir2).filter((name) => name.endsWith(".json")).sort() : [];
@@ -23725,7 +23789,7 @@ async function runCommand(agentDir2, options) {
   const dnsName = `guild-dns-${runId.slice(-6)}`;
   const briefName = basename2(options.brief).replace(/\.json$/, "");
   await report(agentDir2, "run_started", { brief: briefName });
-  console.log(`\xB7 Building ${image}`);
+  console.log(`\xB7 Building ${image} (the first build takes a few minutes; later ones reuse it)`);
   const build = spawnSync2("docker", ["build", "-q", ...harnessBuildArgs(agentDir2, manifest), "-t", image, agentDir2], { stdio: ["ignore", "ignore", "inherit"] });
   if (build.status !== 0) fail3("docker build failed.");
   const cleanup = () => {
