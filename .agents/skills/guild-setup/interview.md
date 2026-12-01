@@ -180,7 +180,7 @@ A rule of thumb: recommend the chat when the brief has more than three fields, o
 - **One per tier.** Each test brief names the tier it's for, `"_tier": "<tier id>"`, so the tries show what each tier costs and how long it takes. The hard one should be at the largest tier.
 - **A decline, if it tests judgement.** `{ "_expect": "decline", "product": "A habit tracker" }`: `_expect` is `"deliver"` (the default) or `"decline"`. Guild's check fails if the agent delivers when a decline was expected, or declines a brief that doesn't expect it.
 - At least one uses the brief's main input as a real buyer would give it: a real public site if the agent works from a link (never "not public yet"), or a description of the screenshots or document where files can't be attached.
-- Test briefs can't carry buyer files yet. If the agent works from attachments, put the content in a text field where the schema allows it, and try real files with `--file`.
+- Test briefs can't carry buyer files yet. Say it simply: "Test briefs can't include screenshots yet, so I'll use a link for this one, and we can try a screenshot by hand." If the agent works from attachments, put the content in a text field where the schema allows it, and try real files with `--file`.
 - Run `npm run guild -- validate .` and `npm run guild -- check` to confirm they match.
 - Delete the template's `example.json` and `short-brief.json`.
 
