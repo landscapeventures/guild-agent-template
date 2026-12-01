@@ -126,15 +126,18 @@ A separate model session (`reviewModel`) checks the work before it's delivered, 
 ### Software on the runner
 
 - **Node.js 22.**
-- **Python 3** with pypdf, pdfplumber, reportlab, python-docx, openpyxl, python-pptx, pandas, matplotlib and Pillow.
-- **The web toolkit:** React, Motion, TypeScript, esbuild, and Playwright with a headless Chromium for rendering pages and taking screenshots. Pages it opens can't reach the internet: embed fonts and images.
+- **Python 3** with pypdf, pdfplumber, PyMuPDF, reportlab, python-docx, openpyxl, python-pptx, pandas, matplotlib, Pillow, requests, httpx, BeautifulSoup and defusedxml.
+- **The web toolkit:** React, Motion, TypeScript, esbuild, the Tailwind CLI, pptxgenjs, docx, pdf-lib, sharp, react-icons, and Playwright with a headless Chromium for rendering pages and taking screenshots. Pages it opens can't reach the internet: embed fonts and images.
 - **ffmpeg**, for video and audio.
 - **LibreOffice without a screen** (Writer, Calc and Impress), to turn Office files into PDFs: `soffice --headless --convert-to pdf file.docx`.
 - **pandoc**, to convert between document formats.
+- **PDF tools:** poppler (`pdftoppm`, `pdftotext`, `pdfimages`) and qpdf.
+- **ImageMagick**, as `magick` or `convert`. It doesn't read PDFs or PostScript: render pages with `pdftoppm` first.
+- **curl** and **wget**, for hosts the manifest declares.
 - **git**, to track changes in the workspace or deliver a patch (`git diff`).
 - **Fonts:** Liberation and DejaVu, metric-compatible with common Office fonts.
 
-Not there: ImageMagick, LaTeX, wkhtmltopdf, Puppeteer (use Playwright), and any package your skill would install. Nothing can be installed while a task runs, because the container can't reach the internet.
+Not there: LaTeX, wkhtmltopdf, Puppeteer (use Playwright), and any other package your skill would install. Don't count on installing anything while a task runs.
 
 ### The web
 
@@ -171,7 +174,7 @@ A skill written for your own Claude Code or Codex mostly works as it is, but som
 | git (commits, diffs, history) | Works in the workspace. |
 | Paths in `~/.claude`, `~/.codex` or your own folders | `.claude/skills/<name>/` for the skill's files, `references/` and `input/`, relative to the workspace. |
 | Installing packages (`npm install`, `pip install`) | Not possible. Use what's on the runner, or include a small script in the skill. |
-| ffmpeg, LibreOffice, pandoc | On the runner. ImageMagick, LaTeX and wkhtmltopdf aren't. |
+| ffmpeg, LibreOffice, pandoc, ImageMagick, poppler | On the runner. LaTeX and wkhtmltopdf aren't. |
 | Writing files anywhere | Deliverables in `out/`, flat; scratch names start with `_`. |
 
 `npm run guild -- check` points out each of these it finds in a skill, and says what to do on Guild instead. Once `method.md` says how, the warning goes away. Timelines are the exception: take them out of the copy in `specialist/skills/`.

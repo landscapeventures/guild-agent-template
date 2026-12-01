@@ -46,7 +46,7 @@ Examples use an icon pack specialist. "In this template" says where each layer l
 - **References:** which three examples would you show a talented junior to explain "this is what good looks like"?
 - **Data sources:** what does the work need that isn't in a model's training data, and may you use and resell it?
 - **Tools:** what would you reach for that a model can't do in its head (render, calculate, validate)? Can a script in the skill do it with what's on the runner?
-- **Workspace:** does the work need anything the runner doesn't have? (If it does, say so: ImageMagick and LaTeX aren't there, and nothing can be installed.)
+- **Workspace:** does the work need anything the runner doesn't have? (If it does, say so: LaTeX and wkhtmltopdf aren't there, and don't count on installing anything.)
 - **Judgement:** how would you mark the work? What makes you send it back? What would a reviewer who only reads the files need to see?
 - **Interface:** what do you always need to know before you start? What do buyers forget to tell you?
 - **Rules:** what will you never do, and what should a buyer be told up front?

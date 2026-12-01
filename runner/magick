@@ -1,0 +1,7 @@
+#!/bin/sh
+# ImageMagick 7's `magick` on the runner's ImageMagick 6 (Guild decision 079): `magick in out` runs
+# convert, and `magick convert|mogrify|identify|composite|montage|compare …` runs that tool.
+case "$1" in
+  convert|mogrify|identify|composite|montage|compare|stream|conjure) tool="$1"; shift; exec "$tool" "$@" ;;
+  *) exec convert "$@" ;;
+esac

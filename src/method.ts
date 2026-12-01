@@ -24,7 +24,6 @@ import { guildClient, type Budget, type GuildClient, type StartTaskRequest } fro
 import { harnessFor, loadHarness, safeguardReason, type WorkLimits, type WorkOptions, type WorkResult } from "./harness.ts";
 import { checkOutputs, type Verdict } from "./judgement.ts";
 import { loadSpecialist, type Specialist } from "./specialist.ts";
-import { TOOLKIT_MODULES } from "./guild-rules.ts";
 import { Tracer } from "./trace.ts";
 
 export interface TaskControl {
@@ -232,8 +231,10 @@ async function prepareWorkspace(specialist: Specialist, workdir: string, task: S
   await mkdir(join(workdir, "input"), { recursive: true });
   await mkdir(join(workdir, "out"), { recursive: true });
   await writeFile(join(workdir, "brief.json"), JSON.stringify(task.brief, null, 2));
-  // The runner's web toolkit (GLD-267), where imports in the workspace find it. Not delivered: only out/ is.
-  await symlink(TOOLKIT_MODULES, join(workdir, "node_modules")).catch(() => {});
+  // The runner's web toolkit (GLD-267) is linked at /work/node_modules (the Dockerfile), so imports in
+  // the workspace find it by walking up. The workspace's own node_modules is where an `npm install`
+  // lands, beside the toolkit rather than over it (GLD-350). Not delivered: only out/ is.
+  await mkdir(join(workdir, "node_modules"), { recursive: true });
   // Both are optional: an agent may have only skills, or (from before decision 058) only a method.
   for (const [from, to] of [["skills", join(".claude", "skills")], ["references", "references"]] as const) {
     await mkdir(join(specialist.dir, from), { recursive: true });
