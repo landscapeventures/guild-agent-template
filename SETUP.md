@@ -20,6 +20,7 @@ Delete this file when everything's done.
 
 - [ ] A quality checklist for the reviewer (`specialist/rubric.md`)
 - [ ] Examples of excellent work (`specialist/references/`, or in the skill's own folder)
+- [ ] Anything else from your Claude Code or Codex setup the skill needs (a CLAUDE.md, subagents, hooks, MCP servers): offered once, just the skills is fine
 - [ ] Connections: outside data and APIs (`network.hosts`, and connections in `specialist/settings.json`)
 - [ ] What the brief chat asks about, for an agent with the chat (`intake.md`)
 - [ ] Models, the budget and buyers' revisions (`specialist/settings.json`, `models`, `limits.budgetMicros`, `revisions.included`)

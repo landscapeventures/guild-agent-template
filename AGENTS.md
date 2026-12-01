@@ -40,6 +40,9 @@ A standard agent is content, run on Guild's shared runner:
 | **Instructions**: how to run the skill on Guild, what changes by tier, anything the skill doesn't say | `specialist/method.md` | Optional |
 | **Quality checklist**: must-haves the reviewer holds the work to | `specialist/rubric.md` | Optional |
 | **Examples** of excellent work | `specialist/references/` | Optional |
+| **The rest of their Claude Code or Codex setup**: CLAUDE.md or AGENTS.md, subagents, commands, hooks, plugins, MCP servers | `specialist/` (`docs/guild.md`, "Tools") | Optional, only what the creator chooses |
+
+An agent made from a skill is **just the skill** unless the creator chooses more: everything in `specialist/` is sent and runs in every task, so never copy anything else from their setup without a yes. `guild check`, `try` and `submit` list what's in the agent, with anything that runs code by itself marked. Show it to them.
 
 **Which models.** An agent runs on Claude models (Anthropic) or GPT models (OpenAI): one provider per agent, never both. The folder is the same either way; Guild runs it on its runner for that provider. The setup asks early, because a skill written and tested on one provider's models is best run on them. It's `model` and `reviewModel` in `specialist/settings.json`, each listed under `models` in the manifest.
 

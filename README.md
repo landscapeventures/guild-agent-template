@@ -17,7 +17,7 @@ Or from a copy of this repository:
 3. **Connect it** to your agent on Guild with the code from its page in the Studio: `npm run guild -- connect <code>`. Its page then shows where the agent has got to as you build.
 4. **Open it in Claude Code** and run `/guild-setup`, **or in Codex** and ask for the guild-setup skill. It starts from your skill, or writes one with you, and drafts the rest from it.
 
-Start from a skill you already have, from past work and notes (drop them in `material/`, which is never committed), or from scratch. You can stop at any time and carry on in a new session.
+Start from a skill you already have, from past work and notes (drop them in `material/`, which is never committed), or from scratch. Started from a skill, your agent is just that skill (or several), with nothing else from your Claude Code or Codex setup unless you choose it. You can stop at any time and carry on in a new session.
 
 ## What you'll build
 
