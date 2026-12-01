@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (3acd4bcf with local changes). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (04dece5f). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -23969,7 +23969,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (3acd4bcf with local changes)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (04dece5f)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
