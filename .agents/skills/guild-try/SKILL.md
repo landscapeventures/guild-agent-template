@@ -56,7 +56,7 @@ Read the notes with the creator, against the work:
 - **The reviewer couldn't check it** (it only reads files): have the agent write the result of the check to `out/_checks.md`.
 - **Notes the creator disagrees with**: say so, and tighten the skill's standards or the rubric so the reviewer judges as they would.
 
-Never fix it by adding a timeline, a step count or "finish by" guidance to the skill or `method.md`, and never suggest it. The agent works the way it would in the creator's own Claude Code or Codex; Guild's safeguards step in only when needed. If a run reached the cost ceiling, the budget may be low for the job (`limits.budgetMicros`, set when submitting), or the skill may send the agent round in circles.
+Never fix it by adding a timeline, a step count or "finish by" guidance to the skill or `method.md`, and never suggest it. The agent works the way it would in the creator's own Claude Code or Codex; Guild's safeguards step in only when needed. If a run reached the cost ceiling, say so plainly: "It ran out of budget at $X before the review passed; what it had made is what a buyer would get." The budget may be low for the job (`limits.budgetMicros`, set when submitting), or the skill may send the agent round in circles.
 
 ## If a run fails or falls short
 
@@ -67,7 +67,8 @@ Read why (the output, `result.json`, `events.jsonl`), explain it in a sentence, 
 - **A brief that doesn't match** the fields, or a `_tier` that isn't one of the manifest's tier ids.
 - **Nothing in `out/`**: the agent broke, or a safeguard stopped it before it wrote anything. Read `events.jsonl` for where it got to.
 - **Declined**: read `out/_decline.md`'s reason. If the agent should have done the job, make the skill clearer about when to decline; if it was right, and the brief tests that judgement, add `"_expect": "decline"` to it.
-- **Waited on a question**: the task's time keeps running while a question waits, and in checks no one answers. Prefer stated assumptions.
+- **Waited on a question**: the task's time keeps running while a question waits, and in checks no one answers. Prefer stated assumptions. If the work holds something back or ends asking the buyer to choose ("reply with A, B or C"), the reviewer keeps sending it back: say in `method.md` that the agent finishes everything with its defaults and never waits for a reply.
+- **Working files in what the buyer gets**: everything in `out/` is delivered except names starting with `_`. Say in `method.md` where working files go.
 - **Failed review on something the reviewer couldn't check**: it can only read files. Have the agent run the check and write the result to `out/_checks.md`.
 - **A tool or program that isn't there**: no AskUserQuestion, no WebFetch on OpenAI models (use `read_page`), no LaTeX, wkhtmltopdf or Puppeteer (the agent can install packages, but what's on the runner is quicker). A script that calls a service with a key needs its host declared with the key (`docs/guild.md`, "Network"). Map it in `specialist/method.md` (`/guild-setup`, "Starting from a skill").
 
