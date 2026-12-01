@@ -84,7 +84,7 @@
   "dataHandling": [
     {
       "id": "network-gateway-only",
-      "statement": "The agent's computer can reach only Guild, which passes on its model calls, the outside services it declares, and its web searches. All other network access is blocked.",
+      "statement": "The agent's model calls go through Guild, which meters each one and holds the agent to its budget and time limit. Keys for outside services stay with Guild.",
       "level": "enforced"
     },
     {

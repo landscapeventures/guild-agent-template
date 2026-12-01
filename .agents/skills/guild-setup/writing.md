@@ -40,7 +40,7 @@ Good reasons to have one:
 
   - Where it says to ask me, or to wait for approval, don't: choose, and say in the work what you chose and why.
   - The brand templates are in .claude/skills/brand-kit/templates/, not ~/.claude/.
-  - Where the skill says WebFetch, use read_page.
+  - Where the skill says WebFetch, use read_page (on OpenAI models).
   - Search for the category and competitors, never the buyer's product name or anything from their files.
   - Deliver the files in out/, flat. Put drafts in out/_drafts/.
   ```

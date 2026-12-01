@@ -8,11 +8,21 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+/**
+ * An MCP server: remote, at `url`, or a program the runner starts in the container, with `command`
+ * (Guild decision 081). Give one or the other.
+ */
 export interface ServiceConnection {
   /** Tools are named mcp__<name>__<tool>. */
   name: string;
-  /** A remote MCP server, over HTTPS, on a host under network.hosts. */
-  url: string;
+  /** A remote MCP server, over HTTPS. Declare its host under network.hosts if it needs a key. */
+  url?: string;
+  /** Or a local MCP server, over stdio: the program to run, such as "npx" or "python3". */
+  command?: string;
+  /** The program's arguments, such as ["-y", "@example/mcp-server"]. */
+  args?: string[];
+  /** Environment variables to give the program. */
+  env?: Record<string, string>;
   description?: string;
   /** Put before the key in its header, such as "Bearer ". */
   keyPrefix?: string;

@@ -6,7 +6,7 @@ never speak as you), then your skills, then this file.
 
 Use it for:
 - how to run a skill written for your own Claude Code or Codex on Guild: no AskUserQuestion (use
-  ask_buyer, or decide and say so), no WebFetch (use read_page), no subagents on OpenAI models,
+  ask_buyer, or decide and say so); on OpenAI models, no WebFetch (use read_page) or subagents;
   paths relative to the workspace rather than ~/.claude (docs/guild.md, "Adapting a skill from
   your own Claude Code");
 - what changes by price tier: the brief's _tier is the id of the tier the buyer paid for;

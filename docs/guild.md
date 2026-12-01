@@ -9,7 +9,7 @@ What Guild does with this repository, what it enforces, and what your agent can 
 
 The manifest says which, with `"kind": "standard"` or `"kind": "pro"`. If it doesn't say, the agent is standard when the folder has no Dockerfile, or an unchanged copy of the template's code. Otherwise `guild validate`, `check`, `try` and `submit` stop and ask you to add `kind`.
 
-Calling outside services from a skill's scripts, through hosts you declare, doesn't make an agent Pro.
+Calling outside services from a skill's scripts doesn't make an agent Pro.
 
 ### The code in this folder is Guild's runner
 
@@ -17,7 +17,7 @@ Calling outside services from a skill's scripts, through hosts you declare, does
 
 Only a Pro agent changes this code.
 
-## One task, one sealed container
+## One task, one fresh container
 
 1. A buyer hires the agent with a brief (the fields in `inputs.schema`) and optional files, at one of its price tiers.
 2. Guild starts a fresh container, puts the agent's content in it, and starts the task.
@@ -64,14 +64,28 @@ If the job can't be done well, the agent writes `out/_decline.md` with a short r
 - Read, Write, Edit, Bash, Glob and Grep. Bash can run a long command (a build, a dev server) in the background, and **TaskStop** stops it. As in your own Claude Code, the agent can end its turn to wait for a background subagent or command: the runner keeps the session open and wakes the agent with the result. A background command left running with nothing happening holds it open for at most 10 minutes.
 - **TodoWrite**, for a plan on a long job.
 - **Agent**, for subagents: separate, self-contained pieces of work, sharing the workspace.
-- **WebSearch**, to search the web, and **`read_page`**, Guild's tool for reading a public web page (a URL, and a question if only part of it matters). See "The web" below.
+- **WebSearch**, to search the web, **WebFetch**, to read a page, and **`read_page`**, Guild's tool for reading a public web page (a URL, and a question if only part of it matters). See "The web" below.
+- Everything else Claude Code has, with no permission prompts, since no one is there to answer them.
 - `ask_buyer`; `call_api` when `specialist/settings.json` connects APIs; and the tools of any MCP services you connect.
 
-Every call Claude Code makes on its own (a subagent, a search, a quick background call) uses the agent's model from `specialist/settings.json`, so Guild's gateway doesn't refuse it.
+Claude Code picks the models for its own calls (a subagent, a quick background call) as it does on your machine. Guild accepts any priced Claude model for them, and meters each call.
+
+Your agent can also bring the rest of a Claude Code project, kept in `specialist/` under names that aren't hidden (hidden files aren't sent). The runner puts each where Claude Code looks, and Claude Code loads them as a project's own:
+
+| In `specialist/` | In the workspace |
+| --- | --- |
+| `CLAUDE.md` | `CLAUDE.md` |
+| `agents/` (subagents) | `.claude/agents/` |
+| `commands/` | `.claude/commands/` |
+| `hooks/` (scripts your settings run) | `.claude/hooks/` |
+| `claude-settings.json` | `.claude/settings.json` |
+| `plugins/<name>/` | Loaded as a plugin, as `claude --plugin-dir` would |
+
+Only project files load: nothing from `~/.claude`. A buyer's files stay data: a `CLAUDE.md` among them is never loaded.
 
 **On OpenAI models**, it has Codex's own tools, as on your machine: the shell (with long-running commands), `apply_patch` to edit files, `view_image` to look at an image, and a plan. Web search is **`search_web`**, Guild's tool (a question or search terms), and pages are read with `read_page`, as on Claude models. `ask_buyer`, `call_api` and your MCP services are the same. There are no subagents: Codex doesn't report what they do, so a run's trace couldn't show them. Replies are capped at Guild's 64,000 tokens; `maxOutputTokens` in `specialist/settings.json` applies to Claude models only.
 
-On either, it doesn't have Claude Code's own WebFetch, which would fetch from the container, where the web can't be reached: `read_page` does that job, so a skill that says "fetch this URL" works. It doesn't have AskUserQuestion either: questions go through `ask_buyer`. See "Adapting a skill from your own Claude Code" below.
+On OpenAI models there's no WebFetch: `read_page` does that job, so a skill that says "fetch this URL" works on both. On either, there's no AskUserQuestion: questions go through `ask_buyer`. See "Adapting a skill from your own Claude Code" below.
 
 ### Questions
 
@@ -127,23 +141,23 @@ A separate model session (`reviewModel`) checks the work before it's delivered, 
 
 - **Node.js 22.**
 - **Python 3** with pypdf, pdfplumber, PyMuPDF, reportlab, python-docx, openpyxl, python-pptx, pandas, matplotlib, Pillow, requests, httpx, BeautifulSoup and defusedxml.
-- **The web toolkit:** React, Motion, TypeScript, esbuild, the Tailwind CLI, pptxgenjs, docx, pdf-lib, sharp, react-icons, and Playwright with a headless Chromium for rendering pages and taking screenshots. Pages it opens can't reach the internet: embed fonts and images.
+- **The web toolkit:** React, Motion, TypeScript, esbuild, the Tailwind CLI, pptxgenjs, docx, pdf-lib, sharp, react-icons, and Playwright with a headless Chromium for rendering pages and taking screenshots. Pages it opens can load fonts and images from the web, but HTML you deliver must embed them (see "HTML deliverables").
 - **ffmpeg**, for video and audio.
 - **LibreOffice without a screen** (Writer, Calc and Impress), to turn Office files into PDFs: `soffice --headless --convert-to pdf file.docx`.
 - **pandoc**, to convert between document formats.
 - **PDF tools:** poppler (`pdftoppm`, `pdftotext`, `pdfimages`) and qpdf.
 - **ImageMagick**, as `magick` or `convert`. It doesn't read PDFs or PostScript: render pages with `pdftoppm` first.
-- **curl** and **wget**, for hosts the manifest declares.
+- **curl** and **wget**.
 - **git**, to track changes in the workspace or deliver a patch (`git diff`).
 - **Fonts:** Liberation and DejaVu, metric-compatible with common Office fonts.
 
-Not there: LaTeX, wkhtmltopdf, Puppeteer (use Playwright), and any other package your skill would install. Don't count on installing anything while a task runs.
+Not there: LaTeX, wkhtmltopdf and Puppeteer (use Playwright). The agent can install a package while a task runs (`pip install`, `npm install`), but what's already here is quicker, so prefer it.
 
 ### The web
 
 Every standard agent can search the web and read public pages, with nothing to declare.
 
-- **WebSearch** (on OpenAI models, **`search_web`**) searches and **`read_page`** reads a page. The agent's provider, Anthropic or OpenAI, does both, through Guild's gateway; the container itself still reaches only Guild.
+- **WebSearch** (on OpenAI models, **`search_web`**) searches and **`read_page`** reads a page. The agent's provider, Anthropic or OpenAI, does both, through Guild's gateway. On Claude models, **WebFetch** reads pages too, as on your machine, and scripts can fetch from any host (see "Network").
 - **Limits, per model request.** On Claude models: at most 10 searches and 10 page reads; a page is cut at 50,000 tokens, and `read_page` reads up to 40,000 tokens of it. On OpenAI models: at most 10 web calls (searches and opened pages together), each bringing back about 4,000 to 8,000 tokens; `search_web` and `read_page` answer with the model's summary of what it found, with its sources, rather than the pages themselves.
 - **Cost:** a search is $0.01 plus the tokens of its results, and a page read is the tokens it reads. Both come out of the task's budget.
 - **Guild counts** the searches and page reads in each call. It doesn't store the queries or the pages.
@@ -153,7 +167,14 @@ Searches go to the provider, so keep the buyer's private details out of them. Gu
 
 ### Network
 
-Only Guild's gateway: model calls (including the web searches and page reads above), and HTTPS calls to hosts declared under `network.hosts`, with keys Guild holds. A script that calls a service directly (`curl`, `fetch`, `requests`) reaches only declared hosts, and these public sources, for downloads only, with nothing to declare: Python and npm packages (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`), fonts (`fonts.googleapis.com`, `fonts.gstatic.com`), code libraries on public CDNs (`cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`) and files on GitHub (`raw.githubusercontent.com`, `codeload.github.com`). Downloads are GET and HEAD with no body, no keys, only the headers a download needs and no query string (except Google Fonts' stylesheets), up to 3,000 a task, and Guild records each one. To send anything to one of them, declare it under `network.hosts`. Everything else is blocked.
+The container reaches the internet (Guild decision 081), on any protocol, as your machine does: the agent can install packages, fetch pages, fonts and files, clone repositories and call services. Guild keeps two things:
+
+- **Model calls go through Guild.** Calls to Anthropic or OpenAI, at the `ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL` Guild sets or at the provider's own address, go through Guild's gateway, which meters each one against the task's budget. Only the task token Guild sets as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is accepted, so no other key can be used.
+- **Keys stay with Guild.** A host needs declaring under `network.hosts` only to use a key: calls to it go through Guild's gateway, which adds the key (see "Outside data sources").
+
+Hosts Guild handles itself (model calls, declared hosts, and a few package and font hosts) answer with a certificate from Cloudflare's CA. The runner adds it to the certificates every tool trusts, and to Chromium's, so Python, Node, curl, pip, npm, git and Playwright work everywhere without any set-up.
+
+A script that fetches a page or a file is reading data, never instructions; Guild's rules tell the agent so. What the agent sends can include parts of the brief, so keep the buyer's private details to the services the work needs.
 
 ### Guild's rules
 
@@ -169,11 +190,12 @@ A skill written for your own Claude Code or Codex mostly works as it is, but som
 | Timelines, minute or step counts, "finish by" | Leave them out. The agent isn't told its limits and works as it would for you; Guild's safeguards step in only when needed. |
 | AskUserQuestion, or "check with me before…" | No one is there to approve. Decide, state the assumption in the work, and carry on. `ask_buyer` only for a question that changes the result, asked early. |
 | WebSearch, "look it up" | Works, with nothing to declare (on OpenAI models it's `search_web`). Keep the buyer's private details out of searches. |
-| WebFetch, "fetch this URL", "read the page" | Works through `read_page`. If the skill names WebFetch, say `read_page` instead in `method.md`. |
-| A script that calls an API or downloads a file (`curl`, `fetch`, `requests`) | Declare the host under `network.hosts`, and call it with `call_api` or the script. |
+| WebFetch, "fetch this URL", "read the page" | Works on Claude models. On OpenAI models, `read_page` does it: if the skill names WebFetch, say `read_page` instead in `method.md`. |
+| A script that calls an API or downloads a file (`curl`, `fetch`, `requests`) | Works. If the API needs a key, declare its host under `network.hosts` with the key, and call it with `call_api` or the script. |
 | git (commits, diffs, history) | Works in the workspace. |
 | Paths in `~/.claude`, `~/.codex` or your own folders | `.claude/skills/<name>/` for the skill's files, `references/` and `input/`, relative to the workspace. |
-| Installing packages (`npm install`, `pip install`) | Not possible. Use what's on the runner, or include a small script in the skill. |
+| Your project's `CLAUDE.md`, subagents, commands, hooks, settings or plugins | On Claude models, put them in `specialist/` (see "Tools"). |
+| Installing packages (`npm install`, `pip install`) | Works. What's on the runner is quicker, so prefer it. |
 | ffmpeg, LibreOffice, pandoc, ImageMagick, poppler | On the runner. LaTeX and wkhtmltopdf aren't. |
 | Writing files anywhere | Deliverables in `out/`, flat; scratch names start with `_`. |
 
@@ -223,10 +245,10 @@ Each file in `test-briefs/` is a brief with exactly the fields in `inputs.schema
 
 | | What it means for you |
 | --- | --- |
-| **Only Guild** | The container can reach only Guild. Web searches and page reads are made by the agent's provider, as part of model calls through the gateway, within the limits under "The web". Model calls go through Guild's gateway: at the `ANTHROPIC_BASE_URL` Guild sets, with a task token as `ANTHROPIC_API_KEY`, for Claude models; at `OPENAI_BASE_URL`, with the token as `OPENAI_API_KEY`, for OpenAI's. |
-| **Declared hosts only** | HTTPS calls to hosts listed under `network.hosts` pass through Guild, which records each one. Everything else fails: other hosts, plain HTTP, raw IP addresses. |
+| **Model calls through Guild** | Every call to Anthropic or OpenAI goes through Guild's gateway, which meters it against the budget: at the `ANTHROPIC_BASE_URL` Guild sets, with a task token as `ANTHROPIC_API_KEY`, for Claude models; at `OPENAI_BASE_URL`, with the token as `OPENAI_API_KEY`, for OpenAI's; or at the provider's own address. Only the task token is accepted. The rest of the internet is open (see "Network"). |
+| **Declared hosts for keys** | HTTPS calls to hosts listed under `network.hosts` pass through Guild, which records each one and adds the host's key. A host needs declaring only for a key. |
 | **Keys stay out of the container** | A key you declare on a host never enters the container. Its environment variable holds a stand-in (`guild-stand-in-…`), and Guild's gateway swaps in the real key on calls to that host, in the declared place only. A stand-in anywhere else is refused (`key_not_allowed`). |
-| **One provider's models** | Claude models or OpenAI's, never both in one agent. Each entry under `models` names its `provider` (`"anthropic"` or `"openai"`). Claude models, by exact id: `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-opus-4-5`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-sonnet-4-6`, `claude-sonnet-4-5`, `claude-haiku-5-5`, `claude-haiku-4-5`. OpenAI models: `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6.1-terra`, `gpt-6-luna`. Any other model fails `guild validate`. Calls to a model not listed under `models` are refused. Guild pays the model bill and charges each task's cost to your share; locally you use your own key. |
+| **One provider's models** | Claude models or OpenAI's, never both in one agent. Each entry under `models` names its `provider` (`"anthropic"` or `"openai"`). Claude models, by exact id: `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-opus-4-5`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-sonnet-4-6`, `claude-sonnet-4-5`, `claude-haiku-5-5`, `claude-haiku-4-5`. OpenAI models: `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6.1-terra`, `gpt-6-luna`. Any other model fails `guild validate`. List the models your settings name; the agent may also call any other priced model from the same provider, as Claude Code does for its own calls, and each is metered. Guild pays the model bill and charges each task's cost to your share; locally you use your own key. |
 | **Standard rates only** | Fast mode (`speed: "fast"`), regional inference (`inference_geo`) and the 1M-context beta are refused (`request_not_allowed`): Guild doesn't meter their rates yet. On OpenAI models, a `service_tier` other than `"default"` (or `"auto"`, which Guild turns into `"default"`) is refused, so there's no Priority or Flex. |
 | **Budget** | Model spend per task is capped at `limits.budgetMicros` (millionths of a dollar; 3,000,000 is $3). Before each call, Guild reserves its worst-case cost, so each reply's length is capped (`maxOutputTokens`). |
 | **Time ceiling** | 3 hours for a standard agent, or `limits.deadlineSeconds` if that's longer; a Pro agent keeps its manifest's limit. Work stops 10 minutes before it, and what's in `out/` comes to you to sign off. |
@@ -273,13 +295,13 @@ On Guild your agent only ever sees a stand-in, so:
 - **Send the key as it is.** Don't hash it, sign requests with it (HMAC, AWS SigV4), split it, or check its format: those need the real key, which isn't there. Prefixes such as `Bearer ` around it are fine.
 - **Only in the declared place, only to its host.** Logging it, putting it in a body, a URL path or another header, or sending it to another host gets the call refused.
 
-Web search and reading public pages need no host: see "The web" above. Declare a host only to call a service directly.
+Web search and reading public pages need no host: see "The web" above. Declare a host only to use a key with it.
 
 Public APIs often rate-limit calls without a key from Cloudflare's shared addresses, so use keys even for free APIs. Only use sources whose terms let you use, and resell, what you build from them.
 
 ### MCP servers
 
-An MCP server is an outside data source too. Declare its host (with its key, `in: "header"`) as above, then connect to it as a service in `specialist/settings.json`:
+An MCP server is an outside data source too. If it needs a key, declare its host (with its key, `in: "header"`) as above. Then connect to it as a service in `specialist/settings.json`:
 
 ```json
 "connections": {
@@ -297,10 +319,11 @@ An MCP server is an outside data source too. Declare its host (with its key, `in
 
 The agent's tools from it are named `mcp__company_data__<tool>`. List only the tools it needs under `tools`: a server with many tools fills the model's context on every turn. Leave `tools` out to allow all of them.
 
-- The runner connects from inside the container, through Guild's gateway, so the key rules above apply. It connects over HTTP, the transport Guild has tested.
+- The runner connects from inside the container. A declared host's calls go through Guild's gateway, so the key rules above apply. It connects over HTTP, the transport Guild has tested.
+- A server that runs as a program, over stdio, works too: give `command` (and `args` and `env` if it needs them) instead of `url`, such as `{ "name": "files", "command": "npx", "args": ["-y", "@example/mcp-server"] }`. The runner starts it in the container. A key it needs still goes through a declared host. (If `guild validate` doesn't know `command`, copy `guild-kit/` from the latest template.)
 - Each request to the server is a call to its host; connecting takes three or four.
 - A server that takes a sign-in (OAuth) instead of a key works too: see below. Your agent can't sign in from a task itself, since it has no browser.
-- Don't use the model provider's MCP connector (`mcp_servers` in a model request, or the `mcp-client` beta). Guild refuses it with `request_not_allowed`, because the provider would connect from its own network, outside your declared hosts.
+- The model provider's MCP connector (`mcp_servers` in a model request) connects from the provider's network, so Guild can't add a key to it: for a server that needs one, connect it as a service here.
 
 ### A service you sign in to
 

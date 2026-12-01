@@ -1,6 +1,7 @@
 FROM node:22-bookworm-slim
 
-# Install everything at build time: the container has no internet when it runs.
+# Install what agents rely on at build time. On Guild the container reaches the internet
+# (Guild decision 081), so an agent can install more, but what's here is quicker and always there.
 # Add system tools your workspace needs here (for example, Python libraries or
 # a PDF renderer), and keep the image as small as you can: it affects start-up.
 WORKDIR /agent
@@ -16,10 +17,13 @@ WORKDIR /agent
 # documents lay out as they would on the buyer's machine.
 #
 # And what published skills and creators' own machines usually have (Guild decision 079, GLD-350):
-# curl and wget, and Python's requests and httpx, for calling declared hosts; poppler (pdftoppm,
+# curl and wget, and Python's requests and httpx, for calling outside services; poppler (pdftoppm,
 # pdftotext, pdfimages) and qpdf for PDFs, and PyMuPDF; ImageMagick, with a strict policy and a
 # `magick` command like ImageMagick 7's; defusedxml and BeautifulSoup for XML and HTML. pip stays,
 # so Python packages can be added.
+#
+# And certutil (libnss3-tools), so the runner can add the CA Guild's gateway signs with to
+# Chromium's certificate store at start-up (src/main.ts, Guild decision 081).
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     python3 python3-pip \
@@ -27,7 +31,7 @@ RUN apt-get update \
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
     pandoc \
     git \
-    curl wget ca-certificates \
+    curl wget ca-certificates libnss3-tools \
     poppler-utils qpdf \
     imagemagick \
     fonts-liberation2 fonts-dejavu-core \

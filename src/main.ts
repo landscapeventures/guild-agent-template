@@ -1,12 +1,49 @@
 // The container's entry point: Guild's task protocol (version 1). Guild pushes
 // a task in; this hands it to the method (src/method.ts) and passes on the
 // buyer's answers and cancellations. You shouldn't need to change this file.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { guildClient, type StartTaskRequest } from "./guild.ts";
 import { loadHarness } from "./harness.ts";
 import { runSpecialist, type TaskControl } from "./method.ts";
 
 const PORT = 8080;
+
+/**
+ * On Guild the container reaches the whole internet (Guild decision 081), but the hosts Guild's
+ * gateway intercepts (model calls, declared hosts, package and font downloads) answer with
+ * certificates signed by Cloudflare's CA, at GUILD_INTERCEPT_CA. Guild points Python, curl, pip and
+ * npm at that CA alone, so on their own they'd trust only the intercepted hosts. Here every tool
+ * gets the system's CAs plus Cloudflare's, and Chromium (Playwright) gets Cloudflare's in its own
+ * store. Runs before anything is spawned, so every child process inherits it. Unset when run
+ * locally (`guild run`), where nothing is intercepted. A failure is logged, never fatal: most of
+ * the internet works without it.
+ */
+function trustInterceptCa(): void {
+  const ca = process.env.GUILD_INTERCEPT_CA;
+  if (!ca || !existsSync(ca)) return;
+  try {
+    const bundle = "/tmp/guild-ca.pem";
+    writeFileSync(bundle, `${readFileSync("/etc/ssl/certs/ca-certificates.crt", "utf8").trimEnd()}\n${readFileSync(ca, "utf8")}`);
+    for (const name of ["SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "PIP_CERT", "NPM_CONFIG_CAFILE", "GIT_SSL_CAINFO"]) process.env[name] = bundle;
+  } catch (error) {
+    console.error("Couldn't build the CA bundle:", error);
+  }
+  try {
+    const nssdb = join(homedir(), ".pki", "nssdb");
+    if (!existsSync(join(nssdb, "cert9.db"))) {
+      mkdirSync(nssdb, { recursive: true });
+      execFileSync("certutil", ["-d", `sql:${nssdb}`, "-N", "--empty-password"], { stdio: "pipe" });
+    }
+    execFileSync("certutil", ["-d", `sql:${nssdb}`, "-A", "-t", "C,,", "-n", "guild-intercept", "-i", ca], { stdio: "pipe" });
+  } catch (error) {
+    console.error("Couldn't add the CA to Chromium's certificate store:", String((error as Error)?.message ?? error));
+  }
+}
+trustInterceptCa();
 
 interface TaskState extends TaskControl {
   answers: string[];

@@ -244,7 +244,19 @@ function serviceServers(specialist: Specialist): { config: Record<string, Config
   specialist.settings.connections.services.forEach((service, index) => {
     // The agent's own tools keep their name.
     if (service.name === "specialist") return;
-    const key = specialist.hosts.find((entry) => entry.host === new URL(service.url).hostname)?.key;
+    // A local MCP server, run in the container over stdio (Guild decision 081).
+    if (service.command) {
+      config[service.name] = {
+        command: service.command,
+        args: service.args ?? [],
+        ...(service.env ? { env: service.env } : {}),
+        ...(service.tools?.length ? { enabled_tools: service.tools } : {}),
+        omit_tools_from: ["deferred"],
+      };
+      return;
+    }
+    if (!service.url) return;
+    const key = specialist.hosts.find((entry) => entry.host === new URL(service.url!).hostname)?.key;
     const value = key ? process.env[key.secret] : undefined;
     const header = `GUILD_SERVICE_HEADER_${index}`;
     if (key && key.in === "header" && key.name && value) env[header] = `${service.keyPrefix ?? ""}${value}`;
