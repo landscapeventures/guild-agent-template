@@ -63,7 +63,8 @@ The most valuable part. If they brought a skill, it's this step already: go to s
 Only where the skill relies on something a task doesn't have. Read it against the runner contract (`docs/guild.md`), and tell the creator what you found in a few lines.
 
 **Check for**
-- **Subagents** (Agent or Task), TodoWrite and background commands: work as they are on Claude models. Subagents share the workspace and use the agent's model. On OpenAI models there are no subagents: if the skill hands work to them, a line in `method.md` says to do it in turn instead.
+- **Subagents** (Agent or Task), TodoWrite and background commands: work as they are. Subagents share the workspace. On Claude models they use Agent; on OpenAI models, Codex's own subagents, with any roles the skill needs in `specialist/codex-agents/<role>.toml`.
+- **Their project's own files**: on Claude models, `CLAUDE.md`, subagents, commands, hooks, settings and plugins; on OpenAI models, `AGENTS.md`, subagent roles, hooks (`codex-hooks.json`) and plugins. Each goes in `specialist/` under the name `docs/guild.md` ("Tools") gives.
 - **AskUserQuestion, or waiting for approval**: there's no one there. The agent decides, states its assumption and carries on. `ask_buyer` is for a question that changes the result: one question of 5 to 500 characters, early. The deadline pauses while it waits, for up to 24 hours, and in Guild's checks no one answers.
 - **WebSearch, "look it up"**: works, with nothing to declare (on OpenAI models it's called `search_web`). Searches go to the agent's provider, so the skill should keep the buyer's private details out of them.
 - **WebFetch, "fetch this URL"**: works on Claude models. On OpenAI models `read_page` does the same through Guild: if the skill names WebFetch, map it in `method.md`.

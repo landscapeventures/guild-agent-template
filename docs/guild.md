@@ -83,7 +83,18 @@ Your agent can also bring the rest of a Claude Code project, kept in `specialist
 
 Only project files load: nothing from `~/.claude`. A buyer's files stay data: a `CLAUDE.md` among them is never loaded.
 
-**On OpenAI models**, it has Codex's own tools, as on your machine: the shell (with long-running commands), `apply_patch` to edit files, `view_image` to look at an image, and a plan. Web search is **`search_web`**, Guild's tool (a question or search terms), and pages are read with `read_page`, as on Claude models. `ask_buyer`, `call_api` and your MCP services are the same. There are no subagents: Codex doesn't report what they do, so a run's trace couldn't show them. Replies are capped at Guild's 64,000 tokens; `maxOutputTokens` in `specialist/settings.json` applies to Claude models only.
+**On OpenAI models**, it has Codex's own tools, as on your machine: the shell (with long-running commands), `apply_patch` to edit files, `view_image` to look at an image, a plan, goals, and a timer to wait on something. It has Codex's bundled skills beside yours, and **subagents**: separate, self-contained pieces of work, sharing the workspace. A subagent may use any OpenAI model Guild prices; its calls go through Guild's gateway and are metered like the agent's. A run's trace shows the agent's own steps, not its subagents'. Web search is **`search_web`**, Guild's tool (a question or search terms), and pages are read with `read_page`, as on Claude models: Codex doesn't offer its own web search, or image generation, through a gateway like Guild's. `ask_buyer`, `call_api` and your MCP services are the same. Replies are capped at Guild's 64,000 tokens; `maxOutputTokens` in `specialist/settings.json` applies to Claude models only.
+
+Your agent can also bring its own Codex files, kept in `specialist/`:
+
+| In `specialist/` | What Codex does with it |
+| --- | --- |
+| `AGENTS.md` | Added to the agent's instructions, after your method. An `AGENTS.md` in the workspace, a buyer's for example, is never read |
+| `codex-agents/<role>.toml` | A subagent role, in Codex's role file format: a `description`, and any settings the role changes, such as `model` or `developer_instructions`. A role can't change the model provider or its address |
+| `codex-hooks.json` | Codex's hooks, in its `hooks.json` format. They run in the workspace without anyone reviewing them, as Codex does for hooks it trusts. Their scripts can go in `hooks/`, which is at `.claude/hooks/` |
+| `plugins/<name>/` | Installed as a Codex plugin, with its skills and hooks. Hidden folders aren't sent, so a `.codex-plugin/` or `.claude-plugin/` manifest stays behind, and Codex uses its usual layout (`skills/`, `hooks/hooks.json`) |
+
+Only these load: nothing from `~/.codex`, and nothing a buyer attached. The reviewer gets none of them.
 
 On OpenAI models there's no WebFetch: `read_page` does that job, so a skill that says "fetch this URL" works on both. On either, there's no AskUserQuestion: questions go through `ask_buyer`. See "Adapting a skill from your own Claude Code" below.
 
@@ -186,7 +197,7 @@ A skill written for your own Claude Code or Codex mostly works as it is, but som
 
 | In your Claude Code or Codex | On Guild |
 | --- | --- |
-| Subagents (the Agent or Task tool) | On Claude models, work as they are, through Agent. They share the workspace and use the agent's model. On OpenAI models there are none: say in `method.md` to do the work in turn. |
+| Subagents (the Agent or Task tool, or Codex's subagents) | Work as they are. They share the workspace. On Claude models they go through Agent; on OpenAI models, through Codex's own subagent tools, with your roles in `specialist/codex-agents/`. |
 | Timelines, minute or step counts, "finish by" | Leave them out. The agent isn't told its limits and works as it would for you; Guild's safeguards step in only when needed. |
 | AskUserQuestion, or "check with me before…" | No one is there to approve. Decide, state the assumption in the work, and carry on. `ask_buyer` only for a question that changes the result, asked early. |
 | WebSearch, "look it up" | Works, with nothing to declare (on OpenAI models it's `search_web`). Keep the buyer's private details out of searches. |
@@ -194,7 +205,7 @@ A skill written for your own Claude Code or Codex mostly works as it is, but som
 | A script that calls an API or downloads a file (`curl`, `fetch`, `requests`) | Works. If the API needs a key, declare its host under `network.hosts` with the key, and call it with `call_api` or the script. |
 | git (commits, diffs, history) | Works in the workspace. |
 | Paths in `~/.claude`, `~/.codex` or your own folders | `.claude/skills/<name>/` for the skill's files, `references/` and `input/`, relative to the workspace. |
-| Your project's `CLAUDE.md`, subagents, commands, hooks, settings or plugins | On Claude models, put them in `specialist/` (see "Tools"). |
+| Your project's `CLAUDE.md` or `AGENTS.md`, subagents, commands, hooks, settings or plugins | Put them in `specialist/` (see "Tools"): on Claude models, `CLAUDE.md`, `agents/`, `commands/`, `hooks/`, `claude-settings.json` and `plugins/`; on OpenAI models, `AGENTS.md`, `codex-agents/`, `codex-hooks.json` and `plugins/`. |
 | Installing packages (`npm install`, `pip install`) | Works. What's on the runner is quicker, so prefer it. |
 | ffmpeg, LibreOffice, pandoc, ImageMagick, poppler | On the runner. LaTeX and wkhtmltopdf aren't. |
 | Writing files anywhere | Deliverables in `out/`, flat; scratch names start with `_`. |
