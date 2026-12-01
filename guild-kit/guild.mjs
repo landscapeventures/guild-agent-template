@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (e01dfcb9). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (ff4a5673). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -21525,7 +21525,8 @@ var TEMPLATE_CODE = /* @__PURE__ */ new Map([
   ["5e23680e0898258622924799b93db86e188dfdfe9cefe0ec3be2de4337fec2d0", "f14ec53 2026-11-23"],
   ["58381e9c43dd2e5cc6df7162500080b5c72af67cc578969ef5ff45b6ea182d7c", "b0bfa3c 2026-11-24"],
   ["2759136ff7433234b982bbca81501aef6f0936e2ba51d78c50b85e3e36579e90", "da39b83 2026-11-26"],
-  ["30daa5cf197fa7797ce42a9288d267a8a5d88674d8e44cc9dd4f78c022a38df4", "6b23c39 2026-12-01"]
+  ["30daa5cf197fa7797ce42a9288d267a8a5d88674d8e44cc9dd4f78c022a38df4", "6b23c39 2026-12-01"],
+  ["bdd94252b5efb2f552fc49232250b5a698c2ec5ea727b18aa8e53f7c709e616d", "34c9e9a 2026-12-01"]
 ]);
 
 // src/content-files.ts
@@ -22040,7 +22041,7 @@ function skillFrontmatter(text) {
   const value = (key) => (new RegExp(`^${key}:\\s*(.*)$`, "m").exec(front)?.[1] ?? "").trim().replace(/^["']|["']$/g, "");
   return { name: value("name"), description: value("description") };
 }
-var RUNNER_TOOLS_SUMMARY = "web search and page reading (through Guild), Python 3 with libraries for PDFs, Word, Excel, PowerPoint, data, charts and images, Node with React, Motion, TypeScript, esbuild and Playwright with a headless Chromium, ffmpeg, LibreOffice, pandoc and git";
+var RUNNER_TOOLS_SUMMARY = "web search and page reading (through Guild), Python 3 with libraries for PDFs, Word, Excel, PowerPoint, data, charts, images and web requests (requests, httpx), Node with React, Motion, TypeScript, esbuild, Tailwind and Playwright with a headless Chromium, ffmpeg, LibreOffice, pandoc, poppler, ImageMagick, curl, wget and git";
 var ADAPT = "Say how in specialist/method.md, and this goes away.";
 var WATCH = [
   {
@@ -22065,16 +22066,11 @@ var WATCH = [
   {
     // Programs, not words: "scratched latex" is a material, pdflatex is a program.
     // The runner has Playwright with a headless Chromium (GLD-267), so those aren't flagged.
-    // The runner has ffmpeg, LibreOffice, pandoc and git too (decision 065), so those aren't flagged.
+    // The runner has ffmpeg, LibreOffice, pandoc and git too (decision 065), and ImageMagick, poppler,
+    // curl and wget (GLD-350), so those aren't flagged.
     pattern: /\b(puppeteer|wkhtmltopdf|pdflatex|xelatex|latexmk)\b/i,
     message: `uses {match}, which Guild's shared runner doesn't have. {instead} ${ADAPT}`,
     mapped: /puppeteer|wkhtmltopdf|latex|playwright|pandoc/i
-  },
-  {
-    // ImageMagick by name, or its commands: `magick …`, `convert in.png out.jpg`, or run from a script.
-    pattern: /\bimagemagick\b|\bmagick\s+(convert|mogrify|identify|composite|montage|-|\S+\.[a-z]{3,4}\b)|\bconvert\s+[^\s|;&]*\.(png|jpe?g|gif|webp|tiff?|bmp|svg|pdf)\b|\b(subprocess\.\w+|spawn(Sync)?|exec(File)?(Sync)?)\(\s*\[?\s*["'](magick|convert)["']/i,
-    message: `uses ImageMagick, which Guild's shared runner doesn't have. Python's Pillow is there and does most of the same: resizing, cropping, converting and compositing. ${ADAPT}`,
-    mapped: /imagemagick|\bmagick\b|\bconvert\b|pillow|\bPIL\b/i
   },
   {
     pattern: /\bAskUserQuestion\b/,
@@ -23598,7 +23594,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (e01dfcb9)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (ff4a5673)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
