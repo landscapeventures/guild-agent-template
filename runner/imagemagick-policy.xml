@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ImageMagick's policy on Guild's shared runner (decision 079): images and the formats skills use,
+     within limits that suit the largest runner. Nothing that runs other programs, reads other files
+     or reaches the network: PostScript and PDF go through Ghostscript (not installed; use poppler or
+     PyMuPDF for PDFs), and MVG, MSL, URL and text coders can read local files or fetch. -->
+<!DOCTYPE policymap [
+  <!ELEMENT policymap (policy)*>
+  <!ATTLIST policymap xmlns CDATA #FIXED "">
+  <!ELEMENT policy EMPTY>
+  <!ATTLIST policy xmlns CDATA #FIXED "" domain NMTOKEN #REQUIRED name NMTOKEN #IMPLIED
+    pattern CDATA #IMPLIED rights NMTOKEN #IMPLIED stealth NMTOKEN #IMPLIED value CDATA #IMPLIED>
+]>
+<policymap>
+  <policy domain="resource" name="memory" value="2GiB"/>
+  <policy domain="resource" name="map" value="4GiB"/>
+  <policy domain="resource" name="width" value="32KP"/>
+  <policy domain="resource" name="height" value="32KP"/>
+  <policy domain="resource" name="area" value="256MP"/>
+  <policy domain="resource" name="disk" value="8GiB"/>
+  <policy domain="resource" name="time" value="600"/>
+  <policy domain="delegate" rights="none" pattern="*"/>
+  <policy domain="coder" rights="none" pattern="{PS,PS2,PS3,EPS,EPI,EPSI,EPSF,PDF,XPS,MVG,MSL,TEXT,LABEL,SHOW,WIN,PLT}"/>
+  <policy domain="path" rights="none" pattern="@*"/>
+  <policy domain="module" rights="none" pattern="{URL,HTTP,HTTPS,FTP}"/>
+</policymap>

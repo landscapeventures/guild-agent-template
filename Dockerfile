@@ -14,6 +14,12 @@ WORKDIR /agent
 # audio; LibreOffice without a screen, to turn Word, Excel and PowerPoint files into PDFs and check
 # how they look; pandoc to convert between document formats; git; and metric-compatible fonts, so
 # documents lay out as they would on the buyer's machine.
+#
+# And what published skills and creators' own machines usually have (Guild decision 079, GLD-350):
+# curl and wget, and Python's requests and httpx, for calling declared hosts; poppler (pdftoppm,
+# pdftotext, pdfimages) and qpdf for PDFs, and PyMuPDF; ImageMagick, with a strict policy and a
+# `magick` command like ImageMagick 7's; defusedxml and BeautifulSoup for XML and HTML. pip stays,
+# so Python packages can be added.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     python3 python3-pip \
@@ -21,16 +27,21 @@ RUN apt-get update \
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
     pandoc \
     git \
+    curl wget ca-certificates \
+    poppler-utils qpdf \
+    imagemagick \
     fonts-liberation2 fonts-dejavu-core \
   && pip3 install --no-cache-dir --break-system-packages \
     pypdf pdfplumber reportlab python-docx openpyxl python-pptx pandas matplotlib pillow \
-  && apt-get purge -y python3-pip && apt-get autoremove -y \
+    requests httpx defusedxml pymupdf beautifulsoup4 \
   && rm -rf /var/lib/apt/lists/* /root/.cache
+COPY runner/imagemagick-policy.xml /etc/ImageMagick-6/policy.xml
+COPY runner/magick /usr/local/bin/magick
 
 # A web toolkit (Guild decision 058, GLD-267), so skills that design and build for the web can make
 # and check their work: React, Motion and TypeScript to write with, esbuild to bundle, and
 # Playwright with a headless Chromium to render pages and take screenshots. On the PATH, and linked
-# into each task's workspace as node_modules, so imports resolve there.
+# at /work/node_modules, above each task's workspace, so imports resolve there (below).
 COPY toolkit/package.json toolkit/package-lock.json /opt/guild-toolkit/
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/guild-toolkit/browsers
 RUN cd /opt/guild-toolkit \
@@ -55,8 +66,12 @@ COPY src ./src
 COPY specialist ./specialist
 COPY guild.manifest.json ./
 
-RUN mkdir -p /work && chown node /work
+# Tasks work in /work/<task>-<attempt>. The toolkit is linked above them, so imports find it by
+# walking up and an `npm install` in a workspace adds to it rather than replacing it (GLD-350).
+RUN mkdir -p /work && chown node /work && ln -s /opt/guild-toolkit/node_modules /work/node_modules
 USER node
 ENV NODE_ENV=production
+# A habitual `pip install` works (into the user's site-packages), as on the creator's machine.
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
 EXPOSE 8080
 CMD ["node", "src/main.ts"]
