@@ -197,15 +197,19 @@ function connectionsPrompt(specialist: Specialist, harness: HarnessName): string
  * rubric, references, connections. Only Guild's rules and at least one skill or a method are needed.
  */
 export async function agentInstructions(specialist: Specialist, harness: HarnessName): Promise<string> {
-  const [instructions, method, rubric, skills, references] = await Promise.all([
+  const [instructions, method, rubric, skills, references, agentsMd] = await Promise.all([
     specialistFile(specialist, "instructions.md").catch(() => ""),
     specialistFile(specialist, "method.md").catch(() => ""),
     specialistFile(specialist, "rubric.md").catch(() => ""),
     listSkills(join(specialist.dir, "skills")),
     readdir(join(specialist.dir, "references")).then((names) => names.filter((name) => !name.startsWith(".") && name !== "README.md").length > 0, () => false),
+    // The agent's own AGENTS.md, on OpenAI models (Codex reads no AGENTS.md from the workspace, where
+    // a buyer's file could be). On Claude models its CLAUDE.md loads from the workspace (src/agent.ts).
+    harness === "codex" ? specialistFile(specialist, "AGENTS.md").catch(() => "") : "",
   ]);
   const sections = [GUILD_RULES, skillsPrompt(skills), runnerTools(harness)];
   if (instructions || method) sections.push(["# Your method", "", instructions, method].filter(Boolean).join("\n\n"));
+  if (agentsMd) sections.push(`# Your AGENTS.md\n\n${agentsMd}`);
   if (rubric) sections.push(`## The rubric your work is judged on\n\nA separate reviewer checks your work against this, and against your skills' standards, before it's delivered.\n\n${rubric}`);
   sections.push(
     [
