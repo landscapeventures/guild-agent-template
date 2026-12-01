@@ -19,7 +19,7 @@
 // notes. Nothing is thrown away: the task fails only if nothing was made, the agent broke, or it
 // declined.
 import { chmod, cp, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { basename, extname, join } from "node:path";
+import { basename, extname, join, normalize } from "node:path";
 import { guildClient, type Budget, type GuildClient, type StartTaskRequest } from "./guild.ts";
 import { harnessFor, loadHarness, safeguardReason, type WorkLimits, type WorkOptions, type WorkResult } from "./harness.ts";
 import { checkOutputs, type Verdict } from "./judgement.ts";
@@ -228,6 +228,11 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
  *   CLAUDE.md, .claude/ your Claude Code project files, if you have them: specialist/CLAUDE.md,
  *                       agents/, commands/, hooks/ and claude-settings.json (as .claude/settings.json)
  *   out/                what the agent delivers
+ *
+ * On OpenAI models, the agent's own Codex files aren't in the workspace: its AGENTS.md is in its
+ * instructions (src/harness.ts), and its subagent roles (specialist/codex-agents/), hooks
+ * (specialist/codex-hooks.json, whose scripts can be in hooks/, at .claude/hooks/) and plugins go
+ * in its task's Codex folder (src/codex.ts).
  */
 async function prepareWorkspace(specialist: Specialist, workdir: string, task: StartTaskRequest, guild: GuildClient): Promise<void> {
   await mkdir(join(workdir, "input"), { recursive: true });
@@ -264,17 +269,28 @@ async function prepareWorkspace(specialist: Specialist, workdir: string, task: S
     await chmod(join(workdir, ".claude", "hooks", name), 0o755).catch(() => {});
   }
   // The buyer's files only ever go in input/ (and a revision's in previous/): data the agent reads,
-  // never configuration Claude Code loads (src/agent.ts).
+  // never configuration Claude Code or Codex loads (src/agent.ts, src/codex.ts).
   for (const file of task.files) {
-    await writeFile(join(workdir, "input", file.name), await guild.readFile(file.name));
+    await writeFile(buyerFilePath(workdir, "input", file.name), await guild.readFile(file.name));
   }
   // A buyer's revision: the delivery being revised goes in previous/.
   if (task.revision) {
     await mkdir(join(workdir, "previous"), { recursive: true });
     for (const file of task.revision.files) {
-      await writeFile(join(workdir, "previous", file.name), await guild.readRevisionFile(file.name));
+      await writeFile(buyerFilePath(workdir, "previous", file.name), await guild.readRevisionFile(file.name));
     }
   }
+}
+
+/**
+ * Where a buyer's file goes: inside input/ or previous/, whatever name Guild sends, so a buyer's
+ * file never lands where the agent's hooks, settings or Codex folder are.
+ */
+function buyerFilePath(workdir: string, folder: "input" | "previous", name: string): string {
+  const root = join(workdir, folder);
+  const path = normalize(join(root, name));
+  if (!path.startsWith(`${root}/`)) throw new Error(`The buyer's file ${JSON.stringify(name)} has a name that leads outside ${folder}/.`);
+  return path;
 }
 
 /**

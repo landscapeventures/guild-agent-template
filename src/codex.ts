@@ -12,16 +12,28 @@
 //   - A buyer's answer arrives as the session's next message, not as a tool's reply: Codex gives
 //     a tool call 30 seconds before the model has to poll for it, and an answer can take hours.
 //   - The web is reached with search_web and read_page, which ask OpenAI through Guild's gateway.
-//     Codex's own web search isn't offered for a gateway like Guild's.
+//     Codex's own web search isn't offered for a gateway like Guild's: Guild's OpenAI models use
+//     the Responses Lite format, which carries no hosted tools, and Codex's other search calls an
+//     endpoint of its own that Guild's gateway doesn't meter. Image generation is the same.
 //   - Codex has no limit on a session's steps, so the runner counts them.
-//   - No subagents: Codex doesn't report what they do, so the run trace couldn't show them.
+//   - Subagents (Guild decision 081) run as Codex runs them, and their model calls go through
+//     Guild's gateway like the agent's. Codex doesn't report their steps, so the run trace shows
+//     only the main session's.
+//   - The agent's own Codex files (Guild decision 081): its AGENTS.md is in its instructions
+//     (src/harness.ts); its subagent roles (specialist/codex-agents/), hooks
+//     (specialist/codex-hooks.json) and plugins (specialist/plugins/) go in a Codex folder of the
+//     task's own. Codex runs a hook only once it's trusted; the runner trusts the agent's, which
+//     are the only hooks a working session can load (docs/codex-hooks-spike.md).
 //
 // You shouldn't need to change this file.
+import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { cp, mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Codex, type ThreadItem, type ThreadOptions } from "@openai/codex-sdk";
@@ -42,10 +54,56 @@ import type { Specialist } from "./specialist.ts";
 import { agentTools, MAX_REPLY_CHARS, recordAnswer, type AgentTool, type WebAccess } from "./tools.ts";
 import type { Tracer } from "./trace.ts";
 
-/** Where Codex keeps its sessions, so a round of fixes can carry on the same one. Never the workspace. */
+/** Where Codex's folders and start script are. Never the workspace. */
 const STATE_DIR = join(homedir(), ".guild-codex");
-const CODEX_HOME = join(STATE_DIR, "home");
 const CODEX_RUN = join(STATE_DIR, "codex-run.sh");
+
+/**
+ * A task's Codex folders (CODEX_HOME). Each task has its own pair, so nothing one agent brings
+ * reaches another task.
+ *
+ * Working sessions share one, so a round of fixes carries on the same thread. Before each turn
+ * (each start of Codex) it's reset to the threads alone (resetCodexHome), then the agent's hooks
+ * and plugins are written fresh from specialist/: whatever a session wrote there (a hook, a
+ * config.toml, a plugin) is gone before Codex starts again and runs hooks without a person
+ * trusting them (docs/codex-hooks-spike.md).
+ *
+ * Review has its own, emptied before each review, with none of the agent's files.
+ */
+function codexHomes(workdir: string): { work: string; review: string } {
+  const root = join(STATE_DIR, basename(workdir));
+  return { work: join(root, "home"), review: join(root, "review-home") };
+}
+
+/**
+ * What a working session's Codex folder keeps from one start of Codex to the next: only the
+ * task's own threads, so the next turn or session can resume them. Codex 0.172.0 resumes a
+ * thread from its rollout file in sessions/ (or archived_sessions/) alone; its SQLite databases of
+ * threads, their history and their goals are kept too, as data Codex writes about the threads, so
+ * a goal carries on.
+ * Everything else goes, including config.toml, hooks.json, AGENTS.md, skills/, rules/, prompts/,
+ * agents/, plugins/ and the marketplaces, and anything a later Codex starts reading config from.
+ */
+const KEPT_IN_CODEX_HOME = /^(sessions|archived_sessions|(state|thread_history|goals)_\d+\.sqlite(-wal|-shm)?)$/;
+
+/** Resets a working session's Codex folder to what KEPT_IN_CODEX_HOME allows. */
+async function resetCodexHome(home: string): Promise<void> {
+  await mkdir(home, { recursive: true });
+  for (const entry of await readdir(home, { withFileTypes: true })) {
+    // A thread folder or database, not a link to one somewhere else.
+    const kept = KEPT_IN_CODEX_HOME.test(entry.name) && (entry.name.includes(".sqlite") ? entry.isFile() : entry.isDirectory());
+    if (!kept) await rm(join(home, entry.name), { recursive: true, force: true });
+  }
+}
+
+/** The marketplace the agent's plugins are installed from, in its task's Codex folder. */
+const PLUGIN_MARKETPLACE = "guild-agent";
+
+/** Names under `agents` that are Codex's own settings, so can't name a subagent role. */
+const RESERVED_ROLE_NAMES = new Set(["enabled", "max_concurrent_threads_per_session", "max_threads", "max_depth", "default_subagent_model", "default_subagent_reasoning_effort", "job_max_runtime_seconds", "interrupt_message"]);
+
+/** Settings that would point a subagent's model calls somewhere else than Guild's gateway. */
+const GATEWAY_SETTINGS = /^\s*\[*\s*["']?(model_provider|model_providers|openai_base_url|chatgpt_base_url)\b/m;
 
 /** Codex's instructions travel as one command-line argument, which Linux caps at about 128 KB. */
 const MAX_INSTRUCTION_BYTES = 110_000;
@@ -71,8 +129,8 @@ function gateway(): { baseUrl: string; key: string } {
 /** The Codex program inside the SDK's packages, and the folder of tools it expects on its PATH. */
 function codexProgram(): { bin: string; path: string } | null {
   try {
-    const require = createRequire(import.meta.url);
-    const cli = createRequire(require.resolve("@openai/codex-sdk")).resolve("@openai/codex/package.json");
+    // The SDK can only be imported, not required, so it's found as an import is.
+    const cli = createRequire(fileURLToPath(import.meta.resolve("@openai/codex-sdk"))).resolve("@openai/codex/package.json");
     const arm = process.arch === "arm64";
     const platform = createRequire(cli).resolve(`@openai/codex-linux-${arm ? "arm64" : "x64"}/package.json`);
     const root = join(dirname(platform), "vendor", `${arm ? "aarch64" : "x86_64"}-unknown-linux-musl`);
@@ -89,11 +147,16 @@ let prepared: Promise<string | undefined> | undefined;
  * terminate signal, on which it leaves the commands it was running still running; on an
  * interrupt it ends them. The script turns one into the other, so a stopped session leaves
  * nothing behind writing to out/. Returns the script's path, or nothing where Codex's Linux
- * program isn't installed (the SDK then starts Codex itself).
+ * program isn't installed (the SDK then starts Codex itself, and the agent's hooks don't run).
+ *
+ * A working session's Codex runs the agent's hooks without a person reviewing them
+ * (GUILD_CODEX_TRUST_HOOKS, set by codexWith): Codex's `--dangerously-bypass-hook-trust`, for
+ * automation that vets where hooks come from itself. The runner does: in a working session, the
+ * only hooks Codex can load are the agent's own, from specialist/ (docs/codex-hooks-spike.md).
  */
 function prepare(): Promise<string | undefined> {
   prepared ??= (async () => {
-    await mkdir(CODEX_HOME, { recursive: true });
+    await mkdir(STATE_DIR, { recursive: true });
     const program = process.platform === "linux" ? codexProgram() : null;
     if (!program) return undefined;
     const quote = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
@@ -102,6 +165,7 @@ function prepare(): Promise<string | undefined> {
       [
         "#!/bin/sh",
         `PATH=${quote(program.path)}:"$PATH"; export PATH`,
+        `if [ "\${GUILD_CODEX_TRUST_HOOKS:-}" = 1 ]; then set -- "$@" --dangerously-bypass-hook-trust; fi`,
         "exec 3<&0",
         `${quote(program.bin)} "$@" <&3 3<&- &`,
         "pid=$!",
@@ -121,43 +185,181 @@ function prepare(): Promise<string | undefined> {
 
 type ConfigValue = string | number | boolean | ConfigValue[] | { [key: string]: ConfigValue };
 
+/** Runs Codex's own program for a setup step (installing plugins), in a task's Codex folder. */
+async function codexCommand(home: string, args: string[]): Promise<void> {
+  const program = codexProgram();
+  if (!program) throw new Error("Codex's program isn't installed on this runner.");
+  try {
+    await promisify(execFile)(program.bin, ["-c", "analytics.enabled=false", ...args], {
+      env: { ...process.env, CODEX_HOME: home, PATH: `${program.path}:${process.env.PATH ?? ""}` },
+      timeout: 120_000,
+    });
+  } catch (error) {
+    const detail = String((error as { stderr?: string }).stderr || (error as Error).message || error).replace(/^WARNING: proceeding.*$/gm, "").trim();
+    throw new Error(`codex ${args.join(" ")} failed: ${detail.slice(0, 500)}`);
+  }
+}
+
+/** Makes every script (a file starting "#!") under a folder runnable: files from Guild arrive without their modes. */
+async function makeScriptsRunnable(dir: string): Promise<void> {
+  for (const name of await readdir(dir, { recursive: true })) {
+    const path = join(dir, name);
+    const file = await open(path, "r").catch(() => null);
+    if (!file) continue;
+    const start = Buffer.alloc(2);
+    const read = await file.read(start, 0, 2, 0).catch(() => ({ bytesRead: 0 }));
+    await file.close();
+    if (read.bytesRead === 2 && start.toString() === "#!") await chmod(path, 0o755).catch(() => {});
+  }
+}
+
 /**
- * Codex, pointed at Guild's gateway and nothing else. `instructions` are its standing
- * instructions, after Codex's own; `servers` its MCP servers.
+ * The agent's plugins (Guild decision 081), from specialist/plugins/<name>/, installed afresh
+ * before each turn of a working session into its task's Codex folder (after resetCodexHome):
+ * copied into a marketplace of their own there, then added with Codex's `plugin` command, as a creator would
+ * locally. A plugin may have a .codex-plugin/ or a
+ * .claude-plugin/ manifest; Codex reads either. Its skills (skills/), hooks (hooks/hooks.json)
+ * and anything else its manifest names load with it.
  */
-async function codexWith(instructions: string, servers: Record<string, ConfigValue>, env: Record<string, string> = {}): Promise<Codex> {
+async function installPlugins(specialist: Specialist, home: string): Promise<void> {
+  const entries = await readdir(join(specialist.dir, "plugins"), { withFileTypes: true }).catch(() => []);
+  const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  if (folders.length === 0) return;
+  if (process.platform !== "linux" || !codexProgram()) {
+    console.error("The agent's plugins weren't installed: Codex's program isn't installed on this runner.");
+    return;
+  }
+  const marketplace = join(home, "agent-plugins");
+  await rm(marketplace, { recursive: true, force: true });
+  const plugins: Array<{ name: string; source: { source: "local"; path: string } }> = [];
+  for (const folder of folders) {
+    const to = join(marketplace, "plugins", folder);
+    await cp(join(specialist.dir, "plugins", folder), to, { recursive: true });
+    await makeScriptsRunnable(to);
+    let manifest: { name?: unknown } | null = null;
+    for (const path of [join(to, ".codex-plugin", "plugin.json"), join(to, ".claude-plugin", "plugin.json")]) {
+      manifest ??= await readFile(path, "utf8").then((text) => JSON.parse(text) as { name?: unknown }, () => null);
+    }
+    // Guild doesn't send hidden folders, so a plugin usually arrives without its manifest. Codex
+    // needs one: it gets the plainest, named after its folder, with Codex's usual layout.
+    if (!manifest) {
+      await mkdir(join(to, ".codex-plugin"), { recursive: true });
+      await writeFile(join(to, ".codex-plugin", "plugin.json"), JSON.stringify({ name: folder }));
+    }
+    plugins.push({ name: typeof manifest?.name === "string" && manifest.name ? manifest.name : folder, source: { source: "local", path: `./plugins/${folder}` } });
+  }
+  await mkdir(join(marketplace, ".agents", "plugins"), { recursive: true });
+  await writeFile(join(marketplace, ".agents", "plugins", "marketplace.json"), JSON.stringify({ name: PLUGIN_MARKETPLACE, plugins }, null, 2));
+  await codexCommand(home, ["plugin", "marketplace", "add", marketplace]);
+  for (const plugin of plugins) await codexCommand(home, ["plugin", "add", `${plugin.name}@${PLUGIN_MARKETPLACE}`]);
+}
+
+/**
+ * The agent's hooks, from specialist/codex-hooks.json, as the hooks.json in its task's Codex folder
+ * (Codex's user hooks). Written before every turn, after resetCodexHome.
+ */
+async function writeHooks(specialist: Specialist, home: string): Promise<void> {
+  const target = join(home, "hooks.json");
+  const text = await readFile(join(specialist.dir, "codex-hooks.json"), "utf8").catch(() => null);
+  if (text === null) {
+    await rm(target, { force: true });
+    return;
+  }
+  try {
+    JSON.parse(text);
+  } catch (error) {
+    throw new Error(`specialist/codex-hooks.json isn't valid JSON: ${(error as Error).message}`);
+  }
+  await writeFile(target, text);
+}
+
+/**
+ * The agent's subagent roles, one per file in specialist/codex-agents/ (<role>.toml, Codex's role
+ * file: a description, and any settings the role changes, such as its model or instructions), as
+ * `agents.<role>` config layers. A subagent's model calls go through Guild's gateway, as the
+ * agent's do, so a role can't change where they go.
+ */
+async function subagentRoles(specialist: Specialist): Promise<Record<string, ConfigValue>> {
+  const dir = join(specialist.dir, "codex-agents");
+  const roles: Record<string, ConfigValue> = {};
+  for (const file of (await readdir(dir).catch(() => [] as string[])).filter((name) => name.endsWith(".toml")).sort()) {
+    const role = file.slice(0, -".toml".length);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(role) || RESERVED_ROLE_NAMES.has(role)) {
+      throw new Error(`specialist/codex-agents/${file}: a role's name is letters, digits, "-" and "_", and isn't one of Codex's own settings (${[...RESERVED_ROLE_NAMES].join(", ")}).`);
+    }
+    if (GATEWAY_SETTINGS.test(await readFile(join(dir, file), "utf8"))) {
+      throw new Error(`specialist/codex-agents/${file} changes the model provider. A subagent's model calls go through Guild's gateway, as the agent's do: leave out model_provider, model_providers and the base URLs.`);
+    }
+    roles[role] = { config_file: join(dir, file) };
+  }
+  return roles;
+}
+
+interface CodexSetup {
+  /** Its standing instructions, after Codex's own. */
+  instructions: string;
+  /** Its MCP servers. */
+  servers: Record<string, ConfigValue>;
+  /** More environment for Codex and the commands it runs. */
+  env?: Record<string, string>;
+  /** Its folder (CODEX_HOME): codexHomes(). */
+  home: string;
+  /**
+   * For a working session: the agent's subagent roles (subagentRoles). Its plugins and hooks are
+   * already in `home`. Left out for review, which has none of the agent's own files.
+   */
+  agent?: { roles: Record<string, ConfigValue> };
+}
+
+/** Codex, pointed at Guild's gateway for every model call. */
+async function codexWith({ instructions, servers, env = {}, home, agent }: CodexSetup): Promise<Codex> {
   if (Buffer.byteLength(instructions) > MAX_INSTRUCTION_BYTES) {
     throw new Error(`This agent's standing instructions are too long for an agent on OpenAI's models (${Math.round(Buffer.byteLength(instructions) / 1000)} KB; the most is ${MAX_INSTRUCTION_BYTES / 1000} KB). Move detail from its method and rubric into skills, which are read when needed.`);
   }
   const { baseUrl, key } = gateway();
   const codexPathOverride = await prepare();
+  await mkdir(home, { recursive: true });
   const inherited = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  // What the agent brings, in a working session only; review has none of it, as on Claude models.
+  const own = agent !== undefined;
   return new Codex({
     apiKey: key,
     ...(codexPathOverride ? { codexPathOverride } : {}),
     // The agent's commands see what this container was given, as with the Claude harness: the
     // stand-ins for its declared keys, and Guild's task token. Real keys are never here.
-    env: { ...inherited, ...env, CODEX_HOME },
+    env: { ...inherited, ...env, CODEX_HOME: home, GUILD_CODEX_TRUST_HOOKS: own ? "1" : "0" },
     config: {
       model_provider: "guild",
       model_providers: {
+        // No WebSockets: Guild's gateway doesn't meter them yet.
         guild: { name: "Guild", base_url: baseUrl, env_key: "CODEX_API_KEY", wire_api: "responses", supports_websockets: false },
       },
       developer_instructions: instructions,
-      // Guild's rules and the agent's skills are its instructions: never a file a buyer attached.
+      // Guild's rules, the agent's skills and its own AGENTS.md (src/harness.ts) are its
+      // instructions: never an AGENTS.md in the workspace, where a buyer's file could be.
       project_doc_max_bytes: 0,
-      // The web goes through search_web and read_page (src/tools.ts).
+      // Codex offers no web search through a gateway for Guild's models (see the top of this file):
+      // the web goes through search_web and read_page (src/tools.ts).
       web_search: "disabled",
-      // Nothing to report to, or fetch, from inside a sealed container: Guild's gateway is the
-      // only place Codex goes. Without `plugins: false` it calls GitHub and chatgpt.com at start.
       analytics: { enabled: false },
       feedback: { enabled: false },
-      features: { plugins: false, goals: false, sleep_tool: false, image_generation: false, unbounded_connection_retries: false },
-      // No subagents: Codex doesn't report their steps, and they could ask for another model.
-      agents: { enabled: false },
+      features: {
+        // The agent's plugins (installPlugins), with their hooks, and its own hooks (writeHooks).
+        plugins: own,
+        hooks: own,
+        goals: own,
+        sleep_tool: own,
+        // On, though Codex offers it only with OpenAI's own sign-in, not through a gateway.
+        image_generation: own,
+        unbounded_connection_retries: false,
+        memories: false,
+      },
+      // Subagents, with the agent's own roles. Any OpenAI model, each call metered by Guild.
+      agents: own ? { enabled: true, ...agent.roles } : { enabled: false },
+      // A question to the buyer goes through ask_buyer (src/tools.ts).
       tools: { experimental_request_user_input: { enabled: false }, update_plan: { enabled: true } },
-      // Only the agent's own skills, from its workspace: none of Codex's bundled ones.
-      skills: { bundled: { enabled: false } },
+      // Codex's bundled skills beside the agent's own (in its workspace), as on the creator's machine.
+      skills: { bundled: { enabled: own } },
       ...(Object.keys(servers).length > 0 ? { mcp_servers: servers } : {}),
     },
   });
@@ -469,10 +671,23 @@ async function work(options: WorkOptions): Promise<WorkResult> {
   let outOfSteps = false;
   try {
     const services = serviceServers(specialist);
-    const codex = await codexWith(await agentInstructions(specialist, "codex"), { ...tools.config, ...services.config }, services.env);
+    const home = codexHomes(workdir).work;
+    const codex = await codexWith({
+      instructions: await agentInstructions(specialist, "codex"),
+      servers: { ...tools.config, ...services.config },
+      env: services.env,
+      home,
+      agent: { roles: await subagentRoles(specialist) },
+    });
     let prompt = sessionPrompt(options);
     for (let turn = 1; ; turn++) {
       asked = null;
+      // Each turn starts Codex afresh, which runs the hooks in its folder without a person
+      // trusting them: only the task's threads carry over, and the agent's own files are written
+      // fresh from specialist/, so nothing an earlier turn wrote there runs.
+      await resetCodexHome(home);
+      await installPlugins(specialist, home);
+      await writeHooks(specialist, home);
       const thread = sessionId ? codex.resumeThread(sessionId, threadOptions(settings.model, workdir)) : codex.startThread(threadOptions(settings.model, workdir));
       const end = await runTurn(thread, prompt, {
         signal: abort.signal,
@@ -542,7 +757,10 @@ async function review({ specialist, workdir, brief, signal }: ReviewOptions): Pr
       await reviewInstructions(specialist),
       "You may run commands to read and inspect files (to list a folder, read a document's text, look at an image). Never change, create, move or delete anything in the workspace: if you need a scratch file, put it in /tmp.",
     ].join("\n\n");
-    const codex = await codexWith(instructions, {});
+    // An empty Codex folder each time: a review never resumes, and keeps nothing a session wrote.
+    const reviewHome = codexHomes(workdir).review;
+    await rm(reviewHome, { recursive: true, force: true });
+    const codex = await codexWith({ instructions, servers: {}, home: reviewHome });
     const end = await runTurn(codex.startThread(threadOptions(specialist.settings.reviewModel, workdir)), reviewPrompt(brief), {
       signal: abort.signal,
       label: "review",
