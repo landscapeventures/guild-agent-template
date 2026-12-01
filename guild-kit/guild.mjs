@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (6d2b6bca). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (0118271b). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -22293,7 +22293,8 @@ var WATCH = [
     // A path, without the full stop or comma after it.
     pattern: /(~|\$HOME|\$\{HOME\})\/\.(claude|codex)\b(?:[^\s"'`)]*[^\s"'`).,;:])?/,
     message: `points to {match}, which isn't there on Guild: a skill's files are in .claude/skills/<name>/, relative to the workspace. ${ADAPT}`,
-    mapped: /\.claude\/skills|~\/\.(claude|codex)/
+    // On OpenAI models the skills are at .agents/skills/ too (decision 067), so either path maps it.
+    mapped: /\.(claude|agents)\/skills|~\/\.(claude|codex)/
   },
   {
     // A time limit the skill sets itself, not a fact about time ("the last 30 minutes of trading"),
@@ -22564,7 +22565,7 @@ function checkInterface(ctx) {
     ctx.add("tip", "What it's hired for", "Add a `scope`: what your agent does and doesn't, in short lines. Guild warns buyers whose brief asks for something else, before they hire.");
   }
   if (!chatIntakeOffered(m)) {
-    ctx.add("tip", "What it's hired for", 'If your brief needs a conversation (taste, audience, context), buyers can talk it through with a brief agent: add `"intake": { "mode": "chat" }`.');
+    if (!m.intake) ctx.add("tip", "What it's hired for", 'If your brief needs a conversation (taste, audience, context), buyers can talk it through with a brief agent: add `"intake": { "mode": "chat" }`.');
   } else {
     const secret = ctx.files.filter((file2) => file2.startsWith("specialist/") && /\.(md|txt)$/.test(file2) && !file2.endsWith("README.md")).map((file2) => readText(join3(ctx.dir, file2)) ?? "").join("\n");
     const written = [m.intake?.instructions, m.intake?.personality, m.intake?.opening].filter((text2) => Boolean(text2));
@@ -22649,7 +22650,10 @@ function checkSpecialist(ctx) {
   if (own2.length > 0) ctx.add("pass", "How it does the work", `${plural3(own2.length, "skill")}: ${own2.join(", ")}.`);
   const referencesDir = join3(ctx.dir, "specialist", "references");
   const references = existsSync3(referencesDir) ? walk2(referencesDir).filter((file2) => file2.toLowerCase() !== "readme.md") : [];
-  if (references.length === 0) {
+  const skillExamples = own2.some(
+    (skill) => ["examples", "references", "samples", "assets"].some((folder) => existsSync3(join3(ctx.dir, "specialist", "skills", skill, folder)))
+  );
+  if (references.length === 0 && !skillExamples) {
     ctx.add("tip", "What great looks like", "No examples yet. Add at least one example of excellent work to specialist/references/, with a note on what makes it excellent: showing what great looks like often does more than any instruction.");
   } else {
     ctx.add("pass", "What great looks like", `${plural3(references.length, "reference file")} in specialist/references/.`);
@@ -23916,7 +23920,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (6d2b6bca)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (0118271b)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
