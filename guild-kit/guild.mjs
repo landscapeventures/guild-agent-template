@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-01 (3e687e5d). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-01 (04dece5f). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -18,7 +18,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/deep-compare-strict.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/deep-compare-strict.js
 function deepCompareStrict(a, b) {
   const typeofa = typeof a;
   if (typeofa !== typeof b) {
@@ -64,7 +64,7 @@ function deepCompareStrict(a, b) {
   return a === b;
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/pointer.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/pointer.js
 function encodePointer(p) {
   return encodeURI(escapePointer(p));
 }
@@ -72,7 +72,7 @@ function escapePointer(p) {
   return p.replace(/~/g, "~0").replace(/\//g, "~1");
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/dereference.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/dereference.js
 var schemaArrayKeyword = {
   prefixItems: true,
   items: true,
@@ -194,7 +194,7 @@ function dereference(schema, lookup = /* @__PURE__ */ Object.create(null), baseU
   return lookup;
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/format.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/format.js
 var DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
 var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 var TIME = /^(\d\d):(\d\d):(\d\d)(\.\d+)?(z|[+-]\d\d(?::?\d\d)?)?$/i;
@@ -298,7 +298,7 @@ function regex(str) {
   }
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/ucs2-length.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/ucs2-length.js
 function ucs2length(s) {
   let result = 0;
   let length = s.length;
@@ -317,7 +317,7 @@ function ucs2length(s) {
   return result;
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/validate.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/validate.js
 function hasOwnProperty(instance, key) {
   return Object.prototype.hasOwnProperty.call(instance, key);
 }
@@ -1099,7 +1099,7 @@ Known schemas:
   return { valid: errors.length === 0, errors };
 }
 
-// ../../../repo/node_modules/@cfworker/json-schema/dist/esm/validator.js
+// ../../node_modules/@cfworker/json-schema/dist/esm/validator.js
 var Validator = class {
   schema;
   draft;
@@ -1171,7 +1171,7 @@ function validateBrief(manifest, brief) {
   return issues.length === 0 ? { ok: true } : { ok: false, issues };
 }
 
-// ../../../repo/node_modules/zod/v4/classic/external.js
+// ../../node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -1434,7 +1434,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// ../../../repo/node_modules/zod/v4/core/index.js
+// ../../node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -1751,7 +1751,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// ../../../repo/node_modules/zod/v4/core/util.js
+// ../../node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -2607,7 +2607,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// ../../../repo/node_modules/zod/v4/core/core.js
+// ../../node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -2729,7 +2729,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../../repo/node_modules/zod/v4/core/errors.js
+// ../../node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -2921,7 +2921,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// ../../../repo/node_modules/zod/v4/core/parse.js
+// ../../node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -3081,7 +3081,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// ../../../repo/node_modules/zod/v4/core/regexes.js
+// ../../node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -3253,7 +3253,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// ../../../repo/node_modules/zod/v4/core/checks.js
+// ../../node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -3729,7 +3729,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../../repo/node_modules/zod/v4/core/doc.js
+// ../../node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -3770,14 +3770,14 @@ ${content.join("\n")}
   }
 };
 
-// ../../../repo/node_modules/zod/v4/core/versions.js
+// ../../node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// ../../../repo/node_modules/zod/v4/core/schemas.js
+// ../../node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -6219,7 +6219,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// ../../../repo/node_modules/zod/v4/core/memoizer.js
+// ../../node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -6496,7 +6496,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// ../../../repo/node_modules/zod/v4/locales/index.js
+// ../../node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -6564,7 +6564,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// ../../../repo/node_modules/zod/v4/locales/ar.js
+// ../../node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -6676,7 +6676,7 @@ function ar_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/az.js
+// ../../node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -6787,7 +6787,7 @@ function az_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/be.js
+// ../../node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -6956,7 +6956,7 @@ function be_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/bg.js
+// ../../node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -7082,7 +7082,7 @@ function bg_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/bn.js
+// ../../node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -7196,7 +7196,7 @@ function bn_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ca.js
+// ../../node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -7310,7 +7310,7 @@ function ca_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ckb.js
+// ../../node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -7443,7 +7443,7 @@ function ckb_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/cs.js
+// ../../node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -7560,7 +7560,7 @@ function cs_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/da.js
+// ../../node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -7681,7 +7681,7 @@ function da_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/de.js
+// ../../node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -7795,7 +7795,7 @@ function de_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/el.js
+// ../../node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -7908,7 +7908,7 @@ function el_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/en.js
+// ../../node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -8033,7 +8033,7 @@ function en_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/eo.js
+// ../../node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -8148,7 +8148,7 @@ function eo_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/es.js
+// ../../node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -8285,7 +8285,7 @@ function es_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fa.js
+// ../../node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -8405,7 +8405,7 @@ function fa_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fi.js
+// ../../node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -8523,7 +8523,7 @@ function fi_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fr.js
+// ../../node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -8653,7 +8653,7 @@ function fr_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/fr-CA.js
+// ../../node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -8766,7 +8766,7 @@ function fr_CA_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/gu.js
+// ../../node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -8880,7 +8880,7 @@ function gu_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/he.js
+// ../../node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -9082,7 +9082,7 @@ function he_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hi.js
+// ../../node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -9194,7 +9194,7 @@ function hi_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hr.js
+// ../../node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -9321,7 +9321,7 @@ function hr_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hu.js
+// ../../node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -9435,7 +9435,7 @@ function hu_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/hy.js
+// ../../node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -9594,7 +9594,7 @@ function hy_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/id.js
+// ../../node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -9706,7 +9706,7 @@ function id_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/is.js
+// ../../node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -9821,7 +9821,7 @@ function is_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/it.js
+// ../../node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -9935,7 +9935,7 @@ function it_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ja.js
+// ../../node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -10048,7 +10048,7 @@ function ja_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ka.js
+// ../../node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -10166,7 +10166,7 @@ function ka_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/km.js
+// ../../node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -10282,12 +10282,12 @@ function km_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/kh.js
+// ../../node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// ../../../repo/node_modules/zod/v4/locales/kn.js
+// ../../node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -10403,7 +10403,7 @@ function kn_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ko.js
+// ../../node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -10520,7 +10520,7 @@ function ko_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/lt.js
+// ../../node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text2) => {
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
@@ -10728,7 +10728,7 @@ function lt_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/mk.js
+// ../../node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -10843,7 +10843,7 @@ function mk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ms.js
+// ../../node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -10956,7 +10956,7 @@ function ms_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ne.js
+// ../../node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -11068,7 +11068,7 @@ function ne_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/nl.js
+// ../../node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -11184,7 +11184,7 @@ function nl_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/nn.js
+// ../../node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -11298,7 +11298,7 @@ function nn_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/no.js
+// ../../node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -11412,7 +11412,7 @@ function no_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ota.js
+// ../../node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -11527,7 +11527,7 @@ function ota_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ps.js
+// ../../node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -11647,7 +11647,7 @@ function ps_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/pl.js
+// ../../node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -11762,7 +11762,7 @@ function pl_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/pt.js
+// ../../node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -11906,7 +11906,7 @@ function pt_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/pt-BR.js
+// ../../node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -12051,7 +12051,7 @@ function pt_BR_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ro.js
+// ../../node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -12174,7 +12174,7 @@ function ro_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ru.js
+// ../../node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -12343,7 +12343,7 @@ function ru_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/sk.js
+// ../../node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -12460,7 +12460,7 @@ function sk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/sl.js
+// ../../node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -12575,7 +12575,7 @@ function sl_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/sv.js
+// ../../node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -12691,7 +12691,7 @@ function sv_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ta.js
+// ../../node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -12807,7 +12807,7 @@ function ta_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/tg.js
+// ../../node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -12924,7 +12924,7 @@ function tg_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/th.js
+// ../../node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -13040,7 +13040,7 @@ function th_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/tk.js
+// ../../node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -13148,7 +13148,7 @@ function tk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/tr.js
+// ../../node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -13259,7 +13259,7 @@ function tr_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/uk.js
+// ../../node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -13373,12 +13373,12 @@ function uk_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ua.js
+// ../../node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// ../../../repo/node_modules/zod/v4/locales/ur.js
+// ../../node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -13494,7 +13494,7 @@ function ur_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/uz.js
+// ../../node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -13608,7 +13608,7 @@ function uz_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/vi.js
+// ../../node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -13722,7 +13722,7 @@ function vi_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/zh-CN.js
+// ../../node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -13837,7 +13837,7 @@ function zh_CN_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/zh-TW.js
+// ../../node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -13950,7 +13950,7 @@ function zh_TW_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/locales/yo.js
+// ../../node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -14063,7 +14063,7 @@ function yo_default() {
   };
 }
 
-// ../../../repo/node_modules/zod/v4/core/registries.js
+// ../../node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -14113,7 +14113,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../../repo/node_modules/zod/v4/core/compile.js
+// ../../node_modules/zod/v4/core/compile.js
 var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -15723,7 +15723,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// ../../../repo/node_modules/zod/v4/core/api.js
+// ../../node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -16782,7 +16782,7 @@ function _stringFormat(Class2, format2, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// ../../../repo/node_modules/zod/v4/core/to-json-schema.js
+// ../../node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -17312,7 +17312,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../../repo/node_modules/zod/v4/core/json-schema-processors.js
+// ../../node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -18060,7 +18060,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// ../../../repo/node_modules/zod/v4/core/json-schema-generator.js
+// ../../node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -18138,10 +18138,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// ../../../repo/node_modules/zod/v4/core/json-schema.js
+// ../../node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// ../../../repo/node_modules/zod/v4/classic/schemas.js
+// ../../node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -18322,7 +18322,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// ../../../repo/node_modules/zod/v4/classic/checks.js
+// ../../node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -18357,7 +18357,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// ../../../repo/node_modules/zod/v4/classic/errors.js
+// ../../node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -18403,7 +18403,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// ../../../repo/node_modules/zod/v4/classic/parse.js
+// ../../node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -18417,7 +18417,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../../repo/node_modules/zod/v4/classic/schemas.js
+// ../../node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -19882,7 +19882,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// ../../../repo/node_modules/zod/v4/classic/compat.js
+// ../../node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -19908,7 +19908,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// ../../../repo/node_modules/zod/v4/classic/iso.js
+// ../../node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -19933,7 +19933,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// ../../../repo/node_modules/zod/v4/classic/from-json-schema.js
+// ../../node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -20666,7 +20666,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// ../../../repo/node_modules/zod/v4/core/visit.js
+// ../../node_modules/zod/v4/core/visit.js
 var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -20821,7 +20821,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// ../../../repo/node_modules/zod/v4/classic/deep-partial.js
+// ../../node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -20833,7 +20833,7 @@ function deepPartial(schema) {
   });
 }
 
-// ../../../repo/node_modules/zod/v4/classic/in-out.js
+// ../../node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -20863,7 +20863,7 @@ function output(schema) {
   });
 }
 
-// ../../../repo/node_modules/zod/v4/classic/coerce.js
+// ../../node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -20919,6 +20919,13 @@ var OPENAI_MODELS = [
 var ALLOWED_MODELS = [...ANTHROPIC_MODELS, ...OPENAI_MODELS];
 function isAllowedModel(model) {
   return ALLOWED_MODELS.includes(model);
+}
+function modelName(model) {
+  const claude = /^claude-([a-z]+)-(\d+(?:-\d+)?)$/.exec(model);
+  if (claude) return `Claude ${claude[1][0].toUpperCase()}${claude[1].slice(1)} ${claude[2].replace("-", ".")}`;
+  const gpt = /^gpt-([\d.]+)-([a-z]+)$/.exec(model);
+  if (gpt) return `GPT-${gpt[1]} ${gpt[2][0].toUpperCase()}${gpt[2].slice(1)}`;
+  return model;
 }
 function providerOfModel(model) {
   if (ANTHROPIC_MODELS.includes(model)) return "anthropic";
@@ -21324,6 +21331,21 @@ function parseSettings(text2) {
   if (result.success) return { ok: true, settings: result.data };
   return { ok: false, issues: result.error.issues.map((issue2) => ({ path: issue2.path.join("."), message: issue2.message })) };
 }
+function modelChoiceIssue(text2) {
+  let json2 = {};
+  if (text2?.trim()) {
+    try {
+      json2 = JSON.parse(text2);
+    } catch {
+      return null;
+    }
+  }
+  const named = typeof json2 === "object" && json2 !== null ? json2 : {};
+  const missing = ["model", "reviewModel"].filter((field) => named[field] === void 0);
+  if (missing.length === 0) return null;
+  const which = missing.length === 2 ? "which model your agent runs on (`model`) and which checks its work (`reviewModel`)" : missing[0] === "model" ? "which model your agent runs on (`model`)" : "which model checks your agent's work (`reviewModel`)";
+  return `Choose ${which} in ${SETTINGS_PATH}, and list ${missing.length === 2 ? "them" : "it"} under models in the manifest. Guild never picks a model for you: ask your coding agent to go through the choice with you (/guild-setup).`;
+}
 function settingsIssues(settings, manifest) {
   const issues = [];
   const models = new Set(manifest.models.map((model) => model.model));
@@ -21458,6 +21480,11 @@ function validateBundle(input2) {
 function serializeBundle(bundle) {
   const files = [...bundle.files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   return JSON.stringify({ format: bundle.format, files: files.map((file2) => ({ path: file2.path, encoding: file2.encoding, data: file2.data })) });
+}
+function bundleText(bundle, path) {
+  const file2 = bundle.files.find((entry) => entry.path === path);
+  if (!file2) return null;
+  return file2.encoding === "utf8" ? file2.data : new TextDecoder().decode(Uint8Array.from(atob(file2.data), (char) => char.charCodeAt(0)));
 }
 
 // src/content-files.ts
@@ -21596,6 +21623,14 @@ function localServers(file2) {
     return [];
   }
 }
+function chosenModels(file2) {
+  try {
+    const { model, reviewModel } = JSON.parse(text(file2) ?? "");
+    return typeof model === "string" && typeof reviewModel === "string" ? { model, reviewModel } : null;
+  } catch {
+    return null;
+  }
+}
 function contentInventory(files) {
   const provider = providerOf(files);
   const items = /* @__PURE__ */ new Map();
@@ -21656,7 +21691,8 @@ function contentInventory(files) {
   const groups = ORDER.map((id) => ({ id, title: TITLES[id], items: [...items.values()].filter((entry) => entry.group === id).map((entry) => entry.item) })).filter(
     (group) => group.items.length > 0
   );
-  return { files: files.length, bytes: total, groups, runsCode: groups.flatMap((group) => group.items.filter((item) => item.runsCode)) };
+  const models = chosenModels(files.find((file2) => file2.path === SETTINGS_PATH));
+  return { files: files.length, bytes: total, groups, runsCode: groups.flatMap((group) => group.items.filter((item) => item.runsCode)), models };
 }
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -21666,9 +21702,13 @@ function formatBytes(bytes) {
 function plural2(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
+var MODELS = "Models";
 function inventoryLines(inventory) {
   const lines = [`What's in your agent (${plural2(inventory.files, "file")}, ${formatBytes(inventory.bytes)}):`];
-  const width = Math.max(...inventory.groups.map((group) => group.title.length));
+  const width = Math.max(MODELS.length, ...inventory.groups.map((group) => group.title.length));
+  const { models } = inventory;
+  const runsOn = !models ? "not chosen yet: Guild never picks one for you" : models.model === models.reviewModel ? `${modelName(models.model)}, for the work and its review` : `${modelName(models.model)} does the work, ${modelName(models.reviewModel)} reviews it`;
+  lines.push(`  ${MODELS.padEnd(width)}  ${runsOn}`);
   for (const group of inventory.groups) {
     const shown = group.items.map((item) => {
       if (group.id === "skills") return `${item.label} (${plural2(item.files, "file")})`;
@@ -22487,9 +22527,12 @@ function checkSettings(ctx) {
     return;
   }
   ctx.settings = parsed2.settings;
+  const unchosen = modelChoiceIssue(text2);
+  if (unchosen) ctx.add("open", "How it does the work", unchosen);
+  ctx.modelsChosen = !unchosen;
   if (ctx.manifest) {
     for (const issue2 of settingsIssues(parsed2.settings, ctx.manifest)) {
-      if (!issue2.path.startsWith("connections")) ctx.add("fail", "Guild's rules", `${SETTINGS_PATH}: ${issue2.message}`);
+      if (!issue2.path.startsWith("connections") && !unchosen) ctx.add("fail", "Guild's rules", `${SETTINGS_PATH}: ${issue2.message}`);
     }
     const kinds = new Set(ctx.manifest.deliverables.flatMap((deliverable) => deliverable.contentTypes));
     if (parsed2.settings.requiredOutputs.length === 0 && kinds.size > 0) {
@@ -22672,7 +22715,7 @@ function checkModels(ctx) {
       if (!used.has(match[1])) used.set(match[1], path);
     }
   }
-  if (ctx.settings) {
+  if (ctx.settings && ctx.modelsChosen) {
     for (const model of [ctx.settings.model, ctx.settings.reviewModel]) if (!used.has(model)) used.set(model, SETTINGS_PATH);
   }
   for (const [model, path] of used) {
@@ -22943,6 +22986,7 @@ function checkAgent(agentDir2, options = {}) {
     kind: options.kind ?? null,
     raw: null,
     settings: null,
+    modelsChosen: false,
     manifest: null,
     files,
     code: files.filter((file2) => CODE_EXTENSIONS.test(file2) && !file2.startsWith("test-briefs/") && inImage(file2, sources)).flatMap((path) => {
@@ -23470,6 +23514,8 @@ async function submitCommand(agentDir2, env, options) {
     const bundle = validateBundle(bundleFromDir(agentDir2));
     if (!bundle.ok) fail(`This agent's files aren't ready to submit:
   ${bundle.issues.join("\n  ")}`);
+    const unchosen = modelChoiceIssue(bundleText(bundle.bundle, SETTINGS_PATH));
+    if (unchosen) fail(unchosen);
     console.log(inventoryLines(contentInventory(bundle.bundle.files)).join("\n"));
     await sayChangesSinceLive(login, manifest.slug, bundle.bundle.files, options.yes ?? false);
     body = { content: bundle.bundle };
@@ -23893,6 +23939,8 @@ async function tryCommand(agentDir2, options) {
     const bundle = validateBundle(bundleFromDir(agentDir2));
     if (!bundle.ok) fail2(`This agent's files aren't ready to try:
   ${bundle.issues.join("\n  ")}`);
+    const unchosen = modelChoiceIssue(bundleText(bundle.bundle, SETTINGS_PATH));
+    if (unchosen) fail2(unchosen);
     const content = JSON.stringify(bundle.bundle);
     console.log(inventoryLines(contentInventory(bundle.bundle.files)).join("\n"));
     console.log("\xB7 Sending these files to Guild, to run as a hire would");
@@ -23921,7 +23969,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-01 (3e687e5d)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-01 (04dece5f)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -23992,9 +24040,11 @@ async function validateCommand(agentDir2) {
     const content = bundleFromDir(agentDir2).files.flatMap((file2) => file2.encoding === "utf8" ? [{ path: file2.path, text: file2.data }] : []);
     const settingsText = content.find((file2) => file2.path === SETTINGS_PATH)?.text;
     const settings = parseSettings(settingsText);
-    const settingsProblems = settings.ok ? settingsIssues(settings.settings, manifest) : settings.issues;
+    const unchosen = settings.ok && settingsText !== void 0 ? modelChoiceIssue(settingsText) : null;
+    if (unchosen) console.log(`\u25CB ${unchosen}`);
+    const settingsProblems = unchosen ? [] : settings.ok ? settingsIssues(settings.settings, manifest) : settings.issues;
     for (const issue2 of settingsProblems) console.error(`\u2717 ${SETTINGS_PATH}${!settings.ok && issue2.path ? ` ${issue2.path}` : ""}: ${issue2.message}`);
-    if (settingsProblems.length === 0 && settingsText !== void 0) console.log(`\u2713 ${SETTINGS_PATH} agrees with the manifest.`);
+    if (settingsProblems.length === 0 && settingsText !== void 0 && !unchosen) console.log(`\u2713 ${SETTINGS_PATH} agrees with the manifest.`);
     const skillProblems = skillIssues(content, { provider: manifestProvider(manifest) }).filter((issue2) => issue2.level === "fail");
     for (const issue2 of skillProblems) console.error(`\u2717 ${issue2.path} ${issue2.message}`);
     if (settingsProblems.length + skillProblems.length > 0) process.exitCode = 1;
@@ -24061,6 +24111,9 @@ async function runCommand(agentDir2, options) {
   const manifest = loadManifest2(agentDir2);
   if (!existsSync9(options.brief)) fail3(`Brief file ${options.brief} not found.`);
   const brief = JSON.parse(readFileSync9(options.brief, "utf8"));
+  const settingsFile = join9(agentDir2, SETTINGS_PATH);
+  const unchosen = !options.mockModels && existsSync9(settingsFile) ? modelChoiceIssue(readFileSync9(settingsFile, "utf8")) : null;
+  if (unchosen) fail3(unchosen);
   const fromFile = dotEnv2(agentDir2);
   const provider = manifestProvider(manifest);
   const devKey = modelKey(fromFile, provider);

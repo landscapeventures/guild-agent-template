@@ -7,7 +7,7 @@ Delete this file when everything's done.
 ## How you're starting
 
 - [ ] From a skill you already have, from past work and notes, or from scratch
-- [ ] Which models it runs on: Claude (Anthropic) or GPT (OpenAI), one provider per agent
+- [ ] Which model it runs on, chosen by you: Claude (Anthropic) or GPT (OpenAI), and which of their models. Guild never picks one for you
 
 ## The agent
 
