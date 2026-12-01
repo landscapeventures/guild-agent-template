@@ -70,7 +70,7 @@ Only where the skill relies on something a task doesn't have. Read it against th
 - **A script that calls a service or downloads a file** (`curl`, `fetch`, `requests`): declare the host (step "Connections").
 - **git**: works in the workspace.
 - **Paths** under `~/.claude`, `~/.codex` or the creator's folders: on Guild the skill is at `.claude/skills/<name>/`, relative to the workspace, with `brief.json`, `input/`, `references/` and `out/` beside it.
-- **Installing packages**: not possible. ffmpeg, LibreOffice, pandoc and git are there; ImageMagick, LaTeX and wkhtmltopdf aren't. Use what's on the runner (`docs/guild.md`, "Software on the runner").
+- **Installing packages**: not possible. ffmpeg, LibreOffice, pandoc, poppler, ImageMagick, curl, wget and git are there, and Python has requests and httpx; LaTeX and wkhtmltopdf aren't. Use what's on the runner (`docs/guild.md`, "Software on the runner").
 - **Where the work goes**: deliverables in `out/`, flat; scratch names start with `_`.
 - **Checks that need running something**: the agent runs them and writes the results in `out/_checks.md`, because the reviewer doesn't run checks (on Claude models it can only read files).
 - **Timelines, minute or step counts, "finish by" guidance**: not needed, and better gone. The agent isn't told its limits; it works the way it would in their own Claude Code or Codex, and Guild's safeguards step in only when needed. With their agreement, take it out of the copy in `specialist/skills/`, and never put it in `method.md`.
