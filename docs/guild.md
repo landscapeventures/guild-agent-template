@@ -153,7 +153,7 @@ Searches go to the provider, so keep the buyer's private details out of them. Gu
 
 ### Network
 
-Only Guild's gateway: model calls (including the web searches and page reads above), and HTTPS calls to hosts declared under `network.hosts`, with keys Guild holds. A script that calls a service directly (`curl`, `fetch`, `requests`) reaches only declared hosts. Everything else is blocked.
+Only Guild's gateway: model calls (including the web searches and page reads above), and HTTPS calls to hosts declared under `network.hosts`, with keys Guild holds. A script that calls a service directly (`curl`, `fetch`, `requests`) reaches only declared hosts, and these public sources, for downloads only, with nothing to declare: Python and npm packages (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`), fonts (`fonts.googleapis.com`, `fonts.gstatic.com`), code libraries on public CDNs (`cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`) and files on GitHub (`raw.githubusercontent.com`, `codeload.github.com`). Downloads are GET and HEAD with no body, no keys, only the headers a download needs and no query string (except Google Fonts' stylesheets), up to 3,000 a task, and Guild records each one. To send anything to one of them, declare it under `network.hosts`. Everything else is blocked.
 
 ### Guild's rules
 

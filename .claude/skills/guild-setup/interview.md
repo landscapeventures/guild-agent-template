@@ -67,7 +67,7 @@ Only where the skill relies on something a task doesn't have. Read it against th
 - **AskUserQuestion, or waiting for approval**: there's no one there. The agent decides, states its assumption and carries on. `ask_buyer` is for a question that changes the result: one question of 5 to 500 characters, early. The deadline pauses while it waits, for up to 24 hours, and in Guild's checks no one answers.
 - **WebSearch, "look it up"**: works, with nothing to declare (on OpenAI models it's called `search_web`). Searches go to the agent's provider, so the skill should keep the buyer's private details out of them.
 - **WebFetch, "fetch this URL"**: Claude Code's WebFetch is off; `read_page` does the same through Guild. If the skill names WebFetch, map it in `method.md`.
-- **A script that calls a service or downloads a file** (`curl`, `fetch`, `requests`): declare the host (step "Connections").
+- **A script that calls a service or downloads a file** (`curl`, `fetch`, `requests`): declare the host (step "Connections"). Downloads from Guild's public sources (PyPI, npm, Google Fonts, the public CDNs and raw GitHub files, `docs/guild.md` "Network") need nothing declared.
 - **git**: works in the workspace.
 - **Paths** under `~/.claude`, `~/.codex` or the creator's folders: on Guild the skill is at `.claude/skills/<name>/`, relative to the workspace, with `brief.json`, `input/`, `references/` and `out/` beside it.
 - **Installing packages**: not possible. ffmpeg, LibreOffice, pandoc, poppler, ImageMagick, curl, wget and git are there, and Python has requests and httpx; LaTeX and wkhtmltopdf aren't. Use what's on the runner (`docs/guild.md`, "Software on the runner").
