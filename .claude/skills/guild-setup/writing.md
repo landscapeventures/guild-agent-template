@@ -103,3 +103,6 @@ Realistic, anonymised, and varied: a typical job, a hard or messy one, a thin on
 ## Data-handling statements
 
 `dataHandling` statements are shown on the listing. Keep Guild's own two (`network-gateway-only` and `fresh-environment-per-task`, marked `enforced`). Anything the creator adds is `declared`, must be true of what the agent does, and if it relies on the model behaving a certain way ("never sends the buyer's company name to a data source"), the matching rule goes in the skill or `method.md` too.
+
+- Name no data source or provider: "licensed data providers and public records", not the service's name. Buyers never see which services the agent calls.
+- Never claim the agent reaches only certain sources, or never sends something anywhere ("only uses Companies House", "your data never leaves Guild"). Agents can reach the open internet, so Guild can't back it. Say what the agent does instead: "Looks the company up in public registries and licensed data".
