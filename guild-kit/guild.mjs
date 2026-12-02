@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-02 (88e3b043). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-02 (9fb9ada9). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -22991,7 +22991,7 @@ function checkKeysAndHosts(ctx) {
     }
   }
   if (declared.size > 0) {
-    ctx.add("todo", "When you submit", "After you submit, set each key in the Studio (your agent \u2192 Versions and keys). Checks wait for required keys.");
+    ctx.add("todo", "When you submit", "Give Guild each key before you try: put it in this agent's .env and run `npm run guild -- try --save-key`, or set it on the agent's page in the Studio once a try lists it. Tries and checks wait for required keys.");
   }
 }
 function authStyles(ctx) {
@@ -24076,21 +24076,52 @@ async function patiently(attempt) {
     await new Promise((resolveWait) => setTimeout(resolveWait, 15e3));
   }
 }
-async function saveKey(login, agentDir2, provider) {
+function sourceKeysInFile(manifest, fromFile) {
+  const keys = {};
+  for (const { key } of declaredKeys(manifest)) if (!key.oauth && fromFile[key.secret]) keys[key.secret] = fromFile[key.secret];
+  return keys;
+}
+async function saveKey(login, agentDir2, raw, manifest) {
   let fromFile = {};
   try {
     fromFile = dotEnv(agentDir2);
   } catch (error62) {
     fail2(error62.message);
   }
+  const provider = manifestProvider(manifest);
   const { name } = PROVIDERS[provider];
   const key = modelKey(fromFile, provider);
-  if (!key) fail2(`${keyHelp(provider)}
+  const sourceKeys = sourceKeysInFile(manifest, fromFile);
+  const sources = Object.keys(sourceKeys).length > 0;
+  if (!key && !sources) fail2(`${keyHelp(provider)}
   Then run this again.`);
-  const saved = await request(login, "POST", keyPath(provider), JSON.stringify({ key }));
-  if (saved.status !== 200) fail2(`${saved.body.error ?? `Guild couldn't save your key (${saved.status}).`}
+  if (key) {
+    const saved = await request(login, "POST", keyPath(provider), JSON.stringify({ key }));
+    if (saved.status !== 200) fail2(`${saved.body.error ?? `Guild couldn't save your key (${saved.status}).`}
   Your ${name} keys are at ${PROVIDERS[provider].where}. Put the right one in this agent's .env file as ${MODEL_KEY_NAMES[provider]}, then run this again.`);
-  console.log(`\u2713 Saved your ${name} key (ending ${saved.body.lastFour}) for trial runs. Guild sealed it, uses it only for your trial runs, and never shows it again.`);
+    console.log(`\u2713 Saved your ${name} key (ending ${saved.body.lastFour}) for trial runs. Guild sealed it, uses it only for your trial runs, and never shows it again.`);
+  } else {
+    console.log(`\xB7 Your ${name} key isn't in this agent's .env, so only the keys for its outside sources were sent.`);
+  }
+  if (sources) {
+    const sent = await request(
+      login,
+      "POST",
+      `/api/cli/agents/${encodeURIComponent(manifest.slug)}/keys`,
+      JSON.stringify({ manifest: raw, keys: sourceKeys })
+    );
+    if (sent.status !== 200) {
+      fail2(sent.body.error ?? `Guild couldn't save the keys for your agent's outside sources (${sent.status}). Start a try: Guild stops it before anything runs, and lists the keys to set on the agent's page in the Studio.`);
+    }
+    for (const entry of sent.body.saved ?? []) console.log(`\u2713 Saved ${entry.name} (ending ${entry.lastFour}) for ${manifest.name}. Guild sealed it, adds it to your agent's calls to its service, and never shows it again.`);
+    for (const entry of sent.body.refused ?? []) console.log(`\u2717 ${entry.name} wasn't saved: ${entry.reason}`);
+    if (sent.body.page) console.log(`\xB7 Replace or revoke them on the agent's page in the Studio: ${sent.body.page}`);
+    if ((sent.body.refused ?? []).length > 0) process.exitCode = 1;
+  }
+  const notInFile = declaredKeys(manifest).filter(({ key: declared }) => !declared.oauth && !fromFile[declared.secret]);
+  for (const { host, key: declared } of notInFile) {
+    console.log(`\xB7 ${declared.secret} (for ${host}) isn't in this agent's .env${keyRequired(declared) ? "" : ". It's optional: tries run without it"}.`);
+  }
 }
 async function forgetKey(login, provider) {
   const { name } = PROVIDERS[provider];
@@ -24153,6 +24184,19 @@ async function tryOne(login, agentDir2, input2) {
   Your key is in this agent's .env file. Run \`npm run guild -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.` : `${started.body.error}
 ${keyHelp(provider)}
   3. Run \`npm run guild -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.`
+      );
+    }
+    if (started.body.sourceKeys?.length) {
+      let inFile = [];
+      try {
+        const fromFile = dotEnv(agentDir2);
+        inFile = started.body.sourceKeys.filter((name) => fromFile[name]);
+      } catch {
+      }
+      fail2(
+        inFile.length === started.body.sourceKeys.length ? `${started.body.error}
+  ${inFile.length === 1 ? "It's" : "They're"} in this agent's .env file: run \`npm run guild -- try --save-key\` to send ${inFile.length === 1 ? "it" : "them"} to Guild instead, then try again.` : `${started.body.error}
+  Or put ${started.body.sourceKeys.length === 1 ? "it" : "them"} in this agent's .env file and run \`npm run guild -- try --save-key\`, then try again.`
       );
     }
     fail2(started.body.error ?? `Guild couldn't start the try (${started.status}).`);
@@ -24308,13 +24352,13 @@ async function tryCommand(agentDir2, options) {
       await forgetKey(login, manifestProvider(loadManifest(agentDir2).manifest));
       return;
     }
-    const { manifest } = loadManifest(agentDir2);
+    const { raw, manifest } = loadManifest(agentDir2);
     if (options.follow) {
       await followCommand(login, agentDir2, manifest, options);
       return;
     }
     if (options.saveKey) {
-      await saveKey(login, agentDir2, manifestProvider(manifest));
+      await saveKey(login, agentDir2, raw, manifest);
       if (!options.brief && !options.all) return;
     }
     const briefs = chooseBriefs(agentDir2, options);
@@ -24357,7 +24401,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-02 (88e3b043)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-02 (9fb9ada9)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
