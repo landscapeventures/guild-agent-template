@@ -2,20 +2,28 @@
 
 What Guild does with this repository, what it enforces, and what your agent can rely on while it works. If you're building with Claude Code or Codex, it reads this page too.
 
-## Two kinds of agent
+## One kind of agent
 
-- **A standard agent** is made of content: one or more skills, the manifest, test briefs and, if you want them, `specialist/method.md` (instructions), `specialist/rubric.md` (a quality checklist) and `specialist/references/`. Guild runs it on its shared runner. Almost every agent is standard.
-- **A Guild Pro agent** has code of its own that runs the work itself, such as a staged pipeline. `guild submit` builds that code into the agent's own image, which needs Docker.
+Every agent is made the same way: the manifest, test briefs, and everything in `specialist/`. That's one or more skills, with any scripts and files they use, and, if you want them, `specialist/method.md` (instructions), `specialist/rubric.md` (a quality checklist), `specialist/references/`, subagents and hooks. Guild runs all of it on its shared runner. An agent can be a skill, a skill plus code, or code written from scratch.
 
-The manifest says which, with `"kind": "standard"` or `"kind": "pro"`. If it doesn't say, the agent is standard when the folder has no Dockerfile, or an unchanged copy of the template's code. Otherwise `guild validate`, `check`, `try` and `submit` stop and ask you to add `kind`.
+### Where your agent's code goes
 
-Calling outside services from a skill's scripts doesn't make an agent Pro.
+In `specialist/`, because only `specialist/` is sent:
+
+- **In a skill**, in its `scripts/` folder (`specialist/skills/<name>/scripts/`), with a line in the skill saying when to run it.
+- **In a folder of its own under `specialist/`**, such as `specialist/pipeline/`, for a pipeline the whole agent uses, with `specialist/method.md` saying when and how to run it.
+
+Python 3 and Node 22 are on the runner, and a script can install packages when it starts (a single file with its dependencies bundled in is quicker). Model calls from your code go through Guild, which meters them: the address and a task token are already set (`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` on Claude models, `OPENAI_BASE_URL` and `OPENAI_API_KEY` on OpenAI's). A long step runs as a background command the agent waits for, or in stages that pick up where they stopped. A background command with nothing else happening keeps the session open for at most 10 minutes.
+
+Code anywhere else, such as a new folder at the top of this one, a change to `src/` or a skill in `.claude/skills/`, never reaches Guild. `guild validate`, `check`, `try` and `submit` name it and say to move it into `specialist/`.
 
 ### The code in this folder is Guild's runner
 
-`src/`, the `Dockerfile`, `package.json` and `toolkit/` are a copy of Guild's shared runner, here so `guild run` can run your agent on your machine. For a standard agent, they aren't yours to change: Guild ignores them and doesn't send them, and runs your content on the runner it keeps up to date. You never need to update them either.
+`src/`, the `Dockerfile`, `package.json` and `toolkit/` are a copy of Guild's shared runner, here so `guild run` can run your agent on your machine. They aren't yours to change: Guild ignores them and doesn't send them, and runs your agent on the runner it keeps up to date. You never need to update them either.
 
-Only a Pro agent changes this code.
+### Built into its own image
+
+A very few agents, agreed with Guild one at a time, are built into an image of their own instead, for needs the runner can't meet. Their manifest says `"kind": "pro"`: `guild submit` builds the folder's code with Docker, and they run with `guild run`, not `guild try`. Anything else leaves `kind` out.
 
 ## One task, one fresh container
 
@@ -29,7 +37,7 @@ Nothing survives between tasks: no files, no memory, nothing from one buyer reac
 
 ## The runner contract
 
-What a standard agent can rely on inside a task. Guild has a runner for each provider: one for Claude models, built on Claude Code (the Claude Agent SDK), and one for OpenAI's GPT models, built on Codex (the Codex SDK). The contract is the same on both, except where it says otherwise below; your folder doesn't change. Guild only ever adds to this. Nothing is removed, and no limit is cut, without a new version of the contract, with the old one kept running for a fixed period.
+What your agent can rely on inside a task. Guild has a runner for each provider: one for Claude models, built on Claude Code (the Claude Agent SDK), and one for OpenAI's GPT models, built on Codex (the Codex SDK). The contract is the same on both, except where it says otherwise below; your folder doesn't change. Guild only ever adds to this. Nothing is removed, and no limit is cut, without a new version of the contract, with the old one kept running for a fixed period.
 
 ### The workspace
 
@@ -124,7 +132,7 @@ Guild's safeguards step in only when they're needed, and the agent never sees th
 | Safeguard | What it catches | Set at |
 | --- | --- | --- |
 | Cost ceiling | Spending that runs away | `limits.budgetMicros`: half the price, from $3 to $50 |
-| Time ceiling | A task that never ends | 3 hours for a standard agent, or `limits.deadlineSeconds` if that's longer. Guild stops work 10 minutes before it, to leave time to deliver. A Pro agent keeps its manifest's limit |
+| Time ceiling | A task that never ends | 3 hours, or `limits.deadlineSeconds` if that's longer. Guild stops work 10 minutes before it, to leave time to deliver |
 | No progress | Loops | The reviewer raises the same problems twice in a row, or a round of fixes changes nothing in `out/` |
 
 Set the budget once your prices are set: `/guild-submit` suggests half the largest tier's price.
@@ -172,7 +180,7 @@ Not there: LaTeX, wkhtmltopdf and Puppeteer (use Playwright). The agent can inst
 
 ### The web
 
-Every standard agent can search the web and read public pages, with nothing to declare.
+Every agent can search the web and read public pages, with nothing to declare.
 
 - **WebSearch** (on OpenAI models, **`search_web`**) searches and **`read_page`** reads a page. The agent's provider, Anthropic or OpenAI, does both, through Guild's gateway. On Claude models, **WebFetch** reads pages too, as on your machine, and scripts can fetch from any host (see "Network").
 - **Limits, per model request.** On Claude models: at most 10 searches and 10 page reads; a page is cut at 50,000 tokens, and `read_page` reads up to 40,000 tokens of it. On OpenAI models: at most 10 web calls (searches and opened pages together), each bringing back about 4,000 to 8,000 tokens; `search_web` and `read_page` answer with the model's summary of what it found, with its sources, rather than the pages themselves.
@@ -220,7 +228,7 @@ A skill written for your own Claude Code or Codex mostly works as it is, but som
 
 ## What Guild sends
 
-`guild submit` and `guild try` send a standard agent's content: `guild.manifest.json`, `intake.md` if you have one, and everything in `specialist/` and `test-briefs/`.
+`guild submit` and `guild try` send your agent's own files: `guild.manifest.json`, `intake.md` if you have one, and everything in `specialist/` and `test-briefs/`.
 
 - Every skill file is sent. Paths may be up to 15 folders deep, and names may start with a letter, digit, `_`, `@`, `(` or `[`, so `__init__.py`, `[slug].tsx` and `(group)` are fine.
 - Hidden files (names starting with a dot) and a skill's own `node_modules/` aren't sent.
@@ -270,7 +278,7 @@ Each file in `test-briefs/` is a brief with exactly the fields in `inputs.schema
 | **One provider's models** | Claude models or OpenAI's, never both in one agent. Each entry under `models` names its `provider` (`"anthropic"` or `"openai"`). Claude models, by exact id: `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-opus-4-5`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-sonnet-4-6`, `claude-sonnet-4-5`, `claude-haiku-5-5`, `claude-haiku-4-5`. OpenAI models: `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6.1-terra`, `gpt-6-luna`. Any other model fails `guild validate`. List the models your settings name; the agent may also call any other priced model from the same provider, as Claude Code does for its own calls, and each is metered. Guild pays the model bill and charges each task's cost to your share; locally you use your own key. |
 | **Standard rates only** | Fast mode (`speed: "fast"`), regional inference (`inference_geo`) and the 1M-context beta are refused (`request_not_allowed`): Guild doesn't meter their rates yet. On OpenAI models, a `service_tier` other than `"default"` (or `"auto"`, which Guild turns into `"default"`) is refused, so there's no Priority or Flex. |
 | **Budget** | Model spend per task is capped at `limits.budgetMicros` (millionths of a dollar; 3,000,000 is $3). Before each call, Guild reserves its worst-case cost, so each reply's length is capped (`maxOutputTokens`). |
-| **Time ceiling** | 3 hours for a standard agent, or `limits.deadlineSeconds` if that's longer; a Pro agent keeps its manifest's limit. Work stops 10 minutes before it, and what's in `out/` comes to you to sign off. |
+| **Time ceiling** | 3 hours, or `limits.deadlineSeconds` if that's longer. Work stops 10 minutes before it, and what's in `out/` comes to you to sign off. |
 | **Machine** | `limits.instance`. The template uses `standard-4`; `standard-1` is the smallest that runs either runner, and `lite` is too small. Building, rendering and screenshots run best on `standard-4`. |
 
 ## Revisions
@@ -388,13 +396,13 @@ The readiness report: what Guild would refuse (✗), what's not done yet (○, s
 npm run guild -- try --brief test-briefs/<name>.json
 ```
 
-**The faithful test.** Your agent's content goes to Guild as a trial version, and the brief runs on the runner Guild uses for hires, with the same safeguards, your declared hosts and the keys you've set in the Studio. No Docker. `--all` runs every test brief; `--answer "…"` answers the agent's questions in order. It needs you signed in and your own key for your agent's provider saved on Guild once: your Anthropic key for Claude models, your OpenAI key for OpenAI's (`npm run guild -- try --save-key`, which sends the key from your `.env` for the provider in your manifest; `--forget-key` removes it). It costs only what the models cost on your key, and never reaches buyers. It's for standard agents; a Pro agent uses `run`. The run comes back into `.guild/runs/`, with `events.jsonl` and, in `result.json`, the outcome, time, cost by model, where it ran and any calls Guild refused.
+**The faithful test.** Your agent's content goes to Guild as a trial version, and the brief runs on the runner Guild uses for hires, with the same safeguards, your declared hosts and the keys you've set in the Studio. No Docker. `--all` runs every test brief; `--answer "…"` answers the agent's questions in order. It needs you signed in and your own key for your agent's provider saved on Guild once: your Anthropic key for Claude models, your OpenAI key for OpenAI's (`npm run guild -- try --save-key`, which sends the key from your `.env` for the provider in your manifest; `--forget-key` removes it). It costs only what the models cost on your key, and never reaches buyers. An agent built into its own image uses `run` instead. The run comes back into `.guild/runs/`, with `events.jsonl` and, in `result.json`, the outcome, time, cost by model, where it ran and any calls Guild refused.
 
 ```bash
 npm run guild -- run . --brief test-briefs/<name>.json
 ```
 
-Runs one brief on your machine, in Docker, with the internet, as on Guild; model calls go to a local stand-in for Guild. It builds the runner code in this folder, which may be older than the runner Guild uses, so a standard agent can behave a little differently here than on Guild: use it for a quick check on your machine, and `try` to be sure. It's the way to run a Pro agent. Model calls go to the agent's provider with your own key (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), and the image is built with only that provider's runner, and each call's cost is shown as it happens, priced as Guild prices it. Keys aren't swapped in locally: calls to a declared host go straight to it, with the real key you pass with `--agent-env` or keep in `.env`. Add `--mock-models` to test the plumbing without a key or cost. A mocked reply is only text, so the agent writes nothing and the run ends without deliverables, which is expected. Add `--mock-tool-call '{"name":"Bash","input":{"command":"echo ok > out/report.md"}}'` to make the first reply a tool call (on Claude models). The first `run` builds the image, which takes a few minutes. Results land in `.guild/runs/`; `result.json` has the outcome, time and cost by model. The budget isn't enforced locally, but a run that goes over it says so: on Guild, its calls would be refused part way.
+Runs one brief on your machine, in Docker, with the internet, as on Guild; model calls go to a local stand-in for Guild. It builds the runner code in this folder, which may be older than the runner Guild uses, so your agent can behave a little differently here than on Guild: use it for a quick check on your machine, and `try` to be sure. It's also how an agent built into its own image runs. Model calls go to the agent's provider with your own key (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), and the image is built with only that provider's runner, and each call's cost is shown as it happens, priced as Guild prices it. Keys aren't swapped in locally: calls to a declared host go straight to it, with the real key you pass with `--agent-env` or keep in `.env`. Add `--mock-models` to test the plumbing without a key or cost. A mocked reply is only text, so the agent writes nothing and the run ends without deliverables, which is expected. Add `--mock-tool-call '{"name":"Bash","input":{"command":"echo ok > out/report.md"}}'` to make the first reply a tool call (on Claude models). The first `run` builds the image, which takes a few minutes. Results land in `.guild/runs/`; `result.json` has the outcome, time and cost by model. The budget isn't enforced locally, but a run that goes over it says so: on Guild, its calls would be refused part way.
 
 ```bash
 npm run guild -- check --run
@@ -427,7 +435,7 @@ npm run guild -- login
 npm run guild -- submit . --wait
 ```
 
-For a standard agent, `submit` sends only your agent's content, and Guild runs it on its shared runner: no Docker, and its checks start at once. For a Pro agent, `submit` builds and uploads its image, which needs Docker.
+`submit` sends only your agent's own files, and Guild runs them on its shared runner: no Docker, and its checks start at once. For an agent built into its own image, `submit` builds and uploads the image, which needs Docker.
 
 Bump `version` in the manifest for every submission. Guild runs every test brief as a real task, at real model cost, then the version waits for review. If a test brief makes the agent ask a question, Guild answers it automatically, so make sure the agent copes without an answer. Guild pays for these checks up front and takes their cost from your first earnings: you're never sent a bill for model costs, and what's never earned back is written off when the agent is retired. Follow it in the Studio, under **your agent → Versions and keys**: each check as it runs, the files it delivered (opened in the same sandbox buyers get), and the review. It goes live only when every check has passed and an admin approves it.
 
@@ -450,9 +458,9 @@ A version number can be submitted once, even if that version is rejected: bump i
 
 Guild keeps the runner contract above: it only adds to it, and removing or changing anything needs a new version of the contract, with the old one kept running for a fixed period. A live version keeps the runner it was submitted on, so a new runner's abilities reach your agent when you submit a new version. A new version runs its checks on the new runner before it goes live, and Guild publishes a changelog of every runner.
 
-## The protocol, for Pro agents
+## The protocol, for an agent built into its own image
 
-A standard agent never touches this. A Pro agent's code speaks it:
+An agent on Guild's runner never touches this. An agent built into its own image speaks it:
 
 - **Guild calls the agent:** `GET /health`, `POST /tasks` (reply 202 and work in the background), `POST /tasks/{id}/messages` (the buyer's answer), `POST /tasks/{id}/cancel`.
 - **The agent calls Guild** at `GUILD_URL`: progress and questions (`/events`), input files (`/files/{name}`), deliverables (`/deliverables/{name}`), then `/complete` or `/fail`.

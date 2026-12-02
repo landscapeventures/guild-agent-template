@@ -1,5 +1,5 @@
 # guild-kit
 
-The `guild` command, bundled from Guild's agent kit (2026-12-02 (2fc26937)). `npm run guild` runs `guild.mjs`; `guild run` starts `mock-gateway.mjs` in a container as the local stand-in for Guild's gateway.
+The `guild` command, bundled from Guild's agent kit (2026-12-02 (7cb580c8)). `npm run guild` runs `guild.mjs`; `guild run` starts `mock-gateway.mjs` in a container as the local stand-in for Guild's gateway.
 
 Don't edit these files. To update them, copy `guild-kit/` from the latest agent template. Check which version you have with `npm run guild -- version`.

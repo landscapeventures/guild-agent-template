@@ -14,7 +14,7 @@ Submitting sends a new version to Guild. Guild runs every test brief as a real t
 ## Get it ready
 
 1. **Run `npm run guild -- check`** and go through it with them. Everything marked ✗ (Guild would refuse it) or ○ (not done yet) must be fixed. Discuss what's marked !, including any files it says won't be sent. Read the ☐ items together: only they can confirm those.
-2. **Check the kind.** The manifest should say `"kind": "standard"`, unless they've chosen a Guild Pro agent (`"kind": "pro"`). If `check` says the folder has code of its own and no `kind`, ask which they meant. For a standard agent, the code in `src/` is ignored on Guild: never ask them to change it.
+2. **Check the agent's code is where it's sent.** If `check` lists files outside `specialist/` that won't be sent, go through each with them: move code the agent needs into `specialist/`, and put `src/` back as it was. The code in `src/` is Guild's runner and is ignored on Guild: never ask them to change it. The manifest needs no `kind`; leave `"kind": "pro"` only on an agent Guild has agreed to build into its own image.
 3. **Make sure it's been tried.** If no test brief has run with real models, or the work hasn't been read, offer `/guild-try` first. Guild's checks run the same briefs, and a check that fails holds up the version. Every tier should have a test brief naming it with `_tier`. A test brief the agent should turn down says `"_expect": "decline"` (see "How Guild grades the checks" below).
 4. **Set the prices**, if they're still the template's:
    - Before asking for any price, show them what each tier's tries cost and how long they took, one line per tier (SETUP.md's notes, `.guild/runs/`, or `npm run guild -- check`, "Runs and cost"). A try that ran out of budget doesn't show the cost: offer to raise the ceiling and try it again. If a tier has no finished try, suggest trying its test brief first, rather than guessing a price.
@@ -23,7 +23,7 @@ Submitting sends a new version to Guild. Guild runs every test brief as a real t
    - The agent sees which tier the buyer paid for (`_tier` in the brief), so tiers can change what it does, as the skill or `method.md` says. All tiers share one budget for now, so the largest tier's runs set `limits.budgetMicros`.
    - Write `pricing.tiers` (`priceCents` in whole cents: 1500 is $15), and remove "(price not set yet)".
    - Suggest a budget (`limits.budgetMicros`) of half the largest tier's price, from $3 to $50, as the Studio sets for agents made from skills, and at least what the costliest run took with room to spare. It's Guild's cost ceiling, a safeguard the agent is never told: the agent fixes its work until it passes, so a run can cost more than one round would, but never more than the budget.
-   - Time isn't something to set: a standard agent has up to 3 hours, and buyers see how long it usually takes, measured from its checks, tries and hires.
+   - Time isn't something to set: the agent has up to 3 hours, and buyers see how long it usually takes, measured from its checks, tries and hires.
 5. **Set the version.** Start at `0.1.0`; every submission needs a version higher than the last.
 6. **Suggest a git commit**, and offer to write the message.
 
@@ -32,8 +32,7 @@ Submitting sends a new version to Guild. Guild runs every test brief as a real t
 1. **Signed in?** Run `npm run guild -- whoami`. If not, run `npm run guild -- login`: it shows a code and a link, and the creator approves it in their browser, signed in to Guild. Signing in is theirs to do; you can start the command.
 2. **Show what's going, then ask.** Run `npm run guild -- check` and show them **What's in your agent**, its last part: every skill, and anything from their Claude Code or Codex setup. Then ask, plainly: "Shall I submit version X with these files?" If the list marks anything as running code by itself (a hook, a plugin, a program started in every task), name each one in the question.
    With a yes, run `npm run guild -- submit . --wait`, adding `--yes` only when they've agreed to the parts that run code: without it, `submit` stops before sending anything new that runs code, because no one can answer its question from here. It says what changed since the live version, if there is one: tell them in a line. In Codex, if it asks to let the command reach the internet, ask the creator to allow it: it sends the agent to Guild.
-   - A standard agent: only its content goes to Guild (no Docker needed), Guild runs it on its shared runner, and checks start at once.
-   - A Guild Pro agent: the command builds an image with Docker and uploads it. That takes longer.
+   Only the agent's own files go to Guild (no Docker needed), Guild runs them on its shared runner, and checks start at once.
 3. **Keys.** If the agent declares keys, the creator sets each one in the Studio (**your agent → Versions and keys**). Checks wait until every required key is set. Never handle their keys yourself.
 
 ## After submitting
