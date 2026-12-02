@@ -54,7 +54,7 @@ Ask this before writing the skill, even in the quick start: a source with a key 
 - How the agent calls it: a connection in `specialist/settings.json` (an API under `connections.apis` with `docs` saying how to use it, called with `call_api`; or a remote MCP server under `connections.services`; `docs/guild.md`, "Outside data sources"), or a script in the skill that calls the declared host, sending the key's environment variable as it is, in the declared place.
 - **A line on citing sources**, in the skill or `method.md`, if the work says where its facts come from: "Cite the original source of each fact (the registry, the company's own site, the data provider behind a lookup), never the service that only fetched it for you." Ask the creator which services only fetch.
 - A note in SETUP.md for each source: optional or not, and what they said about using it in paid work.
-- Explain the key rules in a sentence: keys never go in the repository or the chat; locally they're kept in `.env`, which git ignores; on Guild they're set once in the Studio, and the agent only ever sees a stand-in. When they're ready to make or give a key, follow `service-key.md`.
+- Explain the key rules in a sentence: keys never go in the repository or the chat; locally they're kept in `.env`, which git ignores; on Guild they're sent once from `.env` (`guild try --save-key`) or set in the Studio, and the agent only ever sees a stand-in. When they're ready to make or give a key, follow `service-key.md`.
 
 ### The steps
 

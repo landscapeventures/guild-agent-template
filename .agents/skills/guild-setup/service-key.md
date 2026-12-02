@@ -23,15 +23,14 @@ Runs on their machine (`guild run`) read it from `.env`. If they paste the key i
 
 ## Giving it to Guild
 
-On Guild the key is kept apart from the agent: sealed, set once on the agent's page in the Studio, and never shown again. The agent sees only a stand-in, and Guild puts the real key into its calls to that service. Say that in a sentence or two.
+On Guild the key is kept apart from the agent: sealed, kept with the agent on Guild, and never shown again. The agent sees only a stand-in, and Guild puts the real key into its calls to that service. Say that in a sentence or two.
 
-The Studio shows the box for a key only once Guild has seen a version of the agent that uses it, so the order is:
+Give it to Guild before the first try, from `.env`:
 
-1. Run the first try as usual (`/guild-try`). Guild stops it before anything runs, says which key it needs and prints the link to the agent's page in the Studio. Nothing is spent, and it doesn't count towards the day's tries.
-2. Give them that link and say: "Open this, find the key for the registry under Keys, paste it in and press Save. Then tell me." They copy it from `.env` (step 2 above opens it).
-3. Try again.
+1. Ask first: "Shall I send the key for the registry to Guild now? Guild seals it, adds it only to your agent's calls to that service, and never shows it again." With a yes, run `npm run guild -- try --save-key`. It sends their model key too if it's in `.env`, and every key the agent declares that's there, and says which declared keys it didn't find.
+2. If it says Guild doesn't have an agent of that name yet, the agent hasn't been started on Guild: run the first try as usual (`/guild-try`). Guild stops it before anything runs, says which key it needs and prints the link to the agent's page in the Studio. Nothing is spent, and it doesn't count towards the day's tries. Then run `--save-key` again, or give them the link and say: "Open this, find the key for the registry under Keys, paste it in and press Save. Then tell me."
 
-Never send them to the Studio for it before that first try: the box isn't there yet. If they change the key later, they replace it on the same page.
+Once it's saved, the key shows on the agent's page in the Studio, under Keys, where they can replace or revoke it. If they change the key later, they replace it in `.env` and run `--save-key` again, or replace it there.
 
 ## An optional key
 
