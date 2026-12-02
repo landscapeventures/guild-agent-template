@@ -18,6 +18,44 @@ The most valuable part. If they brought a skill, it's this step already: go to s
 
 **Listen for**: the one job (push back gently if it's three jobs: "Which one would you start with?") and the edge over a general model. That edge is what the skill must deliver, so note it in SETUP.md.
 
+### Where the information comes from
+
+Ask this before writing the skill, even in the quick start: a source with a key changes how the skill is written, and some ways of taking a key Guild can't do yet.
+
+**Ask**
+- **(quick)** Where does the information for this work come from? A database, an API, a registry, prices, your own data? (Public web pages need nothing: the agent can search them and read them.)
+- For each source that needs an account or a key, one question at a time:
+  - Which service is it?
+  - Do you have an account with it, and a key? (If not, they can make one later, before the first try: `service-key.md` beside this file.)
+  - May you use what it gives you in work you sell? Many data services' terms limit that. Ask them to check their plan's terms; never decide it for them.
+  - Could the agent still do the job without it, if the key isn't set? (That makes it an optional key.)
+
+**Before any code calls it**
+- With their yes, read the service's documentation together and keep notes in `research/`: what it returns, what each call costs, its limits, and how it takes its key. If it has setup steps of its own (installing its command-line tool, signing in on this machine), note that they don't apply on Guild: the agent calls the service directly, and Guild adds the key.
+- Find how it takes its key, and say in a sentence what that means on Guild:
+
+  | How the service takes its key | On Guild |
+  | --- | --- |
+  | In a header (`Authorization: Bearer …`, `X-Api-Key: …`), a query parameter, or a username and password (basic auth) | Works |
+  | Signing in on the service's own page (OAuth, such as Mobbin's MCP server) | Works: the creator connects it in the Studio |
+  | In the body of the request (a JSON or form field) | Not yet. Look in its documentation for a header or query option: many services offer one |
+  | An ID and a secret swapped for a token (OAuth client credentials, such as the European Patent Office's OPS) | Not yet |
+  | Signed requests (HMAC, AWS Signature Version 4) | Not yet |
+
+  If it's one Guild can't do yet, say so now, before any code is written around it, and note it in SETUP.md: the agent does without that source, or waits. Never write code that signs requests or swaps a secret for a token itself: on Guild the agent never holds the real key, so it can't.
+- **One way in per service.** Guild adds one key to every call to a host, always in the same place. If a service's API and its MCP server take the key differently (one in its own header, the other as `Authorization: Bearer`), choose one for the agent and use only that.
+
+**Writes**, with the skill:
+- Each outside service that needs a key, under `network.hosts`:
+  - the `host`, and a plain `purpose` (Guild's reviewers see it; buyers never see hosts or purposes);
+  - `key`, with `secret` (the environment variable's name, such as `REGISTRY_API_KEY`), `in` (`header`, `query` or `basic`) and `name` (the header or parameter). For a service the creator signs in to rather than pastes a key for: `"in": "header", "name": "Authorization", "oauth": { "url": "<the server's address>" }`, with `"keyPrefix": "Bearer "` on its connection (see "A service you sign in to" in docs/guild.md);
+  - **`maxCallsPerTask`**: about what one task at the largest tier needs, with some room for retries (it defaults to 1,000). When a task reaches it, Guild refuses further calls to that host, so the skill should say what to do with what it has. A low limit also stops a brief from talking the agent into spending the creator's credit;
+  - `"required": false` if the agent can do without it.
+- How the agent calls it: a connection in `specialist/settings.json` (an API under `connections.apis` with `docs` saying how to use it, called with `call_api`; or a remote MCP server under `connections.services`; `docs/guild.md`, "Outside data sources"), or a script in the skill that calls the declared host, sending the key's environment variable as it is, in the declared place.
+- **A line on citing sources**, in the skill or `method.md`, if the work says where its facts come from: "Cite the original source of each fact (the registry, the company's own site, the data provider behind a lookup), never the service that only fetched it for you." Ask the creator which services only fetch.
+- A note in SETUP.md for each source: optional or not, and what they said about using it in paid work.
+- Explain the key rules in a sentence: keys never go in the repository or the chat; locally they're kept in `.env`, which git ignores; on Guild they're set once in the Studio, and the agent only ever sees a stand-in. When they're ready to make or give a key, follow `service-key.md`.
+
 ### The steps
 
 **Ask**
@@ -68,7 +106,7 @@ Only where the skill relies on something a task doesn't have. Read it against th
 - **AskUserQuestion, or waiting for approval**: there's no one there. The agent decides, states its assumption and carries on. `ask_buyer` is for a question that changes the result: one question of 5 to 500 characters, early. The deadline pauses while it waits, for up to 24 hours, and in Guild's checks no one answers.
 - **WebSearch, "look it up"**: works, with nothing to declare (on OpenAI models it's called `search_web`). Searches go to the agent's provider, so the skill should keep the buyer's private details out of them.
 - **WebFetch, "fetch this URL"**: works on Claude models. On OpenAI models `read_page` does the same through Guild: if the skill names WebFetch, map it in `method.md`.
-- **A script that calls a service or downloads a file** (`curl`, `fetch`, `requests`): works. If the service needs a key, declare its host with the key (step "Connections").
+- **A script that calls a service or downloads a file** (`curl`, `fetch`, `requests`): works. If the service needs a key, declare its host with the key (step 1, "Where the information comes from").
 - **git**: works in the workspace.
 - **Paths** under `~/.claude`, `~/.codex` or the creator's folders: on Guild the skill is at `.claude/skills/<name>/`, relative to the workspace, with `brief.json`, `input/`, `references/` and `out/` beside it.
 - **Installing packages**: works, but what's on the runner is quicker. ffmpeg, LibreOffice, pandoc, poppler, ImageMagick, curl, wget and git are there, and Python has requests and httpx; LaTeX and wkhtmltopdf aren't (`docs/guild.md`, "Software on the runner").
@@ -213,21 +251,6 @@ Offer these once the four steps are done, one at a time, only where they'd help 
 ### Examples of excellent work
 
 If the skill doesn't carry its own: files in `specialist/references/`, small and plain where possible, each with a short note on what makes it excellent and when it's relevant. Only what the creator has the right to use. Label counter-examples clearly.
-
-### Connections
-
-**Ask**
-- Does the work need information a model doesn't have: a database, an API, registries, prices, your own data? (Public web pages need no connection: the agent can search and read them.)
-- For each: which service, do you have an account and key, and may you use and resell what you build from it?
-- Could the agent do without it if the key isn't set (an optional key)?
-
-If they want to explore what a service can do first, read its documentation together and keep notes in `research/`.
-
-**Writes**
-- Each outside service that needs a key, under `network.hosts`: the `host`, a plain `purpose` (Guild's reviewers see it; buyers never see hosts or purposes), and if it needs a key, `key` with `secret` (the environment variable's name), `in` (`header`, `query` or `basic`), `name` (the header or parameter), or for a service the creator signs in to rather than pastes a key for (OAuth, such as Mobbin's MCP server), `"in": "header", "name": "Authorization", "oauth": { "url": "<the server's address>" }` with `"keyPrefix": "Bearer "` on its connection (see "A service you sign in to" in docs/guild.md), **`maxCallsPerTask`** set to about what one task needs (it defaults to 1,000; a low limit stops a brief from talking the agent into spending the creator's credit), and `"required": false` if the agent can do without it.
-- Either a connection in `specialist/settings.json` (an API under `connections.apis` with `docs` saying how to use it, called with `call_api`; or a remote MCP server under `connections.services`; `docs/guild.md`, "Outside data sources"), or a script in the skill that calls the declared host, sending the key's environment variable as it is, in the declared place. Neither makes the agent Pro.
-- Explain the key rules in a sentence: keys never go in the repository; locally they're kept in `.env` (which git ignores) or passed with `--agent-env NAME=value`; on Guild they set them in the Studio after submitting, and the agent only ever sees a stand-in.
-- Web search and reading public pages need no host. Declare a host only for a service the agent or a script calls with a key.
 
 ### What the brief chat asks about (intake.md)
 
