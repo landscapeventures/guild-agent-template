@@ -714,7 +714,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
     const services = serviceServers(specialist);
     const home = codexHomes(workdir).work;
     const codex = await codexWith({
-      instructions: await agentInstructions(specialist, "codex"),
+      instructions: await agentInstructions(specialist, "codex", workdir),
       servers: { ...tools.config, ...services.config },
       env: services.env,
       home,

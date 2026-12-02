@@ -174,7 +174,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
         maxTurns: steps,
         abortController: abort,
         ...(resume ? { resume } : {}),
-        systemPrompt: { type: "preset", preset: "claude_code", append: await agentInstructions(specialist, "claude") },
+        systemPrompt: { type: "preset", preset: "claude_code", append: await agentInstructions(specialist, "claude", workdir) },
         // The workspace's own Claude Code files load as a project's do on the creator's machine:
         // CLAUDE.md, and .claude/ with skills, subagents, commands, hooks and settings.json, all
         // from the agent's folder (src/method.ts). Never user settings (~/.claude): they aren't
