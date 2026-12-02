@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-02 (9fb9ada9). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-02 (c6c6c1a7). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -21003,8 +21003,12 @@ var keyName = external_exports.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/, "Use cap
 });
 var hostKey = external_exports.object({
   secret: keyName,
-  in: external_exports.enum(["header", "query", "basic"]),
-  /** The header or query parameter that carries the key. Not used for basic auth. */
+  /**
+   * Where the key goes: a header, a query parameter, basic auth, or (GLD-402) a top-level field of
+   * the request body, when the body is a JSON object or a form.
+   */
+  in: external_exports.enum(["header", "query", "basic", "body"]),
+  /** The header, query parameter or body field that carries the key. Not used for basic auth. */
   name: external_exports.string().min(1).max(100).optional(),
   maxCallsPerTask: external_exports.int().min(1).max(1e4).optional(),
   /**
@@ -21028,8 +21032,11 @@ var hostKey = external_exports.object({
     return;
   }
   if (!key.name) {
-    ctx.addIssue({ code: "custom", path: ["name"], message: `Say which ${key.in === "header" ? "header" : "query parameter"} carries the key.` });
+    ctx.addIssue({ code: "custom", path: ["name"], message: `Say which ${{ header: "header", query: "query parameter", body: "field of the request body" }[key.in]} carries the key.` });
     return;
+  }
+  if (key.in === "body" && !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(key.name)) {
+    ctx.addIssue({ code: "custom", path: ["name"], message: "Use the name of a top-level field of the body, such as api_key: letters, digits, _, . and -." });
   }
   if (key.in === "header") {
     if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(key.name)) ctx.addIssue({ code: "custom", path: ["name"], message: "That isn't a valid header name." });
@@ -21442,7 +21449,7 @@ function settingsIssues(settings, manifest) {
         issues.push({ path: `connections.services.${index}.keyPrefix`, message: `${host} has no key under network.hosts in the manifest, so there's no key to put after keyPrefix: declare the host with its key, or leave keyPrefix out.` });
       }
     } else if (declared.key.in !== "header") {
-      issues.push({ path: `connections.services.${index}.url`, message: `${host}'s key goes in ${declared.key.in === "query" ? "the address" : "basic sign-in"}; a service needs it in a header.` });
+      issues.push({ path: `connections.services.${index}.url`, message: `${host}'s key goes in ${{ query: "the address", basic: "basic sign-in", body: "the request body" }[declared.key.in]}; a service needs it in a header.` });
     } else if (declared.key.oauth && service.keyPrefix !== BEARER) {
       issues.push({ path: `connections.services.${index}.keyPrefix`, message: `${host} is signed in to, so its token goes as "Bearer ": set keyPrefix to "Bearer ".` });
     }
@@ -23014,7 +23021,7 @@ function authStyles(ctx) {
       ctx.add(
         "warn",
         "Guild's rules",
-        `${path} ${what} (\`${match[0]}\`). Guild can't do that yet: your agent never holds the real key, only a stand-in, so it can't sign with it or swap it. Look in the service's documentation for a key it takes in a header, a query parameter or basic auth, or have the agent do without that source for now.`
+        `${path} ${what} (\`${match[0]}\`). Guild can't do that yet: your agent never holds the real key, only a stand-in, so it can't sign with it or swap it. Look in the service's documentation for a key it takes in a header, a query parameter, basic auth or a field of a JSON or form body, or have the agent do without that source for now.`
       );
     }
   }
@@ -23039,27 +23046,37 @@ function keyProperties(code, secret) {
   const property = new RegExp(String.raw`["']?([A-Za-z_][\w-]*)["']?\s*:\s*[^,\n{}]*?${env}`, "g");
   return [...code.matchAll(property)].map((match) => match[1]);
 }
+function placeName(key) {
+  return key.in === "header" ? `the ${key.name} header` : key.in === "query" ? `the ${key.name} query parameter` : `the ${key.name} field of the body`;
+}
 function keyOutOfPlace(ctx, m) {
   const code = ctx.code.filter(({ path }) => path.startsWith("specialist/"));
   for (const { host, key } of declaredKeys(m)) {
     if (key.in === "basic" || !key.name) continue;
     for (const { path, text: text2 } of code) {
       const body = withoutComments(text2);
-      if (keyInBody(body, key.secret)) {
+      if (key.in === "body") {
+        if (keyInBody(body, key.secret)) {
+          ctx.add(
+            "tip",
+            "Guild's rules",
+            `${path} sends ${key.secret} in the body to ${host}. Guild swaps it in only when the body is JSON or a form with a matching Content-Type, the ${key.name} field holds exactly ${key.secret} and nothing else, once, and (in JSON) that field comes first.`
+          );
+        }
+      } else if (keyInBody(body, key.secret)) {
         ctx.add(
           "warn",
           "Guild's rules",
-          `${path} sends ${key.secret} in the body of a request to ${host}. Guild adds a key only in its declared place (here the ${key.name} ${key.in === "header" ? "header" : "query parameter"}) and refuses a stand-in in a body (key_not_allowed). If the service takes its key only in the body, Guild can't do that yet: look in its documentation for a header or query option.`
+          `${path} sends ${key.secret} in the body of a request to ${host}, but the manifest declares it in ${placeName(key)}. Guild adds a key only in its declared place and refuses a stand-in anywhere else (key_not_allowed). If the service takes its key only in the body, declare it there instead: "in": "body", "name": "<the field>".`
         );
       }
       for (const property of new Set(keyProperties(body, key.secret))) {
         if (property.toLowerCase() === key.name.toLowerCase()) continue;
-        const declaredWhere = `the ${key.name} ${key.in === "header" ? "header" : "query parameter"}`;
         const headerLike = /^(authorization|x-[\w-]+|[\w]+-[\w-]+)$/i.test(property);
         ctx.add(
           "warn",
           "Guild's rules",
-          headerLike ? `${path} sends ${key.secret} in the ${property} header, but the manifest declares it in ${declaredWhere} on ${host}. Guild adds a key in one place per host and refuses a stand-in anywhere else (key_not_allowed). If the service takes its key both ways (say an API and its MCP server), choose one and use only that.` : `${path} sends ${key.secret} as \`${property}\`, but the manifest declares it in ${declaredWhere} on ${host}. Guild refuses a stand-in anywhere but its declared place (key_not_allowed). If the service takes its key only in the body of the request, Guild can't do that yet: look in its documentation for a header or query option.`
+          headerLike ? `${path} sends ${key.secret} in the ${property} header, but the manifest declares it in ${placeName(key)} on ${host}. Guild adds a key in one place per host and refuses a stand-in anywhere else (key_not_allowed). If the service takes its key both ways (say an API and its MCP server), choose one and use only that.` : `${path} sends ${key.secret} as \`${property}\`, but the manifest declares it in ${placeName(key)} on ${host}. Guild refuses a stand-in anywhere but its declared place (key_not_allowed). If the service takes its key in that field of the body, declare it there: "in": "body", "name": "${property}".`
         );
       }
     }
@@ -24401,7 +24418,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-02 (9fb9ada9)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-02 (c6c6c1a7)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
