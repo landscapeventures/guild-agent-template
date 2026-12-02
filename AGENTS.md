@@ -31,7 +31,7 @@ The same holds in Claude Code and Codex, and in every build skill.
 
 ## What an agent is made of
 
-A standard agent is content, run on Guild's shared runner:
+An agent is content, plus any code it needs, run on Guild's shared runner:
 
 | | Where it lives | |
 | --- | --- | --- |
@@ -49,12 +49,24 @@ An agent made from a skill is **just the skill** unless the creator chooses more
 
 Going deeper, when it helps: connections to outside data (`network.hosts`, connections in `specialist/settings.json`), what the brief chat asks about (`intake.md`), and models and limits. `docs/anatomy.md` explains every layer, and which matter most.
 
-## Two kinds of agent, and the code in this folder
+## One kind of agent, and where its code goes
 
-- **Standard** (almost every agent): the content above. `"kind": "standard"` in the manifest.
-- **Guild Pro**: code of its own that runs the work itself, such as a staged pipeline, built into its own image. `"kind": "pro"`.
+Every Guild agent is the same kind: everything in `specialist/` is sent and runs on Guild's runner, with `guild try`, Guild's reviewer, the safeguards and every runner improvement. An agent can be a skill, a skill plus code, or code written with the creator from an interview. There's no "Guild Pro" agent any more, so never offer one or call anything that (Guild's decision 082).
 
-`src/`, the `Dockerfile`, `package.json`, `package-lock.json` and `toolkit/` are a copy of **Guild's runner**. For a standard agent they're ignored on Guild and never sent, and the creator never needs to update them. **Never change them, or suggest changing them, unless the creator has chosen a Pro agent.** If the work seems to need code, look first for a script inside a skill (Python 3 and Node are on the runner), a connection, or a step in `method.md`. Code the agent runs goes in a skill's folder (`specialist/skills/<name>/scripts/`), with a line in the skill saying when to run it: only `specialist/` is sent, so code anywhere else never reaches Guild, and `guild validate` names it. Calling outside services from a skill's scripts doesn't make an agent Pro.
+**When the work needs code, write it, in `specialist/`.** A fixed, repeatable flow (fetch, check, calculate, render) is often surer as code than as instructions, and nothing stops you adding it. Put it:
+- in a skill's `scripts/` folder (`specialist/skills/<name>/scripts/`), with a line in the skill saying when to run it; or
+- in a folder of its own under `specialist/` (such as `specialist/pipeline/`) for a pipeline the whole agent uses, with `specialist/method.md` saying when and how to run it.
+
+Subagents, hooks and Claude Code or Codex settings go in `specialist/` too (`docs/guild.md`, "Tools"). What code can count on:
+- Python 3 and Node 22 are on the runner. A script can install packages when it starts, but one file with its dependencies bundled in is quicker and surer.
+- Model calls from code go through Guild with the address and token already set (`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY`, or OpenAI's), so they're metered. Never put a key or an address in the code.
+- A long step runs as a background command the agent waits for, or in stages that can pick up where they stopped. A background command with nothing else happening keeps the session open for at most 10 minutes.
+
+Code anywhere else in this folder (a new folder at the top, a change to `src/`, a skill in `.claude/skills/`) is never sent, and `guild validate` and `check` name it. Source you build from (TypeScript, say) can live outside `specialist/`, as long as what runs is built into it.
+
+`src/`, the `Dockerfile`, `package.json`, `package-lock.json` and `toolkit/` are a copy of **Guild's runner**, kept here only so `guild run` can run the agent on this machine. Guild always runs its own copy, so changes to them are never used. **Never change them, or suggest changing them**, and the creator never needs to update them.
+
+**If the creator asks for its own image, a Dockerfile or Docker:** don't build one. Explain that Guild runs every agent on its runner. Anything a Dockerfile would install can be installed by a script when a task starts, or shipped as a file in the skill. A separate image is a rare exception that Guild agrees to for one agent, for needs the runner can't meet, and the creator asks Guild for it. An agent already built that way says `"kind": "pro"` in its manifest: leave that line as it is.
 
 ## What the agent can rely on
 
@@ -67,7 +79,7 @@ The runner contract is in `docs/guild.md` ("The runner contract"). Read it befor
 - **Tools, on OpenAI models:** Codex's own: the shell (with long-running commands), `apply_patch` for editing files, `view_image`, a plan, goals, a timer, Codex's bundled skills and subagents (any OpenAI model Guild prices, metered like the agent's calls). Web search is `search_web`; Codex's own web search and image generation aren't offered through Guild's gateway. The agent can bring an `AGENTS.md`, subagent roles (`codex-agents/<role>.toml`), hooks (`codex-hooks.json`) and plugins in `specialist/` (`docs/guild.md`, "Tools"); an `AGENTS.md` in the workspace is never read.
 - **Tools on both:** `read_page` (Guild's tool for reading a public web page), `ask_buyer`, `call_api` for connected APIs, and connected MCP services.
 - **Questions:** `ask_buyer`, one question of 5 to 500 characters, at most `questions.max`. The deadline pauses while it waits, for up to 24 hours (then the task ends unfinished), and in Guild's checks no one answers.
-- **Safeguards, not targets:** the agent isn't told its limits and works as it would in the creator's own Claude Code or Codex. Guild's safeguards step in only when needed: a cost ceiling (`limits.budgetMicros`, half the price), a time ceiling (3 hours for a standard agent) and no progress (the same problems twice in a row, or a round of fixes that changes nothing). Then what's in `out/` goes to the creator's sign-off with the reviewer's last notes; nothing is thrown away. Steps per session (`maxTurns`) and reply length (`maxOutputTokens`) are technical limits that never end a task. **Never write timelines, minute or step counts, or "finish by" guidance into a skill or `method.md`.**
+- **Safeguards, not targets:** the agent isn't told its limits and works as it would in the creator's own Claude Code or Codex. Guild's safeguards step in only when needed: a cost ceiling (`limits.budgetMicros`, half the price), a time ceiling (3 hours) and no progress (the same problems twice in a row, or a round of fixes that changes nothing). Then what's in `out/` goes to the creator's sign-off with the reviewer's last notes; nothing is thrown away. Steps per session (`maxTurns`) and reply length (`maxOutputTokens`) are technical limits that never end a task. **Never write timelines, minute or step counts, or "finish by" guidance into a skill or `method.md`.**
 - **Reviewer:** a separate session that reads the work. On Claude models it can only read files (Read, Glob, Grep), with up to 80 steps: it can't run commands, unzip files, render pages or recompute figures. On OpenAI models it reads with shell commands but must change nothing, and `out/` is put back as it was after. Either way, anything a rubric asks it to measure must already be written in `out/`.
 - **Software:** Node 22; Python 3 with pypdf, pdfplumber, PyMuPDF, reportlab, python-docx, openpyxl, python-pptx, pandas, matplotlib, Pillow, requests, httpx, BeautifulSoup and defusedxml; React, Motion, TypeScript, esbuild, the Tailwind CLI, pptxgenjs, docx, pdf-lib, sharp, react-icons and Playwright with headless Chromium; ffmpeg; LibreOffice without a screen (`soffice --headless --convert-to pdf`); pandoc; poppler and qpdf; ImageMagick (`magick`, no PDFs); curl and wget; git; Liberation and DejaVu fonts. No LaTeX, wkhtmltopdf or Puppeteer; the agent can install packages, but what's installed is quicker.
 - **The web:** WebSearch (on OpenAI models, `search_web`) and `read_page`, with nothing to declare, and on Claude models WebFetch. The agent's provider (Anthropic or OpenAI) searches and reads, through Guild; at most 10 searches and 10 page reads per model request on Claude models, and 10 web calls in all on OpenAI models, where `search_web` and `read_page` answer with a summary and its sources. A search costs $0.01 plus its result tokens, a page read its tokens, from the task's budget. Searches can carry words from the brief, so skills must keep the buyer's private details out of them.
@@ -87,7 +99,7 @@ The runner contract is in `docs/guild.md` ("The runner contract"). Read it befor
 | `intake.md` | Optional, for an agent with the brief chat: what it should find out from buyers (never how the work is done) |
 | `research/` | The creator's research and planning notes. Committed, never part of the agent |
 | `material/` | The creator's raw material for the setup to read: past work, checklists, skills, notes. Ignored by git and never in the agent |
-| `src/`, `Dockerfile`, `package.json`, `toolkit/` | Guild's runner. Not the creator's to change for a standard agent, and ignored on Guild |
+| `src/`, `Dockerfile`, `package.json`, `toolkit/` | Guild's runner, for running the agent on this machine. Never changed, and ignored on Guild |
 | `guild-kit/` | The `guild` command, bundled from Guild. Don't edit it |
 | `.claude/skills/`, `.agents/skills/` | This repository's skills for building the agent (`/guild-setup`, `/guild-try`, `/guild-submit`): the same files, for Claude Code and for Codex. Not the agent's skills |
 | `AGENTS.md`, `CLAUDE.md` | These instructions, for Codex and Claude Code (`CLAUDE.md` reads `AGENTS.md`) |
@@ -116,10 +128,10 @@ An older agent may also have `specialist/instructions.md`, its standards and voi
 
 ## Commands
 
-- Where it's got to: `npm run guild -- check`. What Guild would refuse (✗), not done yet (○), worth fixing (!), and what only the creator can check (☐), with runs and cost, the agent's kind, and files that won't be sent. The terminal shows each section's first few items; `.guild/readiness.md` has everything. It calls no models.
+- Where it's got to: `npm run guild -- check`. What Guild would refuse (✗), not done yet (○), worth fixing (!), and what only the creator can check (☐), with runs and cost, and files that won't be sent. The terminal shows each section's first few items; `.guild/readiness.md` has everything. It calls no models.
 - Check the manifest and test briefs: `npm run guild -- validate .`
-- **Try a test brief on Guild**, the faithful test, on the runner Guild uses for hires, without Docker: `npm run guild -- try --brief test-briefs/<name>.json`, or `npm run guild -- try --all` for every one. For standard agents, on Claude or OpenAI models. It uses the creator's own key for the agent's provider (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), saved on Guild once with `npm run guild -- try --save-key`, which reads the provider from the manifest (ask before sending it). The run comes back into `.guild/runs/<run>/`.
-- Run one test brief in a container on this machine, for a quick local check or for a Pro agent (needs Docker): `npm run guild -- run . --brief test-briefs/<name>.json`. It builds this folder's copy of the runner, which may be older than Guild's. Every brief, with the report updated: `npm run guild -- check --run`. These use the creator's own key for the agent's provider (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), so ask first (`/guild-try` does); `run --mock-models` tests the plumbing for free.
+- **Try a test brief on Guild**, the faithful test, on the runner Guild uses for hires, without Docker: `npm run guild -- try --brief test-briefs/<name>.json`, or `npm run guild -- try --all` for every one. On Claude or OpenAI models. It uses the creator's own key for the agent's provider (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), saved on Guild once with `npm run guild -- try --save-key`, which reads the provider from the manifest (ask before sending it). The run comes back into `.guild/runs/<run>/`.
+- Run one test brief in a container on this machine, for a quick local check (needs Docker): `npm run guild -- run . --brief test-briefs/<name>.json`. It builds this folder's copy of the runner, which may be older than Guild's. Every brief, with the report updated: `npm run guild -- check --run`. These use the creator's own key for the agent's provider (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), so ask first (`/guild-try` does); `run --mock-models` tests the plumbing for free.
 - Try the brief chat, if the agent has it: `npm run guild -- intake . --paste <notes-file>` runs one turn with the notes as the buyer's first message.
 - Connect this copy to its agent on Guild, with the code from the agent's page in the Studio: `npm run guild -- connect <code>`. It signs in and remembers the agent in `.guild/connection.json`. From then on `check` and `run` report how the agent is getting on to its Studio page (which parts are done, runs, time and cost; never the skill's text), so the creator can follow along there. Set `GUILD_NO_REPORTS=1` to stop that.
 - Sign in, submit and follow the checks: `npm run guild -- login`, `npm run guild -- submit . --wait`, `npm run guild -- status <version-id>` (`/guild-submit` walks through them).

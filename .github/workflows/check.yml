@@ -28,17 +28,18 @@ jobs:
       - name: A fresh copy passes guild validate
         run: npm run guild -- validate .
 
-      # Older copies have no "kind" in their manifest: they stay standard agents only while the
-      # guild command knows this version of the template's code (template-code.ts in Guild).
+      # A fresh copy's runner code must be known to the guild command as a whole (template-code.ts in
+      # Guild), or validate lists Guild's own code as changed and not sent (decision 082).
       - name: The bundled guild command knows this template's code
         run: |
           copy="$(mktemp -d)"
           git archive HEAD | tar -x -C "$copy"
-          node -e 'const f=process.argv[1]; const m=JSON.parse(require("fs").readFileSync(f,"utf8")); delete m.kind; require("fs").writeFileSync(f, JSON.stringify(m, null, 2));' "$copy/guild.manifest.json"
-          (cd "$copy" && node guild-kit/guild.mjs validate .) || {
+          out="$(cd "$copy" && node guild-kit/guild.mjs validate .)"
+          echo "$out"
+          if echo "$out" | grep -q "in Guild's own code"; then
             echo "::error::The template's code (src/, package.json, package-lock.json, toolkit/) isn't known to guild-kit. Add its fingerprint to packages/kit/src/template-code.ts in Guild (scripts/publish-runner.ts prints the line), merge that, then rebundle guild-kit here from Guild main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/guild-kit"
             exit 1
-          }
+          fi
 
       # guild validate names code a creator's coding agent changed or added outside specialist/
       # (GLD-388), so it must know each of the template's own code files, unchanged, by itself. A

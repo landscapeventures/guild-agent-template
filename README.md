@@ -33,9 +33,9 @@ Then `/guild-try` (the guild-try skill in Codex) runs your test briefs and reads
 
 ## The code in this folder is Guild's
 
-`src/`, the `Dockerfile`, `package.json` and `toolkit/` are a copy of Guild's shared runner, kept here so `npm run guild -- run` can run your agent on your machine. Guild ignores them for a standard agent and doesn't send them: it runs your skills on the runner it maintains. Don't change them, and you never need to update them.
+`src/`, the `Dockerfile`, `package.json` and `toolkit/` are a copy of Guild's shared runner, kept here so `npm run guild -- run` can run your agent on your machine. Guild ignores them and doesn't send them: it runs everything in `specialist/` on the runner it maintains. Don't change them, and you never need to update them.
 
-Only a **Guild Pro agent**, with code of its own that runs the work itself, changes the code. It says `"kind": "pro"` in the manifest, and `guild submit` builds it into its own image with Docker. A standard agent can say `"kind": "standard"`.
+If your agent needs code of its own, such as a script or a whole pipeline, it goes in `specialist/` too: in a skill's `scripts/` folder, or a folder of its own there, with the skill or `specialist/method.md` saying when to run it. Code anywhere else isn't sent, and `npm run guild -- validate .` tells you if it finds any.
 
 ## How a task runs
 

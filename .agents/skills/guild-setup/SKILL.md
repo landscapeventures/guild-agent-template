@@ -15,13 +15,13 @@ Read these before you start, if you haven't this session: `AGENTS.md` (what must
 
 ## What you're building
 
-A standard agent: a skill, the listing and test briefs, run on Guild's shared runner. Work through them in order, but follow the creator: one good walkthrough of a past job often fills the skill and the test briefs at once.
+A Guild agent: a skill (with any code it needs), the listing and test briefs, run on Guild's shared runner. Work through them in order, but follow the creator: one good walkthrough of a past job often fills the skill and the test briefs at once.
 
 | | Step | What it produces |
 | --- | --- | --- |
 | 1 | **The skill** | `specialist/skills/<name>/SKILL.md`, with its files: the creator's own skill, brought in, or one written with them from the interview |
 | 2 | **Running on Guild** | Only if the skill relies on things a task doesn't have: a short `specialist/method.md` mapping them to the runner's equivalents |
-| 3 | **The listing** | Drafted from the skill: `kind`, `name`, `slug`, `summary`, `builder`, the brief (`inputs`, `questions`), what it does and doesn't (`scope`), form or chat (`intake`, with a personality and opening for a chat), the deliverables (`deliverables`, `requiredOutputs` in `specialist/settings.json`) and the tiers' ids and names |
+| 3 | **The listing** | Drafted from the skill: `name`, `slug`, `summary`, `builder`, the brief (`inputs`, `questions`), what it does and doesn't (`scope`), form or chat (`intake`, with a personality and opening for a chat), the deliverables (`deliverables`, `requiredOutputs` in `specialist/settings.json`) and the tiers' ids and names |
 | 4 | **Test briefs** | Drafted from the skill: realistic jobs in `test-briefs/`, one per tier with `_tier`, including a hard and a thin one, and one it should decline (`_expect`) if that tests its judgement |
 
 **Optional, offered once those are done, never required:** a quality checklist for the reviewer (`specialist/rubric.md`), examples of excellent work (`specialist/references/` or the skill's own folder), what the brief chat asks about (`intake.md`), and models and the budget. Each is in `interview.md`.
@@ -30,7 +30,7 @@ Then **try it** (`/guild-try`), and when they're ready, **submit** (`/guild-subm
 
 ## Never change Guild's runner
 
-`src/`, the `Dockerfile`, `package.json`, `package-lock.json` and `toolkit/` are Guild's runner. For a standard agent they're ignored on Guild. Never edit them, and never ask the creator to, unless they've chosen a Guild Pro agent (`interview.md`, "A Guild Pro agent"). When something seems to need code, look for another way first: a script inside the skill, a connection, or a step in `method.md`. Code the agent runs on Guild goes inside a skill's folder (`specialist/skills/<name>/scripts/`), with a line in the skill saying when to run it: only `specialist/` is sent to Guild. A new folder at the top of this one, a change to `src/` or a skill in `.claude/skills/` or `.agents/skills/` never reaches Guild, and `guild validate` and `check` name any they find.
+`src/`, the `Dockerfile`, `package.json`, `package-lock.json` and `toolkit/` are Guild's runner, kept here only for running the agent on this machine, and ignored on Guild. Never edit them, and never ask the creator to. When the work needs code, write it in `specialist/` (`interview.md`, "When the work needs code"): in a skill's folder (`specialist/skills/<name>/scripts/`), with a line in the skill saying when to run it, or in a folder of its own under `specialist/` for a pipeline the whole agent uses, with `method.md` saying when to run it. Only `specialist/` is sent to Guild. There's no "Guild Pro" agent and no image to build: if the creator asks for one, say what `interview.md` says. A new folder at the top of this one, a change to `src/` or a skill in `.claude/skills/` or `.agents/skills/` never reaches Guild, and `guild validate` and `check` name any they find.
 
 ## How to run the interview
 

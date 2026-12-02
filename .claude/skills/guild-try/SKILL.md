@@ -11,8 +11,8 @@ The point of a try is to see the work as a buyer would, to see what each tier co
 
 ## Two ways to run
 
-- **On Guild, with `guild try` (the usual way, and the faithful test).** The agent's content goes to Guild and each brief runs on the runner Guild uses for hires, with the same safeguards, declared hosts and the keys set in the Studio. No Docker. It's for standard agents, on Claude or OpenAI models. It needs the creator signed in (`npm run guild -- connect <code>` or `npm run guild -- login`) and their own key for the agent's provider saved on Guild once: their Anthropic key for Claude models, their OpenAI key for OpenAI's.
-- **On this machine, with `guild run`.** To work offline, to test the plumbing for free with `--mock-models`, or for a Guild Pro agent. It needs Docker. It builds the runner code in this folder, which may be older than the runner Guild uses, so a standard agent can behave a little differently than on Guild. Declared outside hosts aren't reachable locally.
+- **On Guild, with `guild try` (the usual way, and the faithful test).** The agent's content goes to Guild and each brief runs on the runner Guild uses for hires, with the same safeguards, declared hosts and the keys set in the Studio. No Docker. It works on Claude or OpenAI models. It needs the creator signed in (`npm run guild -- connect <code>` or `npm run guild -- login`) and their own key for the agent's provider saved on Guild once: their Anthropic key for Claude models, their OpenAI key for OpenAI's.
+- **On this machine, with `guild run`.** To work offline, or to test the plumbing for free with `--mock-models`. It needs Docker. It builds the runner code in this folder, which may be older than the runner Guild uses, so the agent can behave a little differently than on Guild. Declared outside hosts aren't reachable locally.
 
 Prefer `guild try` where it's available. If a `guild run` result looks wrong, try the same brief on Guild before changing anything.
 
@@ -76,7 +76,7 @@ Read why (the output, `result.json`, `events.jsonl`), explain it in a sentence, 
 - **Failed review on something the reviewer couldn't check**: it can only read files. Have the agent run the check and write the result to `out/_checks.md`.
 - **A tool or program that isn't there**: no AskUserQuestion, no WebFetch on OpenAI models (use `read_page`), no LaTeX, wkhtmltopdf or Puppeteer (the agent can install packages, but what's on the runner is quicker). A script that calls a service with a key needs its host declared with the key (`docs/guild.md`, "Network"). Map it in `specialist/method.md` (`/guild-setup`, "Starting from a skill").
 
-Never fix a standard agent by changing `src/`, the `Dockerfile` or the dependencies: they're Guild's runner, ignored on Guild. Then offer to run it again.
+Never fix the agent by changing `src/`, the `Dockerfile` or the dependencies: they're Guild's runner, ignored on Guild. Code the agent needs goes in `specialist/` (`AGENTS.md`, "One kind of agent"). Then offer to run it again.
 
 ## Reading the work together
 

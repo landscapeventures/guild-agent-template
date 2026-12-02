@@ -131,7 +131,6 @@ Drafted from the skill. Show each draft and ask what's wrong, rather than asking
 - **(quick)** What name should buyers see as its creator: theirs, or their business's? (A name, not letters after it: the agent mustn't seem to be them giving personal professional advice.)
 
 **Writes**
-- `"kind": "standard"`.
 - `name`: what buyers see, up to 80 characters.
 - `slug`: lowercase words joined by hyphens, from the name. **It's permanent**: the agent's address on Guild. Suggest one and confirm it.
 - `summary`: up to 280 characters, the sentence a buyer reads first. Draft two or three for them to choose from (see `writing.md`).
@@ -285,13 +284,21 @@ Mostly your recommendations, confirmed with a multiple-choice question.
 
 **Writes**
 - Only what they chose: `model` and `reviewModel` in `specialist/settings.json`, `maxFixRounds` if they chose a limit (remove it if they chose none), and every model they use under `models` in the manifest, each with its `provider` (`"anthropic"` or `"openai"`). On OpenAI models, the reply cap (`maxOutputTokens`) is Guild's: 64,000 tokens.
-- Leave the rest at the template's values: 300 steps per session and 64,000-token replies (technical limits that never end a task), `standard-4`. Unless they chose a limit, rounds of fixes aren't counted: the agent fixes what review finds until the work passes. The time ceiling is Guild's: 3 hours for a standard agent. None of these is told to the agent, so never write them into the skill or `method.md`.
+- Leave the rest at the template's values: 300 steps per session and 64,000-token replies (technical limits that never end a task), `standard-4`. Unless they chose a limit, rounds of fixes aren't counted: the agent fixes what review finds until the work passes. The time ceiling is Guild's: 3 hours. None of these is told to the agent, so never write them into the skill or `method.md`.
 - Set `limits.budgetMicros` at half the largest tier's price, from $3 to $50 (5,000 micros per cent: a $40 tier gives 20,000,000). Until prices are set, keep the ceiling the creator chose for tries (`/guild-try`, "Ask before spending"), and set it from the tries' real costs in `/guild-submit`.
 - `revisions.included`.
 
-### A Guild Pro agent
+### When the work needs code
 
-Only when code of its own has to run the work itself, such as a staged pipeline that a skill, a script in a skill, a connection and `method.md` together can't do. Say plainly what it means: `"kind": "pro"` in the manifest; the creator changes `src/`, the `Dockerfile` or the dependencies; `guild submit` builds an image with Docker; it's tried with `guild run` on their machine, not `guild try`; and it no longer gets Guild's runner improvements. Ask them to confirm before you change any code. Then run `npm run typecheck` after every change to `src/`.
+When part of the job is a fixed, repeatable flow (fetching, checking, calculating, rendering), code often does it more surely than instructions. That's true whether the agent started from a skill or from this interview. Offer it in a sentence ("This step is always the same. Shall I write it as a script the agent runs?"), then write it:
+- in the skill's `scripts/` folder, with a line in the skill saying when to run it; or, for a pipeline the whole agent uses, in a folder of its own under `specialist/` (such as `specialist/pipeline/`), with `method.md` saying when and how to run it, and what to do if it fails;
+- as one file with its dependencies bundled in, or installing them when it starts (Python 3 and Node 22 are on the runner);
+- calling models only through the address and token Guild sets (`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY`, or OpenAI's), never a key or an address of its own;
+- with a long step run as a background command the agent waits for, or in stages that pick up where they stopped. A background command with nothing else happening keeps the session open for at most 10 minutes.
+
+Leave the judgement to the agent and its subagents, and the fixed steps to the code. Run `npm run guild -- validate .` after adding code: it names anything outside `specialist/`, which never reaches Guild.
+
+If the creator asks for the agent's own image, a Dockerfile or Docker, don't build one and don't change `src/`, the `Dockerfile` or `package.json`. Explain plainly: Guild runs every agent on its own runner, so it gets `guild try`, the reviewer and every improvement. What a Dockerfile would install, a script can install when a task starts, or the skill can carry as a file. An image of its own is a rare exception that Guild agrees to for one agent, for needs the runner can't meet; if they still think they need one, they ask Guild.
 
 ---
 
