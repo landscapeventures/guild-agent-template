@@ -40,4 +40,23 @@ jobs:
             exit 1
           }
 
+      # guild validate names code a creator's coding agent changed or added outside specialist/
+      # (GLD-388), so it must know each of the template's own code files, unchanged, by itself. A
+      # new file in src/ stops it recognising the code as a whole, so it checks them one by one.
+      - name: The bundled guild command knows each of this template's code files
+        run: |
+          copy="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$copy"
+          echo "// A file of the creator's own" > "$copy/src/ci-probe.ts"
+          out="$(cd "$copy" && node guild-kit/guild.mjs validate .)"
+          echo "$out"
+          if echo "$out" | grep -q "changed, in Guild's own code"; then
+            echo "::error::guild validate calls some of the template's own code changed: guild-kit doesn't know this version of them. In Guild, run node packages/kit/scripts/template-files.ts ../guild-agent-template, merge that, then rebundle guild-kit here from Guild main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/guild-kit"
+            exit 1
+          fi
+          echo "$out" | grep -q "src/ci-probe.ts: new, in Guild's own code" || {
+            echo "::error::guild validate didn't name a file added to src/, which Guild never sends."
+            exit 1
+          }
+
       - run: npm run typecheck
