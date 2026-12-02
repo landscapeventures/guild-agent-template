@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-02 (ab2339b7). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-02 (88e3b043). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -22835,10 +22835,8 @@ function checkKindAndContent(ctx) {
 function checkSpecialist(ctx) {
   if (ctx.kind?.kind === "pro" && !existsSync3(join3(ctx.dir, "Dockerfile"))) ctx.add("fail", "Guild's rules", `There's no Dockerfile. The manifest says "kind": "pro", so Guild builds the agent's own image from it.`);
   const m = ctx.manifest;
-  const pkg = readText(join3(ctx.dir, "package.json")) ?? "";
   if (m && ["lite", "basic"].includes(m.limits.instance)) {
-    if (ctx.kind?.kind !== "pro") ctx.add("warn", "Guild's rules", `\`limits.instance\` is "${m.limits.instance}". Guild's runner needs more room, so your agent runs on "standard-1".`);
-    else if (pkg.includes("@anthropic-ai/claude-agent-sdk")) ctx.add("fail", "Guild's rules", `\`limits.instance\` is "${m.limits.instance}", too small for the Agent SDK. Use "standard-1" or larger.`);
+    ctx.add("warn", "Guild's rules", `\`limits.instance\` is "${m.limits.instance}". Guild's runner needs more room, so your agent runs on "standard-1".`);
   }
   if (!existsSync3(join3(ctx.dir, "specialist"))) return;
   const skillsDir = join3(ctx.dir, "specialist", "skills");
@@ -23269,7 +23267,7 @@ function checkRuns(ctx, runs) {
     if (run.costMicros !== null) facts.push(`model cost ${formatMicros(run.costMicros)}`);
     ctx.add("pass", "Runs and cost", `${label} completed${facts.length ? `: ${facts.join(", ")}` : ""}.`);
     if (run.costMicros === null) ctx.add("warn", "Runs and cost", `${label} was run before \`guild run\` measured cost. Run it again to see what it costs.`);
-    const ceiling = m ? ctx.kind?.kind === "pro" ? m.limits.deadlineSeconds : Math.max(m.limits.deadlineSeconds, STANDARD_TIME_CEILING_SECONDS) : 0;
+    const ceiling = m ? Math.max(m.limits.deadlineSeconds, STANDARD_TIME_CEILING_SECONDS) : 0;
     if (m && run.seconds !== null && run.seconds > ceiling * 0.8) {
       ctx.add("warn", "Runs and cost", `${label} took ${seconds(run.seconds)}, close to the ${seconds(ceiling)} time ceiling. Check for a step that loops or waits, or have the work do less per job.`);
     }
@@ -24359,7 +24357,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-02 (ab2339b7)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-02 (88e3b043)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -24535,8 +24533,8 @@ async function runCommand(agentDir2, options) {
     ...tier ? { tier } : {},
     files,
     budgetMicros: manifest.limits.budgetMicros,
-    // Guild's 3-hour ceiling on its runner, as on Guild (decision 064); an agent built into its own image keeps its own.
-    deadline: new Date(Date.now() + (manifest.kind === "pro" ? manifest.limits.deadlineSeconds : Math.max(manifest.limits.deadlineSeconds, STANDARD_TIME_CEILING_SECONDS)) * 1e3).toISOString()
+    // Guild's 3-hour ceiling, or the manifest's if longer, as on Guild (decisions 064 and 082).
+    deadline: new Date(Date.now() + Math.max(manifest.limits.deadlineSeconds, STANDARD_TIME_CEILING_SECONDS) * 1e3).toISOString()
   };
   writeFileSync4(join9(runDir, "task.json"), JSON.stringify(task, null, 2));
   if (options.content) {

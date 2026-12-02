@@ -1,4 +1,4 @@
-// Guild agent kit 2026-12-02 (ab2339b7). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-02 (88e3b043). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -38,7 +38,10 @@ var guildPaths = {
   complete: (taskId) => `/v1/tasks/${taskId}/complete`,
   fail: (taskId) => `/v1/tasks/${taskId}/fail`,
   anthropicMessages: "/v1/anthropic/v1/messages",
-  /** OpenAI's Responses API (decision 067). The only OpenAI endpoint Guild forwards. */
+  /**
+   * OpenAI's Responses API (decision 067). Guild also forwards OpenAI's Files, vector stores,
+   * Conversations and Containers APIs under OPENAI_BASE_PATH (GLD-365), kept to the attempt.
+   */
   openaiResponses: "/v1/openai/v1/responses"
 };
 function isSafeFileName(name) {
