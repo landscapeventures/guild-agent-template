@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-02 (7cb580c8). Generated from Guild's packages/kit: don't edit.
+// Guild agent kit 2026-12-02 (ab2339b7). Generated from Guild's packages/kit: don't edit.
 // Update it by copying guild-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
@@ -16818,13 +16818,13 @@ function initializeContext(params) {
     external: params?.external ?? void 0
   };
 }
-function handleUnrepresentable(schema, ctx, json2, params, message) {
+function handleUnrepresentable(schema, ctx, json3, params, message) {
   const result = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema, path: params.path, message }) : ctx.unrepresentable;
   if (result === "any")
     return false;
   if (result === void 0 || result === "throw")
     throw new Error(message);
-  Object.assign(json2, result);
+  Object.assign(json3, result);
   return true;
 }
 function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
@@ -17060,12 +17060,12 @@ function foldObjects(members2) {
   }
   return folded;
 }
-function foldIntersection(json2) {
-  const allOf = json2.allOf;
+function foldIntersection(json3) {
+  const allOf = json3.allOf;
   if (!Array.isArray(allOf) || allOf.length < 2)
     return;
   for (const key of FOLDABLE_KEYS)
-    if (key in json2)
+    if (key in json3)
       return;
   const unions = allOf.filter((m) => UNION_KEYS.some((k) => Array.isArray(m[k])));
   let folded = null;
@@ -17084,8 +17084,8 @@ function foldIntersection(json2) {
   }
   if (!folded)
     return;
-  delete json2.allOf;
-  assignProps(json2, folded);
+  delete json3.allOf;
+  assignProps(json3, folded);
 }
 function finalize(ctx, schema) {
   const root = ctx.seen.get(schema);
@@ -17167,20 +17167,20 @@ function finalize(ctx, schema) {
     if (ctx.intersections.length) {
       const carriers = /* @__PURE__ */ new Map();
       for (const seen of ctx.seen.values()) {
-        for (const json2 of [seen.schema, seen.def]) {
-          const allOf = json2?.allOf;
+        for (const json3 of [seen.schema, seen.def]) {
+          const allOf = json3?.allOf;
           if (!Array.isArray(allOf))
             continue;
           const existing = carriers.get(allOf);
           if (existing)
-            existing.push(json2);
+            existing.push(json3);
           else
-            carriers.set(allOf, [json2]);
+            carriers.set(allOf, [json3]);
         }
       }
       for (const allOf of ctx.intersections) {
-        for (const json2 of carriers.get(allOf) ?? [])
-          foldIntersection(json2);
+        for (const json3 of carriers.get(allOf) ?? [])
+          foldIntersection(json3);
       }
     }
   }
@@ -17415,29 +17415,29 @@ var exactPatterns = /* @__PURE__ */ new Map([
 ]);
 var exactPattern = (p) => exactPatterns.get(p) ?? p;
 var stringProcessor = (schema, ctx, _json, _params) => {
-  const json2 = _json;
-  json2.type = "string";
+  const json3 = _json;
+  json3.type = "string";
   const { minimum, maximum, format: format2, patterns, contentEncoding, laxFormat } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json2.minLength = minimum;
+    json3.minLength = minimum;
   if (typeof maximum === "number")
-    json2.maxLength = maximum;
+    json3.maxLength = maximum;
   if (format2) {
-    json2.format = formatMap[format2] ?? format2;
-    if (json2.format === "")
-      delete json2.format;
+    json3.format = formatMap[format2] ?? format2;
+    if (json3.format === "")
+      delete json3.format;
     if (format2 === "time" || laxFormat) {
-      delete json2.format;
+      delete json3.format;
     }
   }
   if (contentEncoding)
-    json2.contentEncoding = contentEncoding;
+    json3.contentEncoding = contentEncoding;
   if (patterns && patterns.size > 0) {
     const patternList = [...patterns].map(exactPattern);
     if (patternList.length === 1)
-      json2.pattern = patternList[0].source;
+      json3.pattern = patternList[0].source;
     else if (patternList.length > 1) {
-      json2.allOf = [
+      json3.allOf = [
         ...patternList.map((regex2) => ({
           ...ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0" ? { type: "string" } : {},
           pattern: regex2.source
@@ -17447,31 +17447,31 @@ var stringProcessor = (schema, ctx, _json, _params) => {
   }
 };
 var numberProcessor = (schema, ctx, _json, params) => {
-  const json2 = _json;
+  const json3 = _json;
   const { minimum, maximum, multipleOf, exclusiveMaximum, exclusiveMinimum, isInt } = aggregateChecks(schema);
-  json2.type = isInt ? "integer" : "number";
+  json3.type = isInt ? "integer" : "number";
   const exMin = typeof exclusiveMinimum === "number" && exclusiveMinimum >= (minimum ?? Number.NEGATIVE_INFINITY);
   const exMax = typeof exclusiveMaximum === "number" && exclusiveMaximum <= (maximum ?? Number.POSITIVE_INFINITY);
   const legacy = ctx.target === "draft-04" || ctx.target === "openapi-3.0";
   if (exMin) {
     if (legacy) {
-      json2.minimum = exclusiveMinimum;
-      json2.exclusiveMinimum = true;
+      json3.minimum = exclusiveMinimum;
+      json3.exclusiveMinimum = true;
     } else {
-      json2.exclusiveMinimum = exclusiveMinimum;
+      json3.exclusiveMinimum = exclusiveMinimum;
     }
   } else if (typeof minimum === "number") {
-    json2.minimum = minimum;
+    json3.minimum = minimum;
   }
   if (exMax) {
     if (legacy) {
-      json2.maximum = exclusiveMaximum;
-      json2.exclusiveMaximum = true;
+      json3.maximum = exclusiveMaximum;
+      json3.exclusiveMaximum = true;
     } else {
-      json2.exclusiveMaximum = exclusiveMaximum;
+      json3.exclusiveMaximum = exclusiveMaximum;
     }
   } else if (typeof maximum === "number") {
-    json2.maximum = maximum;
+    json3.maximum = maximum;
   }
   if (multipleOf) {
     const divisors = /* @__PURE__ */ new Set();
@@ -17479,75 +17479,75 @@ var numberProcessor = (schema, ctx, _json, params) => {
       if (Number.isFinite(divisor) && divisor !== 0)
         divisors.add(Math.abs(divisor));
       else
-        handleUnrepresentable(schema, ctx, json2, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
+        handleUnrepresentable(schema, ctx, json3, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
     }
     const [first, ...rest] = divisors;
     if (first !== void 0)
-      json2.multipleOf = first;
+      json3.multipleOf = first;
     if (rest.length)
-      json2.allOf = [...json2.allOf ?? [], ...rest.map((m) => ({ multipleOf: m }))];
+      json3.allOf = [...json3.allOf ?? [], ...rest.map((m) => ({ multipleOf: m }))];
   }
 };
-var booleanProcessor = (_schema, _ctx, json2, _params) => {
-  json2.type = "boolean";
+var booleanProcessor = (_schema, _ctx, json3, _params) => {
+  json3.type = "boolean";
 };
-var bigintProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "BigInt cannot be represented in JSON Schema");
+var bigintProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "BigInt cannot be represented in JSON Schema");
 };
-var symbolProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Symbols cannot be represented in JSON Schema");
+var symbolProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Symbols cannot be represented in JSON Schema");
 };
-var nullProcessor = (_schema, ctx, json2, _params) => {
+var nullProcessor = (_schema, ctx, json3, _params) => {
   if (ctx.target === "openapi-3.0") {
-    json2.type = "string";
-    json2.nullable = true;
-    json2.enum = [null];
+    json3.type = "string";
+    json3.nullable = true;
+    json3.enum = [null];
   } else {
-    json2.type = "null";
+    json3.type = "null";
   }
 };
-var undefinedProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Undefined cannot be represented in JSON Schema");
+var undefinedProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Undefined cannot be represented in JSON Schema");
 };
-var voidProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Void cannot be represented in JSON Schema");
+var voidProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Void cannot be represented in JSON Schema");
 };
-var neverProcessor = (_schema, _ctx, json2, _params) => {
-  json2.not = {};
+var neverProcessor = (_schema, _ctx, json3, _params) => {
+  json3.not = {};
 };
 var anyProcessor = (_schema, _ctx, _json, _params) => {
 };
 var unknownProcessor = (_schema, _ctx, _json, _params) => {
 };
-var dateProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Date cannot be represented in JSON Schema");
+var dateProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Date cannot be represented in JSON Schema");
 };
-var enumProcessor = (schema, _ctx, json2, _params) => {
+var enumProcessor = (schema, _ctx, json3, _params) => {
   const def = schema._zod.def;
   const values2 = getEnumValues(def.entries);
   if (values2.length === 0) {
-    json2.not = {};
+    json3.not = {};
     return;
   }
   if (values2.every((v) => typeof v === "number"))
-    json2.type = "number";
+    json3.type = "number";
   if (values2.every((v) => typeof v === "string"))
-    json2.type = "string";
-  json2.enum = values2;
+    json3.type = "string";
+  json3.enum = values2;
 };
-var literalProcessor = (schema, ctx, json2, params) => {
+var literalProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   if (def.values.length === 0) {
-    json2.not = {};
+    json3.not = {};
     return;
   }
   const vals = [];
   for (const val of def.values) {
     if (val === void 0) {
-      if (handleUnrepresentable(schema, ctx, json2, params, "Literal `undefined` cannot be represented in JSON Schema"))
+      if (handleUnrepresentable(schema, ctx, json3, params, "Literal `undefined` cannot be represented in JSON Schema"))
         return;
     } else if (typeof val === "bigint") {
-      if (handleUnrepresentable(schema, ctx, json2, params, "BigInt literals cannot be represented in JSON Schema"))
+      if (handleUnrepresentable(schema, ctx, json3, params, "BigInt literals cannot be represented in JSON Schema"))
         return;
       vals.push(Number(val));
     } else {
@@ -17557,37 +17557,37 @@ var literalProcessor = (schema, ctx, json2, params) => {
   if (vals.length === 0) {
   } else if (vals.length === 1) {
     const val = vals[0];
-    json2.type = val === null ? "null" : typeof val;
+    json3.type = val === null ? "null" : typeof val;
     if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
-      json2.enum = [val];
+      json3.enum = [val];
     } else {
-      json2.const = val;
+      json3.const = val;
     }
   } else {
     if (vals.every((v) => typeof v === "number"))
-      json2.type = "number";
+      json3.type = "number";
     if (vals.every((v) => typeof v === "string"))
-      json2.type = "string";
+      json3.type = "string";
     if (vals.every((v) => typeof v === "boolean"))
-      json2.type = "boolean";
+      json3.type = "boolean";
     if (vals.every((v) => v === null))
-      json2.type = "null";
-    json2.enum = vals;
+      json3.type = "null";
+    json3.enum = vals;
   }
 };
-var nanProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "NaN cannot be represented in JSON Schema");
+var nanProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "NaN cannot be represented in JSON Schema");
 };
-var templateLiteralProcessor = (schema, _ctx, json2, _params) => {
-  const _json = json2;
+var templateLiteralProcessor = (schema, _ctx, json3, _params) => {
+  const _json = json3;
   const pattern = schema._zod.pattern;
   if (!pattern)
     throw new Error("Pattern not found in template literal");
   _json.type = "string";
   _json.pattern = pattern.source;
 };
-var fileProcessor = (schema, _ctx, json2, _params) => {
-  const _json = json2;
+var fileProcessor = (schema, _ctx, json3, _params) => {
+  const _json = json3;
   _json.type = "string";
   _json.format = "binary";
   _json.contentEncoding = "binary";
@@ -17605,34 +17605,34 @@ var fileProcessor = (schema, _ctx, json2, _params) => {
   else
     _json.anyOf = mime.map((m) => ({ contentMediaType: m }));
 };
-var successProcessor = (_schema, _ctx, json2, _params) => {
-  json2.type = "boolean";
+var successProcessor = (_schema, _ctx, json3, _params) => {
+  json3.type = "boolean";
 };
-var customProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Custom types cannot be represented in JSON Schema");
+var customProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Custom types cannot be represented in JSON Schema");
 };
-var functionProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Function types cannot be represented in JSON Schema");
+var functionProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Function types cannot be represented in JSON Schema");
 };
-var transformProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Transforms cannot be represented in JSON Schema");
+var transformProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Transforms cannot be represented in JSON Schema");
 };
-var mapProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Map cannot be represented in JSON Schema");
+var mapProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Map cannot be represented in JSON Schema");
 };
-var setProcessor = (schema, ctx, json2, params) => {
-  handleUnrepresentable(schema, ctx, json2, params, "Set cannot be represented in JSON Schema");
+var setProcessor = (schema, ctx, json3, params) => {
+  handleUnrepresentable(schema, ctx, json3, params, "Set cannot be represented in JSON Schema");
 };
 var arrayProcessor = (schema, ctx, _json, params) => {
-  const json2 = _json;
+  const json3 = _json;
   const def = schema._zod.def;
   const { minimum, maximum } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json2.minItems = minimum;
+    json3.minItems = minimum;
   if (typeof maximum === "number")
-    json2.maxItems = maximum;
-  json2.type = "array";
-  json2.items = processSchema(def.element, ctx, {
+    json3.maxItems = maximum;
+  json3.type = "array";
+  json3.items = processSchema(def.element, ctx, {
     ...params,
     path: [...params.path, "items"]
   });
@@ -17648,17 +17648,17 @@ function inputOptin(schema) {
   return schema._zod.optin;
 }
 var objectProcessor = (schema, ctx, _json, params) => {
-  const json2 = _json;
+  const json3 = _json;
   const def = schema._zod.def;
   const shape = def.shape;
   const symbolKeys = Object.getOwnPropertySymbols(shape);
-  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json2, params, "Symbol keys cannot be represented in JSON Schema")) {
+  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json3, params, "Symbol keys cannot be represented in JSON Schema")) {
     return;
   }
-  json2.type = "object";
-  json2.properties = {};
+  json3.type = "object";
+  json3.properties = {};
   for (const key in shape) {
-    assignProp(json2.properties, key, processSchema(shape[key], ctx, {
+    assignProp(json3.properties, key, processSchema(shape[key], ctx, {
       ...params,
       path: [...params.path, "properties", key]
     }));
@@ -17671,21 +17671,21 @@ var objectProcessor = (schema, ctx, _json, params) => {
     }
   }
   if (requiredKeys.length > 0) {
-    json2.required = requiredKeys;
+    json3.required = requiredKeys;
   }
   if (def.catchall?._zod.def.type === "never") {
-    json2.additionalProperties = false;
+    json3.additionalProperties = false;
   } else if (!def.catchall) {
     if (ctx.io === "output")
-      json2.additionalProperties = false;
+      json3.additionalProperties = false;
   } else if (def.catchall) {
-    json2.additionalProperties = processSchema(def.catchall, ctx, {
+    json3.additionalProperties = processSchema(def.catchall, ctx, {
       ...params,
       path: [...params.path, "additionalProperties"]
     });
   }
 };
-var unionProcessor = (schema, ctx, json2, params) => {
+var unionProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   const isExclusive = def.inclusive === false;
   const options = def.options.map((x, i) => processSchema(x, ctx, {
@@ -17693,12 +17693,12 @@ var unionProcessor = (schema, ctx, json2, params) => {
     path: [...params.path, isExclusive ? "oneOf" : "anyOf", i]
   }));
   if (isExclusive) {
-    json2.oneOf = options;
+    json3.oneOf = options;
   } else {
-    json2.anyOf = options;
+    json3.anyOf = options;
   }
 };
-var intersectionProcessor = (schema, ctx, json2, params) => {
+var intersectionProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   const a = processSchema(def.left, ctx, {
     ...params,
@@ -17713,13 +17713,13 @@ var intersectionProcessor = (schema, ctx, json2, params) => {
     ...isSimpleIntersection(a) ? a.allOf : [a],
     ...isSimpleIntersection(b) ? b.allOf : [b]
   ];
-  json2.allOf = allOf;
+  json3.allOf = allOf;
   ctx.intersections.push(allOf);
 };
 var tupleProcessor = (schema, ctx, _json, params) => {
-  const json2 = _json;
+  const json3 = _json;
   const def = schema._zod.def;
-  json2.type = "array";
+  json3.type = "array";
   const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
   const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
   const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
@@ -17741,70 +17741,70 @@ var tupleProcessor = (schema, ctx, _json, params) => {
   const maxItems = def.items.length;
   const isClosed = !def.rest;
   if (ctx.target === "draft-2020-12") {
-    json2.prefixItems = prefixItems;
+    json3.prefixItems = prefixItems;
     if (isClosed) {
-      json2.items = false;
+      json3.items = false;
     } else if (rest) {
-      json2.items = rest;
+      json3.items = rest;
     }
     if (minItems > 0)
-      json2.minItems = minItems;
+      json3.minItems = minItems;
     if (isClosed)
-      json2.maxItems = maxItems;
+      json3.maxItems = maxItems;
   } else if (ctx.target === "openapi-3.0") {
-    json2.items = {
+    json3.items = {
       anyOf: prefixItems
     };
     if (rest) {
-      json2.items.anyOf.push(rest);
+      json3.items.anyOf.push(rest);
     }
     if (minItems > 0)
-      json2.minItems = minItems;
+      json3.minItems = minItems;
     if (isClosed)
-      json2.maxItems = maxItems;
+      json3.maxItems = maxItems;
   } else {
-    json2.items = prefixItems;
+    json3.items = prefixItems;
     if (isClosed) {
-      json2.additionalItems = false;
+      json3.additionalItems = false;
     } else if (rest) {
-      json2.additionalItems = rest;
+      json3.additionalItems = rest;
     }
     if (minItems > 0)
-      json2.minItems = minItems;
+      json3.minItems = minItems;
     if (isClosed)
-      json2.maxItems = maxItems;
+      json3.maxItems = maxItems;
   }
   const { minimum, maximum } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json2.minItems = minimum;
+    json3.minItems = minimum;
   if (typeof maximum === "number")
-    json2.maxItems = maximum;
+    json3.maxItems = maximum;
 };
-function stringifyKeyNames(bySchema, json2, visited) {
-  if (json2.$ref) {
-    if (visited.has(json2))
-      return json2;
-    visited.add(json2);
-    const def = bySchema.get(json2)?.def;
+function stringifyKeyNames(bySchema, json3, visited) {
+  if (json3.$ref) {
+    if (visited.has(json3))
+      return json3;
+    visited.add(json3);
+    const def = bySchema.get(json3)?.def;
     if (!def)
-      return json2;
+      return json3;
     const inlined = stringifyKeyNames(bySchema, def, visited);
-    return inlined === def ? json2 : inlined;
+    return inlined === def ? json3 : inlined;
   }
   for (const keyword of ["anyOf", "oneOf"]) {
-    const branches = json2[keyword];
+    const branches = json3[keyword];
     if (!Array.isArray(branches))
       continue;
     const mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
     if (mapped.some((branch, i) => branch !== branches[i]))
-      json2 = { ...json2, [keyword]: mapped };
+      json3 = { ...json3, [keyword]: mapped };
   }
-  const types = Array.isArray(json2.type) ? json2.type : [json2.type];
+  const types = Array.isArray(json3.type) ? json3.type : [json3.type];
   const numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer");
-  const values2 = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
+  const values2 = json3.enum ?? (json3.const !== void 0 ? [json3.const] : void 0);
   if (!numericType && !values2?.some((v) => typeof v === "number"))
-    return json2;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format: format2, id, ...rest } = json2;
+    return json3;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format: format2, id, ...rest } = json3;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -17844,9 +17844,9 @@ function rewriteKeyNames(ctx) {
   }
 }
 var recordProcessor = (schema, ctx, _json, params) => {
-  const json2 = _json;
+  const json3 = _json;
   const def = schema._zod.def;
-  json2.type = "object";
+  json3.type = "object";
   const keyType = def.keyType;
   const patterns = aggregateChecks(keyType).patterns;
   if (def.mode === "loose" && patterns && patterns.size > 0) {
@@ -17854,13 +17854,13 @@ var recordProcessor = (schema, ctx, _json, params) => {
       ...params,
       path: [...params.path, "patternProperties", "*"]
     });
-    json2.patternProperties = {};
+    json3.patternProperties = {};
     for (const pattern of patterns) {
-      assignProp(json2.patternProperties, exactPattern(pattern).source, valueSchema);
+      assignProp(json3.patternProperties, exactPattern(pattern).source, valueSchema);
     }
   } else {
     if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
-      json2.propertyNames = processSchema(def.keyType, ctx, {
+      json3.propertyNames = processSchema(def.keyType, ctx, {
         ...params,
         path: [...params.path, "propertyNames"]
       });
@@ -17872,7 +17872,7 @@ var recordProcessor = (schema, ctx, _json, params) => {
       }
       pending.push(schema);
     }
-    json2.additionalProperties = processSchema(def.valueType, ctx, {
+    json3.additionalProperties = processSchema(def.valueType, ctx, {
       ...params,
       path: [...params.path, "additionalProperties"]
     });
@@ -17882,19 +17882,19 @@ var recordProcessor = (schema, ctx, _json, params) => {
   if (keyValues && !def.partial && !omittableOnInput) {
     const validKeyValues = [...keyValues].filter((v) => typeof v === "string" || typeof v === "number");
     if (validKeyValues.length > 0) {
-      json2.required = validKeyValues.map(String);
+      json3.required = validKeyValues.map(String);
     }
   }
 };
-var nullableProcessor = (schema, ctx, json2, params) => {
+var nullableProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   const inner = processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   if (ctx.target === "openapi-3.0") {
     seen.ref = def.innerType;
-    json2.nullable = true;
+    json3.nullable = true;
   } else {
-    json2.anyOf = [inner, { type: "null" }];
+    json3.anyOf = [inner, { type: "null" }];
   }
 };
 var nonoptionalProcessor = (schema, ctx, _json, params) => {
@@ -17904,7 +17904,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
-function serializeDefaultValue(value, schema, ctx, json2, params) {
+function serializeDefaultValue(value, schema, ctx, json3, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_, val) => {
     if (typeof val !== "bigint")
@@ -17914,30 +17914,30 @@ function serializeDefaultValue(value, schema, ctx, json2, params) {
   });
   if (!unrepresentable)
     return JSON.parse(serialized);
-  handleUnrepresentable(schema, ctx, json2, params, "BigInt defaults cannot be represented in JSON Schema");
+  handleUnrepresentable(schema, ctx, json3, params, "BigInt defaults cannot be represented in JSON Schema");
   return UNREPRESENTABLE_DEFAULT;
 }
-var defaultProcessor = (schema, ctx, json2, params) => {
+var defaultProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
-  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
+  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json3, params);
   if (value !== UNREPRESENTABLE_DEFAULT)
-    json2.default = value;
+    json3.default = value;
 };
-var prefaultProcessor = (schema, ctx, json2, params) => {
+var prefaultProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
   if (ctx.io !== "input")
     return;
-  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
+  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json3, params);
   if (value !== UNREPRESENTABLE_DEFAULT)
-    json2._prefault = value;
+    json3._prefault = value;
 };
-var catchProcessor = (schema, ctx, json2, params) => {
+var catchProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
@@ -17946,10 +17946,10 @@ var catchProcessor = (schema, ctx, json2, params) => {
   try {
     catchValue = def.catchValue(void 0);
   } catch {
-    handleUnrepresentable(schema, ctx, json2, params, "Dynamic catch values are not supported in JSON Schema");
+    handleUnrepresentable(schema, ctx, json3, params, "Dynamic catch values are not supported in JSON Schema");
     return;
   }
-  json2.default = catchValue;
+  json3.default = catchValue;
 };
 var pipeProcessor = (schema, ctx, _json, params) => {
   const def = schema._zod.def;
@@ -17959,12 +17959,12 @@ var pipeProcessor = (schema, ctx, _json, params) => {
   const seen = ctx.seen.get(schema);
   seen.ref = innerType;
 };
-var readonlyProcessor = (schema, ctx, json2, params) => {
+var readonlyProcessor = (schema, ctx, json3, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
-  json2.readOnly = true;
+  json3.readOnly = true;
 };
 var promiseProcessor = (schema, ctx, _json, params) => {
   const def = schema._zod.def;
@@ -18606,7 +18606,7 @@ var _ZodString = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodString.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => stringProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json3, params) => stringProcessor(inst, ctx, json3, params);
   },
   /* @__PURE__ */ util_exports.derived({
     format: (inst) => aggregateChecks(inst).format ?? null,
@@ -18965,7 +18965,7 @@ var ZodNumber = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodNumber.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => numberProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json3, params) => numberProcessor(inst, ctx, json3, params);
     inst.isFinite = true;
   },
   /* @__PURE__ */ util_exports.derived({
@@ -19055,7 +19055,7 @@ function uint32(params) {
 var ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
   $ZodBoolean.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => booleanProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => booleanProcessor(inst, ctx, json3, params);
 });
 function boolean2(params) {
   return _boolean(ZodBoolean, params);
@@ -19065,7 +19065,7 @@ var ZodBigInt = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodBigInt.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => bigintProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json3, params) => bigintProcessor(inst, ctx, json3, params);
   },
   /* @__PURE__ */ util_exports.derived({
     minValue: (inst) => aggregateChecks(inst).minimum ?? null,
@@ -19123,7 +19123,7 @@ function uint64(params) {
 var ZodSymbol = /* @__PURE__ */ $constructor("ZodSymbol", (inst, def) => {
   $ZodSymbol.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => symbolProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => symbolProcessor(inst, ctx, json3, params);
 });
 function symbol(params) {
   return _symbol(ZodSymbol, params);
@@ -19131,7 +19131,7 @@ function symbol(params) {
 var ZodUndefined = /* @__PURE__ */ $constructor("ZodUndefined", (inst, def) => {
   $ZodUndefined.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => undefinedProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => undefinedProcessor(inst, ctx, json3, params);
 });
 function _undefined3(params) {
   return _undefined2(ZodUndefined, params);
@@ -19139,7 +19139,7 @@ function _undefined3(params) {
 var ZodNull = /* @__PURE__ */ $constructor("ZodNull", (inst, def) => {
   $ZodNull.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => nullProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => nullProcessor(inst, ctx, json3, params);
 });
 function _null3(params) {
   return _null2(ZodNull, params);
@@ -19147,7 +19147,7 @@ function _null3(params) {
 var ZodAny = /* @__PURE__ */ $constructor("ZodAny", (inst, def) => {
   $ZodAny.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => anyProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => anyProcessor(inst, ctx, json3, params);
 });
 function any() {
   return _any(ZodAny);
@@ -19155,7 +19155,7 @@ function any() {
 var ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
   $ZodUnknown.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => unknownProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => unknownProcessor(inst, ctx, json3, params);
 });
 function unknown() {
   return _unknown(ZodUnknown);
@@ -19163,7 +19163,7 @@ function unknown() {
 var ZodNever = /* @__PURE__ */ $constructor("ZodNever", (inst, def) => {
   $ZodNever.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => neverProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => neverProcessor(inst, ctx, json3, params);
 });
 function never(params) {
   return _never(ZodNever, params);
@@ -19171,7 +19171,7 @@ function never(params) {
 var ZodVoid = /* @__PURE__ */ $constructor("ZodVoid", (inst, def) => {
   $ZodVoid.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => voidProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => voidProcessor(inst, ctx, json3, params);
 });
 function _void2(params) {
   return _void(ZodVoid, params);
@@ -19181,7 +19181,7 @@ var ZodDate = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodDate.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => dateProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json3, params) => dateProcessor(inst, ctx, json3, params);
     inst.min = (value, params) => inst.check(_gte(value, params));
     inst.max = (value, params) => inst.check(_lte(value, params));
   },
@@ -19203,7 +19203,7 @@ var ZodArray = /* @__PURE__ */ $constructor("ZodArray", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodArray.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => arrayProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => arrayProcessor(inst, ctx, json3, params);
   inst.element = def.element;
 }, {
   min(n, params) {
@@ -19233,7 +19233,7 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodObjectJIT.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => objectProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => objectProcessor(inst, ctx, json3, params);
   util_exports.installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
 }, {
   keyof() {
@@ -19306,7 +19306,7 @@ function looseObject(shape, params) {
 var ZodUnion = /* @__PURE__ */ $constructor("ZodUnion", (inst, def) => {
   $ZodUnion.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => unionProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => unionProcessor(inst, ctx, json3, params);
   inst.options = def.options;
 });
 function union(options, params) {
@@ -19319,7 +19319,7 @@ function union(options, params) {
 var ZodXor = /* @__PURE__ */ $constructor("ZodXor", (inst, def) => {
   ZodUnion.init(inst, def);
   $ZodXor.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => unionProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => unionProcessor(inst, ctx, json3, params);
   inst.options = def.options;
 });
 function xor(options, params) {
@@ -19345,7 +19345,7 @@ function discriminatedUnion(discriminator, options, params) {
 var ZodIntersection = /* @__PURE__ */ $constructor("ZodIntersection", (inst, def) => {
   $ZodIntersection.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => intersectionProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => intersectionProcessor(inst, ctx, json3, params);
 });
 function intersection(left, right) {
   return new ZodIntersection({
@@ -19358,7 +19358,7 @@ var ZodTuple = /* @__PURE__ */ $constructor("ZodTuple", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodTuple.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => tupleProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => tupleProcessor(inst, ctx, json3, params);
 }, {
   rest(rest) {
     return this.clone({
@@ -19391,7 +19391,7 @@ var ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodRecord.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => recordProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => recordProcessor(inst, ctx, json3, params);
   inst.keyType = def.keyType;
   inst.valueType = def.valueType;
 });
@@ -19433,7 +19433,7 @@ var ZodMap = /* @__PURE__ */ $constructor("ZodMap", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodMap.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => mapProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => mapProcessor(inst, ctx, json3, params);
   inst.keyType = def.keyType;
   inst.valueType = def.valueType;
   inst.min = (...args) => inst.check(_minSize(...args));
@@ -19453,7 +19453,7 @@ var ZodSet = /* @__PURE__ */ $constructor("ZodSet", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodSet.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => setProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => setProcessor(inst, ctx, json3, params);
   inst.min = (...args) => inst.check(_minSize(...args));
   inst.nonempty = (params) => inst.check(_minSize(1, params));
   inst.max = (...args) => inst.check(_maxSize(...args));
@@ -19469,7 +19469,7 @@ function set(valueType, params) {
 var ZodEnum = /* @__PURE__ */ $constructor("ZodEnum", (inst, def) => {
   $ZodEnum.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => enumProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => enumProcessor(inst, ctx, json3, params);
   inst.enum = def.entries;
   inst.options = [...inst._zod.values];
   const keys = new Set(Object.keys(def.entries));
@@ -19522,7 +19522,7 @@ function nativeEnum(entries, params) {
 var ZodLiteral = /* @__PURE__ */ $constructor("ZodLiteral", (inst, def) => {
   $ZodLiteral.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => literalProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => literalProcessor(inst, ctx, json3, params);
   inst.values = new Set(def.values);
   Object.defineProperty(inst, "value", {
     get() {
@@ -19543,7 +19543,7 @@ function literal(value, params) {
 var ZodFile = /* @__PURE__ */ $constructor("ZodFile", (inst, def) => {
   $ZodFile.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => fileProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => fileProcessor(inst, ctx, json3, params);
   inst.min = (size, params) => inst.check(_minSize(size, params));
   inst.max = (size, params) => inst.check(_maxSize(size, params));
   inst.mime = (types, params) => inst.check(_mime(Array.isArray(types) ? types : [types], params));
@@ -19555,7 +19555,7 @@ var ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodTransform.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => transformProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => transformProcessor(inst, ctx, json3, params);
   inst._zod.parse = (payload, _ctx) => {
     if (_ctx.direction === "backward") {
       throw new $ZodEncodeError(inst.constructor.name);
@@ -19594,7 +19594,7 @@ function transform(fn) {
 var ZodOptional = /* @__PURE__ */ $constructor("ZodOptional", (inst, def) => {
   $ZodOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => optionalProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function optional(innerType) {
@@ -19606,7 +19606,7 @@ function optional(innerType) {
 var ZodExactOptional = /* @__PURE__ */ $constructor("ZodExactOptional", (inst, def) => {
   $ZodExactOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => optionalProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function exactOptional(innerType) {
@@ -19618,7 +19618,7 @@ function exactOptional(innerType) {
 var ZodNullable = /* @__PURE__ */ $constructor("ZodNullable", (inst, def) => {
   $ZodNullable.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => nullableProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => nullableProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function nullable(innerType) {
@@ -19633,7 +19633,7 @@ function nullish2(innerType) {
 var ZodDefault = /* @__PURE__ */ $constructor("ZodDefault", (inst, def) => {
   $ZodDefault.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => defaultProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => defaultProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
   inst.removeDefault = inst.unwrap;
 });
@@ -19649,7 +19649,7 @@ function _default2(innerType, defaultValue) {
 var ZodPrefault = /* @__PURE__ */ $constructor("ZodPrefault", (inst, def) => {
   $ZodPrefault.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => prefaultProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => prefaultProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function prefault(innerType, defaultValue) {
@@ -19664,7 +19664,7 @@ function prefault(innerType, defaultValue) {
 var ZodNonOptional = /* @__PURE__ */ $constructor("ZodNonOptional", (inst, def) => {
   $ZodNonOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => nonoptionalProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => nonoptionalProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function nonoptional(innerType, params) {
@@ -19677,7 +19677,7 @@ function nonoptional(innerType, params) {
 var ZodSuccess = /* @__PURE__ */ $constructor("ZodSuccess", (inst, def) => {
   $ZodSuccess.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => successProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => successProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function success(innerType) {
@@ -19689,7 +19689,7 @@ function success(innerType) {
 var ZodCatch = /* @__PURE__ */ $constructor("ZodCatch", (inst, def) => {
   $ZodCatch.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => catchProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => catchProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
   inst.removeCatch = inst.unwrap;
 });
@@ -19703,7 +19703,7 @@ function _catch2(innerType, catchValue) {
 var ZodNaN = /* @__PURE__ */ $constructor("ZodNaN", (inst, def) => {
   $ZodNaN.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => nanProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => nanProcessor(inst, ctx, json3, params);
 });
 function nan(params) {
   return _nan(ZodNaN, params);
@@ -19711,7 +19711,7 @@ function nan(params) {
 var ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
   $ZodPipe.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => pipeProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => pipeProcessor(inst, ctx, json3, params);
   inst.in = def.in;
   inst.out = def.out;
 });
@@ -19753,7 +19753,7 @@ var ZodPreprocess = /* @__PURE__ */ $constructor("ZodPreprocess", (inst, def) =>
 var ZodReadonly = /* @__PURE__ */ $constructor("ZodReadonly", (inst, def) => {
   $ZodReadonly.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => readonlyProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => readonlyProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function readonly(innerType) {
@@ -19765,7 +19765,7 @@ function readonly(innerType) {
 var ZodTemplateLiteral = /* @__PURE__ */ $constructor("ZodTemplateLiteral", (inst, def) => {
   $ZodTemplateLiteral.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => templateLiteralProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => templateLiteralProcessor(inst, ctx, json3, params);
 });
 function templateLiteral(parts, params) {
   return new ZodTemplateLiteral({
@@ -19777,7 +19777,7 @@ function templateLiteral(parts, params) {
 var ZodLazy = /* @__PURE__ */ $constructor("ZodLazy", (inst, def) => {
   $ZodLazy.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => lazyProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => lazyProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.getter();
 });
 function lazy(getter) {
@@ -19789,7 +19789,7 @@ function lazy(getter) {
 var ZodPromise = /* @__PURE__ */ $constructor("ZodPromise", (inst, def) => {
   $ZodPromise.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => promiseProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => promiseProcessor(inst, ctx, json3, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function promise(innerType) {
@@ -19801,7 +19801,7 @@ function promise(innerType) {
 var ZodFunction = /* @__PURE__ */ $constructor("ZodFunction", (inst, def) => {
   $ZodFunction.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => functionProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => functionProcessor(inst, ctx, json3, params);
 });
 function _function(params) {
   return new ZodFunction({
@@ -19813,7 +19813,7 @@ function _function(params) {
 var ZodCustom = /* @__PURE__ */ $constructor("ZodCustom", (inst, def) => {
   $ZodCustom.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json2, params) => customProcessor(inst, ctx, json2, params);
+  inst._zod.processJSONSchema = (ctx, json3, params) => customProcessor(inst, ctx, json3, params);
 });
 function check(fn) {
   const ch = new $ZodCheck({
@@ -21375,26 +21375,26 @@ var settingsSchema = external_exports.object({
 var DEFAULT_SETTINGS = settingsSchema.parse({});
 function parseSettings(text2) {
   if (text2 === null || text2 === void 0 || text2.trim() === "") return { ok: true, settings: DEFAULT_SETTINGS };
-  let json2;
+  let json3;
   try {
-    json2 = JSON.parse(text2);
+    json3 = JSON.parse(text2);
   } catch (error62) {
     return { ok: false, issues: [{ path: "", message: `settings.json isn't valid JSON: ${error62 instanceof Error ? error62.message : String(error62)}` }] };
   }
-  const result = settingsSchema.safeParse(json2);
+  const result = settingsSchema.safeParse(json3);
   if (result.success) return { ok: true, settings: result.data };
   return { ok: false, issues: result.error.issues.map((issue2) => ({ path: issue2.path.join("."), message: issue2.message })) };
 }
 function modelChoiceIssue(text2) {
-  let json2 = {};
+  let json3 = {};
   if (text2?.trim()) {
     try {
-      json2 = JSON.parse(text2);
+      json3 = JSON.parse(text2);
     } catch {
       return null;
     }
   }
-  const named = typeof json2 === "object" && json2 !== null ? json2 : {};
+  const named = typeof json3 === "object" && json3 !== null ? json3 : {};
   const missing = ["model", "reviewModel"].filter((field) => named[field] === void 0);
   const choices = [];
   if (missing.length > 0) {
@@ -21601,16 +21601,16 @@ function codePaths(paths, dockerfile) {
 function normalisedCode(path, bytes) {
   if (path !== "package.json" && path !== "package-lock.json") return bytes;
   try {
-    const json2 = JSON.parse(new TextDecoder().decode(bytes));
-    delete json2.name;
-    delete json2.description;
-    delete json2.version;
-    if (json2.packages?.[""]) {
-      delete json2.packages[""].name;
-      delete json2.packages[""].description;
-      delete json2.packages[""].version;
+    const json3 = JSON.parse(new TextDecoder().decode(bytes));
+    delete json3.name;
+    delete json3.description;
+    delete json3.version;
+    if (json3.packages?.[""]) {
+      delete json3.packages[""].name;
+      delete json3.packages[""].description;
+      delete json3.packages[""].version;
     }
-    return new TextEncoder().encode(JSON.stringify(json2));
+    return new TextEncoder().encode(JSON.stringify(json3));
   } catch {
     return bytes;
   }
@@ -21630,13 +21630,14 @@ async function fingerprintCode(files) {
 // src/inventory.ts
 var TITLES = {
   skills: "Skills",
+  connections: "Connections",
   instructions: "Instructions",
   listing: "Listing",
   "test-briefs": "Test briefs",
   setup: "From your Claude Code or Codex setup",
   unused: "Sent, but your agent never sees them"
 };
-var ORDER = ["skills", "instructions", "listing", "test-briefs", "setup", "unused"];
+var ORDER = ["skills", "connections", "instructions", "listing", "test-briefs", "setup", "unused"];
 var SETUP = {
   "CLAUDE.md": { note: () => "read as the project's CLAUDE.md", only: "anthropic" },
   "agents/": { note: () => "subagents", only: "anthropic" },
@@ -21696,6 +21697,46 @@ function localServers(file2) {
     return [];
   }
 }
+var SCRIPT = /\.(py|js|mjs|cjs|ts|mts|cts|sh|bash|zsh|rb|pl|php|ps1)$/i;
+function json2(file2) {
+  try {
+    const value = JSON.parse(text(file2) ?? "");
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+function connections(manifestFile, settings) {
+  const items = /* @__PURE__ */ new Map();
+  const hosts = json2(manifestFile)?.network?.hosts ?? [];
+  for (const entry of Array.isArray(hosts) ? hosts : []) {
+    if (typeof entry?.host !== "string") continue;
+    const key = entry.key && typeof entry.key.secret === "string" ? entry.key : null;
+    const note = key ? `${key.oauth ? "signed in to as" : "key"} ${key.secret}${key.required === false ? ", optional" : ""}` : "no key";
+    items.set(entry.host, { key: `host:${entry.host}`, label: entry.host, files: 0, bytes: 0, note });
+  }
+  const linked = json2(settings)?.connections ?? {};
+  for (const service of Array.isArray(linked.services) ? linked.services : []) {
+    if (typeof service?.name !== "string" || typeof service.url !== "string") continue;
+    let host;
+    try {
+      host = new URL(service.url).hostname;
+    } catch {
+      continue;
+    }
+    const known = items.get(host);
+    const said = `remote MCP service "${service.name}"`;
+    if (known) known.note = `${said}, ${known.note}`;
+    else items.set(host, { key: `host:${host}`, label: host, files: 0, bytes: 0, note: `${said}, no key` });
+  }
+  for (const api of Array.isArray(linked.apis) ? linked.apis : []) {
+    if (typeof api?.host !== "string") continue;
+    const known = items.get(api.host);
+    if (known) known.note = `API called with call_api, ${known.note}`;
+    else items.set(api.host, { key: `host:${api.host}`, label: api.host, files: 0, bytes: 0, note: "API called with call_api, no key" });
+  }
+  return [...items.values()];
+}
 function chosenModels(file2) {
   try {
     const { model, reviewModel } = JSON.parse(text(file2) ?? "");
@@ -21744,6 +21785,11 @@ function contentInventory(files) {
     const top = nested ? `${first}/` : first;
     if (first === "skills" && nested && second && rest.split("/").length > 2) {
       add("skills", `specialist/skills/${second}/`, second, bytes);
+      const inSkill = rest.split("/").slice(2).join("/");
+      if (SCRIPT.test(inSkill) || (text(file2) ?? "").startsWith("#!")) {
+        const skill = items.get(`specialist/skills/${second}/`).item;
+        skill.scripts = [...skill.scripts ?? [], inSkill];
+      }
     } else if (first === "plugins" && nested && second && rest.split("/").length > 2) {
       add("setup", `specialist/plugins/${second}/`, `plugins/${second}/`, bytes, {
         note: provider === null ? "a plugin" : `a ${provider === "openai" ? "Codex" : "Claude Code"} plugin`,
@@ -21764,6 +21810,7 @@ function contentInventory(files) {
     }
   }
   const settings = files.find((file2) => file2.path === SETTINGS_PATH);
+  for (const item of connections(files.find((file2) => file2.path === "guild.manifest.json"), settings)) items.set(item.key, { group: "connections", item });
   for (const server of localServers(settings)) {
     items.set(`mcp:${server.name}`, {
       group: "setup",
@@ -21798,12 +21845,17 @@ function inventoryLines(inventory) {
   lines.push(`  ${SUBAGENTS.padEnd(width)}  ${subagentsOn}`);
   for (const group of inventory.groups) {
     const shown = group.items.map((item) => {
-      if (group.id === "skills") return `${item.label} (${plural2(item.files, "file")})`;
+      if (group.id === "skills") {
+        const scripts = item.scripts ?? [];
+        const named = scripts.length === 0 ? "" : `; ${scripts.length === 1 ? "script" : "scripts"} ${scripts.slice(0, 3).join(", ")}${scripts.length > 3 ? ` and ${scripts.length - 3} more` : ""}`;
+        return `${item.label} (${plural2(item.files, "file")}${named})`;
+      }
+      if (group.id === "connections") return `${item.label}: ${item.note}`;
       if (group.id === "test-briefs" || group.id === "listing") return item.label;
       const size = item.label.endsWith("/") ? ` (${item.files})` : "";
       return `${item.label}${size}${item.note && group.id === "setup" ? `: ${item.note}` : ""}`;
     });
-    lines.push(`  ${group.title.padEnd(width)}  ${shown.join(", ")}`);
+    lines.push(`  ${group.title.padEnd(width)}  ${shown.join(group.id === "connections" ? "; " : ", ")}`);
   }
   if (inventory.runsCode.length > 0) {
     lines.push(`  ! These run code on Guild by themselves, in every task, without your agent choosing to:`);
@@ -22049,6 +22101,7 @@ var MAX_MISSING_ITEMS = 8;
 var MAX_FILE_ITEMS = 5;
 var MAX_OUTSIDE_ITEMS = 3;
 var LEAK_RUN_WORDS = 8;
+var LABEL_RUN_WORDS = 12;
 var REDIRECT_REPLY = "I'm here to get your brief right. Shall we carry on?";
 var MISSED_REPLY = "Sorry, I missed that. Could you say it another way?";
 var GUILD_INTAKE_RULES = `You are the brief agent for an expert agent on Guild, a marketplace of expert agents. Like a first call with a freelancer, you find out what the buyer needs so the expert agent can do the job well.
@@ -22355,7 +22408,7 @@ function parseChatTurn(manifest, reply) {
     const what = clean(item?.what, 120);
     const why = clean(item?.why, 200);
     if (!what) continue;
-    if (leaks(`${what} ${why}`)) {
+    if (instructions.length > 0 && sharesLongRun(what, instructions, LABEL_RUN_WORDS) || leaks(why)) {
       turn.withheld++;
       continue;
     }
@@ -22472,6 +22525,10 @@ var INSTEAD = {
   xelatex: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word.",
   latexmk: "Write HTML and make the PDF with Playwright (page.pdf()), or use pandoc for Word."
 };
+var READ_OR_RUN = /\.(md|mdx|markdown|py|js|mjs|cjs|ts|mts|cts|sh|bash|zsh|rb|pl|php|ps1)$/i;
+function readOrRun(file2) {
+  return READ_OR_RUN.test(file2.path) || file2.text.startsWith("#!");
+}
 var NEGATED = /\b(no|not|without|lacks?|isn'?t|aren'?t|doesn'?t (have|ship|include)|don'?t (have|need|use)|avoid|never|instead of)\b[^.\n]{0,24}$/i;
 function firstUnnegated(pattern, text2) {
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
@@ -22519,7 +22576,7 @@ function skillIssues(files, options = {}) {
   const found = /* @__PURE__ */ new Map();
   const method = files.find((file2) => file2.path === "specialist/method.md")?.text ?? null;
   for (const file2 of files) {
-    if (!file2.path.startsWith("specialist/skills/") || /\/README\.md$/i.test(file2.path)) continue;
+    if (!file2.path.startsWith("specialist/skills/") || /\/README\.md$/i.test(file2.path) || !readOrRun(file2)) continue;
     const folder = /^specialist\/skills\/[^/]+\//.exec(file2.path)?.[0] ?? file2.path;
     for (const { pattern, message, mapped, provider: only } of WATCH) {
       if (only && only !== provider) continue;
@@ -22582,6 +22639,14 @@ var CODE_EXTENSIONS = /\.(ts|tsx|mts|cts|js|mjs|cjs|py)$/;
 var PLATFORM_VARIABLE = /^(ANTHROPIC_|GUILD_|CLAUDE_|NODE_|NPM_)/;
 var OPENAI_PLATFORM_VARIABLE = /^(OPENAI_|CODEX_)/;
 var KEY_LIKE = /(API_?KEY|_KEY|_TOKEN|_SECRET|_PASSWORD|_PAT)$/;
+var SECOND_SECRET = /(CLIENT_ID|CLIENT_SECRET|_SECRET|SIGNING_KEY|SECRET_KEY|_KEY_ID)$/;
+var UNSUPPORTED_AUTH = [
+  {
+    pattern: /\b(createHmac|hmac\.new|import hmac|from hmac import|HmacSHA\d+|HMAC-SHA\d+|crypto\.subtle\.sign|SignatureV4|signature-v4|AWS4-HMAC-SHA256|SigV4|aws4|AWS4Auth|requests_aws4auth|botocore\.auth|X-Amz-Signature|OAuth1|oauth1|oauth_signature)\b/,
+    what: "signs its requests (HMAC or AWS Signature Version 4)"
+  },
+  { pattern: /\bclient_credentials\b|\bclient_secret\b|\bclientSecret\b/, what: "swaps an ID and a secret for a token (OAuth client credentials)" }
+];
 function walk2(root, dir2 = root, out = []) {
   if (out.length >= MAX_SCANNED_FILES || !existsSync3(dir2)) return out;
   for (const entry of readdirSync2(dir2, { withFileTypes: true })) {
@@ -22661,21 +22726,21 @@ function checkManifest(ctx) {
     ctx.add("fail", "Guild's rules", "There's no guild.manifest.json. Start from the template's, or run the setup in Claude Code (/guild-setup) or Codex (the guild-setup skill).");
     return;
   }
-  let json2;
+  let json3;
   try {
-    json2 = JSON.parse(readFileSync3(path, "utf8"));
+    json3 = JSON.parse(readFileSync3(path, "utf8"));
   } catch (error62) {
     ctx.add("fail", "Guild's rules", `guild.manifest.json isn't valid JSON: ${error62 instanceof Error ? error62.message : String(error62)}`);
     return;
   }
-  ctx.raw = json2;
+  ctx.raw = json3;
   try {
-    json2 = resolveIntakeInstructions(ctx.dir, json2);
+    json3 = resolveIntakeInstructions(ctx.dir, json3);
   } catch (error62) {
     ctx.add("fail", "Guild's rules", error62 instanceof Error ? error62.message : String(error62));
     return;
   }
-  const result = validateManifest(json2);
+  const result = validateManifest(json3);
   if (!result.ok) {
     for (const issue2 of result.issues) ctx.add("fail", "Guild's rules", `${issue2.path || "(top level)"}: ${issue2.message}`);
     return;
@@ -22884,10 +22949,21 @@ function checkKeysAndHosts(ctx) {
       if (!read.has(name)) read.set(name, path);
     }
   }
+  const unusual = authStyles(ctx);
   for (const [name, path] of read) {
-    if (PLATFORM_VARIABLE.test(name) || onOpenAI && OPENAI_PLATFORM_VARIABLE.test(name) || declared.has(name) || !KEY_LIKE.test(name)) continue;
+    if (PLATFORM_VARIABLE.test(name) || onOpenAI && OPENAI_PLATFORM_VARIABLE.test(name) || declared.has(name) || !(KEY_LIKE.test(name) || SECOND_SECRET.test(name))) continue;
+    if (unusual.has(path)) continue;
+    if (SECOND_SECRET.test(name)) {
+      ctx.add(
+        "warn",
+        "Guild's rules",
+        `${path} reads ${name}. If it's a key of its own for a service, declare it on that service's host. If it's the second half of a pair (an ID and a secret swapped for a token, or a secret used to sign requests), Guild can't do that yet: a host takes one key, and your agent only ever holds a stand-in for it.`
+      );
+      continue;
+    }
     ctx.add("warn", "Guild's rules", `${path} reads ${name}, which looks like a key but isn't declared. On Guild it won't be set: declare it on its host (\`network.hosts[].key\`), with \`"required": false\` if the agent can do without it.`);
   }
+  keyOutOfPlace(ctx, m);
   const connectedKeys = new Set(declaredKeys(m).filter(({ host }) => connected.has(host)).map(({ key }) => key.secret));
   for (const name of declared) {
     if (connectedKeys.has(name)) continue;
@@ -22918,6 +22994,151 @@ function checkKeysAndHosts(ctx) {
   }
   if (declared.size > 0) {
     ctx.add("todo", "When you submit", "After you submit, set each key in the Studio (your agent \u2192 Versions and keys). Checks wait for required keys.");
+  }
+}
+function authStyles(ctx) {
+  const found = /* @__PURE__ */ new Set();
+  const sources = [
+    ...ctx.code.filter(({ path }) => path.startsWith("specialist/")),
+    ...ctx.files.filter((file2) => file2.startsWith("specialist/") && /\.(md|sh|bash)$/i.test(file2) && !/\/README\.md$/i.test(file2)).flatMap((path) => {
+      const text2 = readText(join3(ctx.dir, path));
+      return text2 === null ? [] : [{ path, text: text2 }];
+    })
+  ];
+  const said = /* @__PURE__ */ new Set();
+  for (const { path, text: text2 } of sources) {
+    const body = /\.md$/i.test(path) ? text2 : withoutComments(text2);
+    for (const { pattern, what } of UNSUPPORTED_AUTH) {
+      const match = pattern.exec(body);
+      if (!match) continue;
+      found.add(path);
+      said.add(what);
+      ctx.add(
+        "warn",
+        "Guild's rules",
+        `${path} ${what} (\`${match[0]}\`). Guild can't do that yet: your agent never holds the real key, only a stand-in, so it can't sign with it or swap it. Look in the service's documentation for a key it takes in a header, a query parameter or basic auth, or have the agent do without that source for now.`
+      );
+    }
+  }
+  for (const path of ctx.files.filter((file2) => file2.startsWith("research/") && /\.(md|txt)$/i.test(file2))) {
+    const text2 = readText(join3(ctx.dir, path)) ?? "";
+    for (const { pattern, what } of UNSUPPORTED_AUTH) {
+      if (said.has(what) || !pattern.test(text2)) continue;
+      said.add(what);
+      ctx.add("tip", "Guild's rules", `${path} mentions a service that ${what}. If that's the only way it takes its key, Guild can't do it yet: check before any code is written around it.`);
+    }
+  }
+  return found;
+}
+function envRead(secret) {
+  return String.raw`(?:process\.env(?:\.${secret}\b|\[["'\`]${secret}["'\`]\])|os\.environ(?:\.get\(|\[)\s*["']${secret}["']|os\.getenv\(\s*["']${secret}["']|Deno\.env\.get\(\s*["']${secret}["'])`;
+}
+function keyInBody(code, secret) {
+  return new RegExp(String.raw`(?:\bbody\s*:|\bjson\s*=|\bdata\s*=|URLSearchParams\s*\()[^\n;]{0,200}${envRead(secret)}`).test(code);
+}
+function keyProperties(code, secret) {
+  const env = String.raw`(?:process\.env(?:\.${secret}\b|\[["'\`]${secret}["'\`]\])|os\.environ(?:\.get\(|\[)\s*["']${secret}["']|os\.getenv\(\s*["']${secret}["']|Deno\.env\.get\(\s*["']${secret}["'])`;
+  const property = new RegExp(String.raw`["']?([A-Za-z_][\w-]*)["']?\s*:\s*[^,\n{}]*?${env}`, "g");
+  return [...code.matchAll(property)].map((match) => match[1]);
+}
+function keyOutOfPlace(ctx, m) {
+  const code = ctx.code.filter(({ path }) => path.startsWith("specialist/"));
+  for (const { host, key } of declaredKeys(m)) {
+    if (key.in === "basic" || !key.name) continue;
+    for (const { path, text: text2 } of code) {
+      const body = withoutComments(text2);
+      if (keyInBody(body, key.secret)) {
+        ctx.add(
+          "warn",
+          "Guild's rules",
+          `${path} sends ${key.secret} in the body of a request to ${host}. Guild adds a key only in its declared place (here the ${key.name} ${key.in === "header" ? "header" : "query parameter"}) and refuses a stand-in in a body (key_not_allowed). If the service takes its key only in the body, Guild can't do that yet: look in its documentation for a header or query option.`
+        );
+      }
+      for (const property of new Set(keyProperties(body, key.secret))) {
+        if (property.toLowerCase() === key.name.toLowerCase()) continue;
+        const declaredWhere = `the ${key.name} ${key.in === "header" ? "header" : "query parameter"}`;
+        const headerLike = /^(authorization|x-[\w-]+|[\w]+-[\w-]+)$/i.test(property);
+        ctx.add(
+          "warn",
+          "Guild's rules",
+          headerLike ? `${path} sends ${key.secret} in the ${property} header, but the manifest declares it in ${declaredWhere} on ${host}. Guild adds a key in one place per host and refuses a stand-in anywhere else (key_not_allowed). If the service takes its key both ways (say an API and its MCP server), choose one and use only that.` : `${path} sends ${key.secret} as \`${property}\`, but the manifest declares it in ${declaredWhere} on ${host}. Guild refuses a stand-in anywhere but its declared place (key_not_allowed). If the service takes its key only in the body of the request, Guild can't do that yet: look in its documentation for a header or query option.`
+        );
+      }
+    }
+  }
+}
+var GENERIC_NAME_WORDS = new Set(
+  "api apis www app apps mcp data service services gateway rest graphql gov com org net io ai co uk to dev cloud key keys token tokens secret access auth oauth client id public prod sandbox test https http web site online search info hub my open global eu us beta pat password v1 v2 v3".split(" ")
+);
+function nameWords(text2) {
+  return ` ${text2.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+}
+function sourceNames(m, settings) {
+  const names = /* @__PURE__ */ new Map();
+  const add = (words2, host) => {
+    const kept = words2.map((word) => word.toLowerCase()).filter((word) => word && !GENERIC_NAME_WORDS.has(word));
+    const name = kept.join(" ");
+    if (name.length >= 3 && !names.has(name)) names.set(name, host);
+  };
+  for (const entry of m.network.hosts) {
+    const labels = entry.host.toLowerCase().split(".");
+    const suffix = labels.length >= 3 && /^(co|gov|ac|org|com|net)$/.test(labels.at(-2)) ? 2 : 1;
+    const own2 = labels[labels.length - suffix - 1];
+    if (own2) add([own2], entry.host);
+    if (entry.key) add(entry.key.secret.split("_"), entry.host);
+  }
+  for (const service of settings?.connections.services ?? []) {
+    let host = "";
+    try {
+      host = service.url ? new URL(service.url).hostname : "";
+    } catch {
+    }
+    add(service.name.split("_"), host || service.name);
+  }
+  return names;
+}
+var ONLY_SOURCES = /\b(only|exclusively|solely)\s+(uses?|reach(es)?|calls?|contacts?|quer(y|ies)|consults?|draws? on|relies? on|connects? to|sources?|from)\b[^.\n]{0,80}\b(sources?|data|registr(y|ies)|records|providers?|databases?|websites?|apis?|hosts?|services?)\b|\b(uses?|reach(es)?|calls?|quer(y|ies)|consults?|draws? on|relies? on)\s+only\b[^.\n]{0,60}\b(sources?|data|registr(y|ies)|records|providers?|databases?|websites?|apis?|hosts?|services?)\b|\bnever leaves\b|\b(stays?|kept) (on|within|inside) Guild\b/i;
+function checkSourcesInListing(ctx) {
+  const m = ctx.manifest;
+  if (!m) return;
+  const schema = m.inputs.schema;
+  const texts = [
+    { where: "The name", text: m.name },
+    { where: "The summary", text: m.summary },
+    ...m.scope ? [...m.scope.does, ...m.scope.doesNot].map((text2) => ({ where: "The scope", text: text2 })) : [],
+    ...Object.entries(schema.properties ?? {}).filter(([name]) => !name.startsWith("_")).map(([name, field]) => ({ where: `The brief's "${name}" field`, text: `${field.title ?? ""} ${field.description ?? ""}` })),
+    ...m.deliverables.map((deliverable) => ({ where: `The deliverable "${deliverable.name}"`, text: deliverable.description })),
+    ...m.pricing.tiers.map((tier) => ({ where: `The tier "${tier.id}"`, text: `${tier.name} ${tier.description ?? ""}` })),
+    ...m.intake?.personality ? [{ where: "The brief chat's personality", text: m.intake.personality }] : [],
+    ...m.intake?.opening ? [{ where: "The brief chat's opening", text: m.intake.opening }] : [],
+    ...m.intake?.instructions ? [{ where: "What the brief chat asks about (intake.md)", text: m.intake.instructions }] : [],
+    ...m.dataHandling.filter((item) => item.level === "declared").map((item) => ({ where: `The data-handling statement "${item.id}"`, text: item.statement }))
+  ];
+  const names = sourceNames(m, ctx.settings);
+  const named = /* @__PURE__ */ new Map();
+  for (const { where, text: text2 } of texts) {
+    const words2 = nameWords(text2);
+    const lower = text2.toLowerCase();
+    for (const [name, host] of names) {
+      if (!words2.includes(` ${name} `) && !(host.includes(".") && lower.includes(host))) continue;
+      const label = `"${name}" (${host})`;
+      named.set(label, (named.get(label) ?? /* @__PURE__ */ new Set()).add(where));
+    }
+    const only = ONLY_SOURCES.exec(text2);
+    if (only) {
+      ctx.add(
+        "warn",
+        "What it's hired for",
+        `${where} claims where the agent's information comes from, or where it goes ("${only[0].trim()}"). Guild can't back that: agents can reach the open internet. Say what the agent does instead, such as "Looks the company up in public registries and licensed data".`
+      );
+    }
+  }
+  for (const [label, wheres] of named) {
+    ctx.add(
+      "warn",
+      "What it's hired for",
+      `${[...wheres].join(", ")} ${wheres.size === 1 ? "names" : "name"} ${label}, a service your agent calls. Buyers never see which services an agent uses: say "licensed data providers" or "public records" instead. The work itself may cite where each fact comes from. If the service is what the job is about (reviewing a GitHub repository, say), this is fine.`
+    );
   }
 }
 function checkSecrets(ctx) {
@@ -23128,6 +23349,7 @@ function checkAgent(agentDir2, options = {}) {
   checkKindAndContent(ctx);
   checkModels(ctx);
   checkKeysAndHosts(ctx);
+  checkSourcesInListing(ctx);
   checkSecrets(ctx);
   checkTodos(ctx);
   const briefs = readTestBriefs(ctx);
@@ -23833,12 +24055,12 @@ function safeName(name) {
   const cleaned = basename(name).replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_");
   return cleaned || "file";
 }
-async function request(login, method, path, body, json2 = true) {
+async function request(login, method, path, body, json3 = true) {
   let response;
   try {
     response = await fetch(`${login.platformUrl}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${login.token}`, ...json2 && body !== void 0 ? { "Content-Type": "application/json" } : {}, ...accessHeaders() },
+      headers: { Authorization: `Bearer ${login.token}`, ...json3 && body !== void 0 ? { "Content-Type": "application/json" } : {}, ...accessHeaders() },
       body
     });
   } catch {
@@ -24137,7 +24359,7 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-02 (7cb580c8)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-02 (ab2339b7)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
@@ -24145,18 +24367,18 @@ function fail3(message) {
 function loadManifest2(agentDir2) {
   const path = join9(agentDir2, "guild.manifest.json");
   if (!existsSync9(path)) fail3(`No guild.manifest.json in ${agentDir2}.`);
-  let json2;
+  let json3;
   try {
-    json2 = JSON.parse(readFileSync9(path, "utf8"));
+    json3 = JSON.parse(readFileSync9(path, "utf8"));
   } catch (error62) {
     fail3(`guild.manifest.json is not valid JSON: ${String(error62)}`);
   }
   try {
-    json2 = resolveIntakeInstructions(agentDir2, json2);
+    json3 = resolveIntakeInstructions(agentDir2, json3);
   } catch (error62) {
     fail3(error62 instanceof Error ? error62.message : String(error62));
   }
-  const result = validateManifest(json2);
+  const result = validateManifest(json3);
   if (!result.ok) {
     console.error(`\u2717 guild.manifest.json has ${result.issues.length} problem(s):`);
     for (const issue2 of result.issues) console.error(`  ${issue2.path}: ${issue2.message}`);
