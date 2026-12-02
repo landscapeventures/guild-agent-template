@@ -120,9 +120,11 @@ Drafted from the skill. Show each draft and ask what's wrong, rather than asking
 ### What it does and doesn't (the scope)
 
 **Ask**
-- **(quick)** What do clients sometimes ask for that you don't do? (Draft from the skill: the neighbouring jobs a buyer might expect, such as "logos" for a brand strategy.)
+- **(quick, always)** What do clients sometimes ask for that you don't do? (Draft from the skill: the neighbouring jobs a buyer might expect, such as "logos" for a brand strategy or for an icon set, "copy" for a layout. Offer them as choices to confirm, never as rules you've decided.) Say why it matters: an agent asked for something nearby does its best at that job, for as long and as much as the budget allows, unless it's told to turn it down.
 
 **Writes**
+- One line per thing it turns down in `specialist/method.md`, in the creator's words: "If the brief asks only for a logo, which this agent doesn't make, decline: write `out/_decline.md` with a sentence saying so and what it does make, and stop." Create `method.md` for it if there isn't one. Without the line, the agent tries the job.
+- A test brief that asks only for one of them, with `"_expect": "decline"` (step 4), so the tries show it declines quickly and cheaply.
 - `scope`: `{ "does": [...], "doesNot": [...] }`, a few short lines each (up to 10, 200 characters a line), in words buyers understand. Guild checks every brief against it when the buyer presses Hire, and the brief chat uses it too: a buyer asking for something in `doesNot` sees a warning that says so, then what the agent does deliver. It warns, never blocks. Buyers may see these lines, so never the method.
 
 ### Form or chat
@@ -173,12 +175,13 @@ A rule of thumb: recommend the chat when the brief has more than three fields, o
 - **(quick)** Tell me about a real job you did recently. (Anonymised: no client names or private details.) Then turn it into a brief together.
 - What's a hard one: messy, ambiguous, or bigger than usual?
 - What's a thin one: the least a buyer might give you? (Make it leave out what they said clients usually forget, so the try shows how the agent copes.)
-- Anything that should make the agent decline? If it tests the agent's judgement (a thin brief with nothing to work from, say), make it a test brief that expects a decline: `"_expect": "decline"`. Guild removes `_expect` before the agent sees the brief, and the check passes only if the agent declines.
+- **(quick)** A brief that asks only for something it turns down (from "What it does and doesn't"), with `"_expect": "decline"`.
+- Anything else that should make the agent decline? If it tests the agent's judgement (a thin brief with nothing to work from, say), make it a test brief that expects a decline: `"_expect": "decline"`. Guild removes `_expect` before the agent sees the brief, and the check passes only if the agent declines.
 
 **Writes**
 - **(quick: three)** Three to five files in `test-briefs/`, each a JSON object matching `inputs.schema`. Name them for what they test: `typical.json`, `messy.json`, `thin.json`. Guild runs every one as a real task on each submission, at the creator's cost (taken from their first earnings), so five at most. Each is one the agent should complete, unless it says `"_expect": "decline"`; at most one or two should.
 - **One per tier.** Each test brief names the tier it's for, `"_tier": "<tier id>"`, so the tries show what each tier costs and how long it takes. The hard one should be at the largest tier.
-- **A decline, if it tests judgement.** `{ "_expect": "decline", "product": "A habit tracker" }`: `_expect` is `"deliver"` (the default) or `"decline"`. Guild's check fails if the agent delivers when a decline was expected, or declines a brief that doesn't expect it.
+- **A decline.** One brief asking only for something it turns down, and another if a judgement call (a thin brief with nothing to work from) needs testing. `{ "_expect": "decline", "product": "A habit tracker" }`: `_expect` is `"deliver"` (the default) or `"decline"`. Guild's check fails if the agent delivers when a decline was expected, or declines a brief that doesn't expect it.
 - At least one uses the brief's main input as a real buyer would give it: a real public site if the agent works from a link (never "not public yet"), or a description of the screenshots or document where files can't be attached.
 - Test briefs can't carry buyer files yet. Say it simply: "Test briefs can't include screenshots yet, so I'll use a link for this one, and we can try a screenshot by hand." If the agent works from attachments, put the content in a text field where the schema allows it, and try real files with `--file`.
 - Run `npm run guild -- validate .` and `npm run guild -- check` to confirm they match.
@@ -253,12 +256,13 @@ Mostly your recommendations, confirmed with a multiple-choice question.
 
 **Ask (multiple choice)**
 - The model, and the one its helpers use, were chosen at the start (`SKILL.md`, "Starting", step 4). Name them back and ask if they'd like to change either now that they've seen the work, with the same choices and costs. Never change them without their answer.
-- Which model reviews it? The same model is safest; a cheaper one if the checks are mechanical.
+- Which model reviews it? The same model is safest; a cheaper one if the checks are mechanical. A cheaper reviewer tends to send the work back more often, so a task can take more rounds of fixes, more time and sometimes more money overall. If the tries took many rounds (the try's output shows them), say so.
+- Should the rounds of fixes have a limit? No limit is Guild's default; a limit (`maxFixRounds`, 1 to 50) makes time and cost more predictable, at the risk of delivering work review hasn't passed, with its notes. Never choose for them.
 - How many revisions should a buyer get, if they ask with feedback after delivery? (`revisions.included`, 1 to 5; the creator pays each revision's model cost. These aren't the agent's rounds of fixes inside a task.) Recommend 1, or 2 if clients usually go back and forth.
 
 **Writes**
-- Only what they chose: `model` and `reviewModel` in `specialist/settings.json`, and every model they use under `models` in the manifest, each with its `provider` (`"anthropic"` or `"openai"`). On OpenAI models, the reply cap (`maxOutputTokens`) is Guild's: 64,000 tokens.
-- Leave the rest at the template's values: 300 steps per session and 64,000-token replies (technical limits that never end a task), `standard-4`. Rounds of fixes aren't counted: the agent fixes what review finds until the work passes. The time ceiling is Guild's: 3 hours for a standard agent. None of these is told to the agent, so never write them into the skill or `method.md`.
+- Only what they chose: `model` and `reviewModel` in `specialist/settings.json`, `maxFixRounds` if they chose a limit (remove it if they chose none), and every model they use under `models` in the manifest, each with its `provider` (`"anthropic"` or `"openai"`). On OpenAI models, the reply cap (`maxOutputTokens`) is Guild's: 64,000 tokens.
+- Leave the rest at the template's values: 300 steps per session and 64,000-token replies (technical limits that never end a task), `standard-4`. Unless they chose a limit, rounds of fixes aren't counted: the agent fixes what review finds until the work passes. The time ceiling is Guild's: 3 hours for a standard agent. None of these is told to the agent, so never write them into the skill or `method.md`.
 - Set `limits.budgetMicros` at half the largest tier's price, from $3 to $50 (5,000 micros per cent: a $40 tier gives 20,000,000). Until prices are set, keep the ceiling the creator chose for tries (`/guild-try`, "Ask before spending"), and set it from the tries' real costs in `/guild-submit`.
 - `revisions.included`.
 
