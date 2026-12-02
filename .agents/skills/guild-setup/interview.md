@@ -38,7 +38,7 @@ Ask this before writing the skill, even in the quick start: a source with a key 
   | --- | --- |
   | In a header (`Authorization: Bearer …`, `X-Api-Key: …`), a query parameter, or a username and password (basic auth) | Works |
   | Signing in on the service's own page (OAuth, such as Mobbin's MCP server) | Works: the creator connects it in the Studio |
-  | In the body of the request (a JSON or form field) | Not yet. Look in its documentation for a header or query option: many services offer one |
+  | In the body of the request (a field of a JSON or form body) | Works, as long as the key is that field's whole value |
   | An ID and a secret swapped for a token (OAuth client credentials, such as the European Patent Office's OPS) | Not yet |
   | Signed requests (HMAC, AWS Signature Version 4) | Not yet |
 
@@ -48,7 +48,7 @@ Ask this before writing the skill, even in the quick start: a source with a key 
 **Writes**, with the skill:
 - Each outside service that needs a key, under `network.hosts`:
   - the `host`, and a plain `purpose` (Guild's reviewers see it; buyers never see hosts or purposes);
-  - `key`, with `secret` (the environment variable's name, such as `REGISTRY_API_KEY`), `in` (`header`, `query` or `basic`) and `name` (the header or parameter). For a service the creator signs in to rather than pastes a key for: `"in": "header", "name": "Authorization", "oauth": { "url": "<the server's address>" }`, with `"keyPrefix": "Bearer "` on its connection (see "A service you sign in to" in docs/guild.md);
+  - `key`, with `secret` (the environment variable's name, such as `REGISTRY_API_KEY`), `in` (`header`, `query`, `basic` or `body`) and `name` (the header, parameter or body field). A key in the body goes in a JSON or form body sent with a matching `Content-Type`, as its field's whole value, once, and in JSON that field comes first. For a service the creator signs in to rather than pastes a key for: `"in": "header", "name": "Authorization", "oauth": { "url": "<the server's address>" }`, with `"keyPrefix": "Bearer "` on its connection (see "A service you sign in to" in docs/guild.md);
   - **`maxCallsPerTask`**: about what one task at the largest tier needs, with some room for retries (it defaults to 1,000). When a task reaches it, Guild refuses further calls to that host, so the skill should say what to do with what it has. A low limit also stops a brief from talking the agent into spending the creator's credit;
   - `"required": false` if the agent can do without it.
 - How the agent calls it: a connection in `specialist/settings.json` (an API under `connections.apis` with `docs` saying how to use it, called with `call_api`; or a remote MCP server under `connections.services`; `docs/guild.md`, "Outside data sources"), or a script in the skill that calls the declared host, sending the key's environment variable as it is, in the declared place.

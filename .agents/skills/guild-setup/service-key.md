@@ -40,6 +40,6 @@ If the agent can do without the source (`"required": false`), say it in a senten
 
 `guild try` prints each call Guild refused, and what the service said:
 
-- **The service refuses the key** (401 or 403): it's mistyped, revoked or for the wrong account. Ask them to copy it again from the service, then replace it in the Studio.
+- **The service refuses the key** (401 or 403): it's mistyped, revoked or for the wrong account. Ask them to copy it again from the service, then replace it in the Studio. The Studio says so too, under Keys, once the service has refused it on three calls in a row.
 - **Guild refused it with `key_limit_reached`**: the task reached `maxCallsPerTask` for that service. If one task really needs more, raise it; otherwise the skill should say what to do with what it has.
 - **The service says "too many requests" (429)** on its own: its rate limit, not Guild's. The skill can wait and retry, or do with fewer calls.
