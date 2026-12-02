@@ -202,7 +202,7 @@ function connectionsPrompt(specialist: Specialist, harness: HarnessName): string
  * then whatever else your agent has: a method (and instructions.md, from before decision 034), a
  * rubric, references, connections. Only Guild's rules and at least one skill or a method are needed.
  */
-export async function agentInstructions(specialist: Specialist, harness: HarnessName): Promise<string> {
+export async function agentInstructions(specialist: Specialist, harness: HarnessName, workdir: string): Promise<string> {
   const [instructions, method, rubric, skills, references, agentsMd] = await Promise.all([
     specialistFile(specialist, "instructions.md").catch(() => ""),
     specialistFile(specialist, "method.md").catch(() => ""),
@@ -221,11 +221,15 @@ export async function agentInstructions(specialist: Specialist, harness: Harness
     [
       "## Your workspace",
       "",
+      // An agent that writes to an absolute path of its own (/work/out, say) delivers nothing: only
+      // this task's out/ is delivered, so the path is spelled out.
+      `Your workspace is ${workdir}, your working directory. Every path below is inside it; use them, never a folder of your own elsewhere.`,
+      "",
       "- brief.json is the buyer's brief. input/ holds any files they attached.",
       `- ${ANSWERS_FILE} holds the buyer's answers, once you've asked them something.`,
       "- .claude/skills/ holds your skills, with any files they refer to.",
       ...(references ? ["- references/ is your reference library: examples of excellent work. Study what's relevant before you start."] : []),
-      "- out/ is where everything you deliver goes.",
+      `- out/ (${workdir}/out) is where everything you deliver goes. Nothing outside it is delivered.`,
       "- previous/ holds the earlier delivery, when the buyer has asked for a revision.",
     ].join("\n") + connectionsPrompt(specialist, harness),
   );
