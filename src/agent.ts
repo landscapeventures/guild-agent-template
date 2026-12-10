@@ -1,7 +1,7 @@
-// The Claude harness (Guild decision 067): one working session, and the review, with the Claude
-// Agent SDK. The model reaches Anthropic only through Guild's gateway, which meters every call:
-// Guild sets ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY (a task token, not a real key) in the
-// container, and intercepts api.anthropic.com too (Guild decision 081).
+// The Claude harness (Maison decision 067): one working session, and the review, with the Claude
+// Agent SDK. The model reaches Anthropic only through Maison's gateway, which meters every call:
+// Maison sets ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY (a task token, not a real key) in the
+// container, and intercepts api.anthropic.com too (Maison decision 081).
 // What every harness shares (the prompts, the safeguards) is in src/harness.ts.
 import { execFile } from "node:child_process";
 import { readdir, realpath } from "node:fs/promises";
@@ -32,10 +32,10 @@ import type { Tracer } from "./trace.ts";
 const BACKGROUND_COMMANDS_QUIET_MS = 10 * 60_000;
 
 /**
- * The services in specialist/settings.json, as the Agent SDK's MCP servers (Guild decision 032).
- * A remote one's key, if its host declares one, goes in the declared header as the stand-in Guild
- * set in the environment; Guild's gateway swaps in the real key on the way out. A local one
- * (`command`) runs in the container over stdio (Guild decision 081).
+ * The services in specialist/settings.json, as the Agent SDK's MCP servers (Maison decision 032).
+ * A remote one's key, if its host declares one, goes in the declared header as the stand-in Maison
+ * set in the environment; Maison's gateway swaps in the real key on the way out. A local one
+ * (`command`) runs in the container over stdio (Maison decision 081).
  */
 export function serviceServers(specialist: Specialist): Record<string, McpServerConfig> {
   const servers: Record<string, McpServerConfig> = {};
@@ -58,7 +58,7 @@ export function serviceServers(specialist: Specialist): Record<string, McpServer
 
 /**
  * Refuses a service's tools beyond those listed under its `tools`. The agent's permissions are
- * bypassed (Guild decision 081), so this hook is what keeps it to the tools its creator chose,
+ * bypassed (Maison decision 081), so this hook is what keeps it to the tools its creator chose,
  * such as only the read-only tools of a service whose other tools change their account.
  */
 function serviceToolsGuard(specialist: Specialist): HookCallbackMatcher[] {
@@ -87,7 +87,7 @@ function serviceToolsGuard(specialist: Specialist): HookCallbackMatcher[] {
 }
 
 /**
- * The agent's Claude Code plugins, from specialist/plugins/<name>/ (Guild decision 081). Each is
+ * The agent's Claude Code plugins, from specialist/plugins/<name>/ (Maison decision 081). Each is
  * loaded where it is, as `claude --plugin-dir` would load it.
  */
 async function pluginDirs(specialist: Specialist): Promise<Array<{ type: "local"; path: string }>> {
@@ -99,7 +99,7 @@ async function pluginDirs(specialist: Specialist): Promise<Array<{ type: "local"
  * The model Claude Code runs subagents and its own background calls on, as the creator chose in
  * specialist/settings.json (`subagentModel`): pinned to the agent's model or a cheaper one, or left
  * to Claude Code. Pinned, it's forced onto every subagent, whatever its definition or Claude asks
- * for, and onto the `haiku` model Claude Code uses for background calls. Guild meters each call.
+ * for, and onto the `haiku` model Claude Code uses for background calls. Maison meters each call.
  */
 export function subagentModelEnv(settings: Settings): Record<string, string> {
   const pinned = pinnedSubagentModel(settings);
@@ -182,35 +182,35 @@ async function work(options: WorkOptions): Promise<WorkResult> {
         settingSources: ["project"],
         // A buyer's files, and the delivery a revision starts from, are data: a CLAUDE.md among
         // them is read as a file, never loaded as instructions.
-        // WebFetch's domain check asks claude.ai first, which refuses calls from Guild's containers,
+        // WebFetch's domain check asks claude.ai first, which refuses calls from Maison's containers,
         // so every fetch failed ("Unable to verify if domain … is safe to fetch"). Skipped, as the
-        // runtime is open (Guild decision 081): the page is fetched as on the creator's machine.
+        // runtime is open (Maison decision 081): the page is fetched as on the creator's machine.
         settings: { claudeMdExcludes: [`${workdir}/input/**`, `${workdir}/previous/**`], skipWebFetchPreflight: true },
         skills: "all",
         plugins: await pluginDirs(specialist),
         mcpServers: {
           specialist: tools.server,
           // MCP servers listed under connections.services in specialist/settings.json
-          // (docs/guild.md, "MCP servers").
+          // (docs/maison.md, "MCP servers").
           ...serviceServers(specialist),
         },
-        // Everything Claude Code offers, as on the creator's machine (Guild decision 081): its
+        // Everything Claude Code offers, as on the creator's machine (Maison decision 081): its
         // own tools, WebFetch included, and no permission prompts, since no one is there to
-        // answer them. Guild's gateway meters every model call, and keys stay with Guild.
+        // answer them. Maison's gateway meters every model call, and keys stay with Maison.
         permissionMode: "bypassPermissions",
         allowDangerouslySkipPermissions: true,
         // Native builds of Claude Code may search with Bash's find and grep instead of these two
-        // tools unless they're named here; the agent has always had them (docs/guild.md, "Tools").
+        // tools unless they're named here; the agent has always had them (docs/maison.md, "Tools").
         allowedTools: ["Glob", "Grep"],
         hooks: { PreToolUse: serviceToolsGuard(specialist) },
         env: {
           ...process.env,
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(settings.maxOutputTokens),
           ...subagentModelEnv(settings),
-          // No telemetry, error reports or updates from a task: Guild doesn't want them.
+          // No telemetry, error reports or updates from a task: Maison doesn't want them.
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
         },
-        // AGENT_DEBUG=1 shows what the SDK is doing (local runs: `guild run --agent-env AGENT_DEBUG=1`).
+        // AGENT_DEBUG=1 shows what the SDK is doing (local runs: `maison run --agent-env AGENT_DEBUG=1`).
         ...(process.env.AGENT_DEBUG === "1" ? { stderr: (data: string) => process.stderr.write(`[sdk] ${data}`), debug: true } : {}),
       },
     })) {
@@ -272,7 +272,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
 }
 
 /**
- * A separate session that reads the work and judges it: against Guild's bar, the standards in the
+ * A separate session that reads the work and judges it: against Maison's bar, the standards in the
  * agent's skills and, if it has one, its rubric. It can read files but not change them.
  */
 async function review({ specialist, workdir, brief, signal }: ReviewOptions): Promise<Verdict> {
@@ -312,13 +312,13 @@ async function review({ specialist, workdir, brief, signal }: ReviewOptions): Pr
   return noVerdict("ended without a verdict");
 }
 
-/** The most of a fetched page the reading call sees, in tokens (Guild's gateway allows up to 50,000). */
+/** The most of a fetched page the reading call sees, in tokens (Maison's gateway allows up to 50,000). */
 const PAGE_TOKENS = 40_000;
 
 /**
- * Reads a web page with Anthropic's web fetch tool (Guild decision 065): the call goes to the model
- * through Guild's gateway (ANTHROPIC_BASE_URL, set by Guild), and Anthropic fetches the page. It
- * came before the container could reach the web (Guild decision 081), and stays because skills use
+ * Reads a web page with Anthropic's web fetch tool (Maison decision 065): the call goes to the model
+ * through Maison's gateway (ANTHROPIC_BASE_URL, set by Maison), and Anthropic fetches the page. It
+ * came before the container could reach the web (Maison decision 081), and stays because skills use
  * it. The page is data: the reading call is told to report it, never to act on it.
  */
 export async function readPage(model: string, url: string, question?: string): Promise<string> {

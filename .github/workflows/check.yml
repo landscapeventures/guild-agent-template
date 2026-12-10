@@ -1,5 +1,5 @@
-# Checks that a fresh copy of this template works for a creator (Guild GLD-341).
-# Runs only in Guild's template repository, not in creators' copies of it.
+# Checks that a fresh copy of this template works for a creator (Maison GLD-341).
+# Runs only in Maison's template repository, not in creators' copies of it.
 name: Template check
 
 on:
@@ -21,42 +21,42 @@ jobs:
       - name: The build skills are the same for Claude Code and Codex
         run: |
           diff -r .claude/skills .agents/skills || {
-            echo "::error::.claude/skills and .agents/skills differ. Copy one over the other: Guild's publish script refuses to publish them otherwise."
+            echo "::error::.claude/skills and .agents/skills differ. Copy one over the other: Maison's publish script refuses to publish them otherwise."
             exit 1
           }
 
-      - name: A fresh copy passes guild validate
-        run: npm run guild -- validate .
+      - name: A fresh copy passes maison validate
+        run: npm run maison -- validate .
 
-      # A fresh copy's runner code must be known to the guild command as a whole (template-code.ts in
-      # Guild), or validate lists Guild's own code as changed and not sent (decision 082).
-      - name: The bundled guild command knows this template's code
+      # A fresh copy's runner code must be known to the maison command as a whole (template-code.ts in
+      # Maison), or validate lists Maison's own code as changed and not sent (decision 082).
+      - name: The bundled maison command knows this template's code
         run: |
           copy="$(mktemp -d)"
           git archive HEAD | tar -x -C "$copy"
-          out="$(cd "$copy" && node guild-kit/guild.mjs validate .)"
+          out="$(cd "$copy" && node maison-kit/maison.mjs validate .)"
           echo "$out"
-          if echo "$out" | grep -q "in Guild's own code"; then
-            echo "::error::The template's code (src/, package.json, package-lock.json, toolkit/) isn't known to guild-kit. Add its fingerprint to packages/kit/src/template-code.ts in Guild (scripts/publish-runner.ts prints the line), merge that, then rebundle guild-kit here from Guild main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/guild-kit"
+          if echo "$out" | grep -qE "in (Maison|Guild)'s own code"; then
+            echo "::error::The template's code (src/, package.json, package-lock.json, toolkit/) isn't known to maison-kit. Add its fingerprint to packages/kit/src/template-code.ts in the platform repository (scripts/publish-runner.ts prints the line), merge that, then rebundle maison-kit here from its main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/maison-kit"
             exit 1
           fi
 
-      # guild validate names code a creator's coding agent changed or added outside specialist/
+      # maison validate names code a creator's coding agent changed or added outside specialist/
       # (GLD-388), so it must know each of the template's own code files, unchanged, by itself. A
       # new file in src/ stops it recognising the code as a whole, so it checks them one by one.
-      - name: The bundled guild command knows each of this template's code files
+      - name: The bundled maison command knows each of this template's code files
         run: |
           copy="$(mktemp -d)"
           git archive HEAD | tar -x -C "$copy"
           echo "// A file of the creator's own" > "$copy/src/ci-probe.ts"
-          out="$(cd "$copy" && node guild-kit/guild.mjs validate .)"
+          out="$(cd "$copy" && node maison-kit/maison.mjs validate .)"
           echo "$out"
-          if echo "$out" | grep -q "changed, in Guild's own code"; then
-            echo "::error::guild validate calls some of the template's own code changed: guild-kit doesn't know this version of them. In Guild, run node packages/kit/scripts/template-files.ts ../guild-agent-template, merge that, then rebundle guild-kit here from Guild main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/guild-kit"
+          if echo "$out" | grep -qE "changed, in (Maison|Guild)'s own code"; then
+            echo "::error::maison validate calls some of the template's own code changed: maison-kit doesn't know this version of them. In the platform repository, run node packages/kit/scripts/template-files.ts ../guild-agent-template, merge that, then rebundle maison-kit here from its main: npm run bundle -w @guild/kit -- --out ../guild-agent-template/maison-kit"
             exit 1
           fi
-          echo "$out" | grep -q "src/ci-probe.ts: new, in Guild's own code" || {
-            echo "::error::guild validate didn't name a file added to src/, which Guild never sends."
+          echo "$out" | grep -qE "src/ci-probe.ts: new, in (Maison|Guild)'s own code" || {
+            echo "::error::maison validate didn't name a file added to src/, which Maison never sends."
             exit 1
           }
 

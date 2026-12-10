@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "summary": "One sentence a buyer reads first: the job this specialist does, and why it does it better than a general model.",
   "builder": {
-    "name": "Guild studio"
+    "name": "Maison studio"
   },
   "inputs": {
     "schema": {
@@ -83,7 +83,7 @@
   "dataHandling": [
     {
       "id": "network-gateway-only",
-      "statement": "The agent's model calls go through Guild, which meters each one and holds the agent to its budget and time limit. Keys for outside services stay with Guild.",
+      "statement": "The agent's model calls go through Maison, which meters each one and holds the agent to its budget and time limit. Keys for outside services stay with Maison.",
       "level": "enforced"
     },
     {

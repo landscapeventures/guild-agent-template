@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Guild agent kit 2026-12-02 (c6c6c1a7). Generated from Guild's packages/kit: don't edit.
-// Update it by copying guild-kit/ from the latest agent template.
+// Guild agent kit 2026-12-10 (b9fa2a7d with local changes). Generated from Guild's packages/kit: don't edit.
+// Update it by copying maison-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
 var __defProp = Object.defineProperty;
@@ -12,7 +12,7 @@ var __export = (target, all) => {
 // src/cli.ts
 import { spawn as spawn2, spawnSync as spawnSync2 } from "node:child_process";
 import { randomBytes as randomBytes2, randomUUID } from "node:crypto";
-import { copyFileSync, existsSync as existsSync9, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync9, statSync as statSync4, writeFileSync as writeFileSync4 } from "node:fs";
+import { copyFileSync, existsSync as existsSync9, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync9, renameSync as renameSync2, statSync as statSync4, writeFileSync as writeFileSync4 } from "node:fs";
 import { basename as basename2, dirname as dirname2, join as join9, resolve as resolve2 } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -20934,7 +20934,8 @@ function providerOfModel(model) {
 }
 
 // src/protocol.ts
-var GUILD_HOST = "guild.internal";
+var MAISON_HOST = "maison.internal";
+var LEGACY_GUILD_HOST = "guild.internal";
 var AGENT_NODE_OPTIONS = "--report-exclude-network";
 var CHECK_ANSWER = "This is an automated check, so there's no buyer to answer. Make a sensible assumption, state it in the work, and carry on.";
 var STANDARD_TIME_CEILING_SECONDS = 3 * 60 * 60;
@@ -20962,12 +20963,16 @@ var AGENT_KINDS = ["standard", "pro"];
 var INSTANCE_SIZES = ["lite", "basic", "standard-1", "standard-2", "standard-3", "standard-4"];
 var slug = external_exports.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.").max(64);
 var RESERVED_KEY_NAMES = ["PATH", "HOME", "USER", "PWD", "SHELL", "LANG", "TZ", "HOSTNAME", "TERM"];
-var RESERVED_KEY_PREFIXES = ["GUILD_", "ANTHROPIC_", "NODE_", "NPM_", "LD_"];
+var RESERVED_KEY_PREFIXES = ["MAISON_", "GUILD_", "ANTHROPIC_", "NODE_", "NPM_", "LD_"];
 var OPENAI_RESERVED_KEY_PREFIXES = ["OPENAI_", "CODEX_"];
-var GUILD_DOMAINS = [GUILD_HOST, "onguild.co"];
+var GUILD_DOMAINS = [MAISON_HOST, LEGACY_GUILD_HOST, "onguild.co"];
 var PROVIDER_API_HOSTS = { anthropic: "api.anthropic.com", openai: "api.openai.com" };
+function publicHost(host) {
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || /^[\d.]+$/.test(host) || host.startsWith("[")) return false;
+  return !GUILD_DOMAINS.some((domain2) => host === domain2 || host.endsWith(`.${domain2}`));
+}
 function refusedHost(host, provider) {
-  if (GUILD_DOMAINS.some((domain2) => host === domain2 || host.endsWith(`.${domain2}`))) return `${host} is Guild's own. An agent reaches Guild at GUILD_URL.`;
+  if (GUILD_DOMAINS.some((domain2) => host === domain2 || host.endsWith(`.${domain2}`))) return `${host} is Guild's own. An agent reaches Maison at MAISON_URL.`;
   if (host === PROVIDER_API_HOSTS[provider]) {
     return `${host} is where this agent's models are. Guild carries those calls itself, at ${provider === "anthropic" ? "ANTHROPIC_BASE_URL" : "OPENAI_BASE_URL"}, so don't declare it.`;
   }
@@ -20998,6 +21003,7 @@ function modelIssue(model, provider) {
   return `Guild doesn't offer this model. Use one of: ${offered}.`;
 }
 var MAX_KEYS_PER_AGENT = 16;
+var COST_UNITS = ["micros", "cents", "dollars"];
 var keyName = external_exports.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/, "Use capital letters, digits and underscores, starting with a letter, such as TREG_TOKEN.").refine((name) => !RESERVED_KEY_NAMES.includes(name) && !RESERVED_KEY_PREFIXES.some((prefix) => name.startsWith(prefix)), {
   message: `That name is reserved. Avoid ${RESERVED_KEY_NAMES.join(", ")} and names starting ${RESERVED_KEY_PREFIXES.join(", ")}.`
 });
@@ -21021,7 +21027,43 @@ var hostKey = external_exports.object({
    * the Authorization header, as a bearer token, which the gateway keeps fresh. `url` is the
    * address Guild signs in for, such as the MCP server's; it defaults to https://<host>/.
    */
-  oauth: external_exports.object({ url: external_exports.url({ protocol: /^https$/, message: "Use an https address on this host." }).max(2e3).optional() }).strict().optional()
+  oauth: external_exports.object({
+    url: external_exports.url({ protocol: /^https$/, message: "Use an https address on this host." }).max(2e3).optional(),
+    /**
+     * OAuth client credentials (GLD-403): instead of signing in, the creator saves a client ID
+     * and secret in the Studio, and the gateway exchanges them at `tokenUrl` for an access token,
+     * which it keeps fresh and sends as the bearer token. Neither secret enters the container.
+     */
+    clientCredentials: external_exports.object({
+      tokenUrl: external_exports.url({ protocol: /^https$/, message: "Use an https address." }).max(2e3),
+      scope: external_exports.string().min(1).max(500).regex(/^[\x21-\x7e]+( [\x21-\x7e]+)*$/, "Use scopes separated by single spaces.").optional(),
+      /** How the ID and secret are sent: an Authorization header ("basic", the default) or the form ("body"). */
+      clientAuth: external_exports.enum(["basic", "body"]).optional()
+    }).strict().optional()
+  }).strict().superRefine((oauth, ctx) => {
+    if (oauth.url && oauth.clientCredentials) {
+      ctx.addIssue({ code: "custom", path: ["clientCredentials"], message: "A key is either signed in to (url) or exchanged from a client ID and secret (clientCredentials), not both." });
+    }
+    const tokenUrl = oauth.clientCredentials?.tokenUrl;
+    if (tokenUrl && !publicHost(new URL(tokenUrl).hostname)) {
+      ctx.addIssue({ code: "custom", path: ["clientCredentials", "tokenUrl"], message: "Use the service's own token address, on a public host name: not an IP address, localhost or Guild's." });
+    }
+  }).optional(),
+  /**
+   * What one call with this key costs the creator at the provider, in millionths of a dollar
+   * (GLD-401), for a provider with a fixed price per call. Shown as "about", beside model cost; it
+   * isn't charged by Guild or counted against `budgetMicros`.
+   */
+  costPerCallMicros: external_exports.int().min(0).max(1e8).optional(),
+  /**
+   * A reply header in which the provider says what the call cost, such as Treg's
+   * `x-treg-cost-micro` (GLD-401). Shown as "measured"; when a reply lacks it, `costPerCallMicros`
+   * is used, if set.
+   */
+  costHeader: external_exports.object({
+    name: external_exports.string().min(1).max(100).regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/, "That isn't a valid header name."),
+    unit: external_exports.enum(COST_UNITS)
+  }).strict().optional()
 }).strict().superRefine((key, ctx) => {
   if (key.oauth && (key.in !== "header" || key.name?.toLowerCase() !== "authorization")) {
     ctx.addIssue({ code: "custom", path: ["oauth"], message: 'A sign-in (OAuth) key goes in the Authorization header: use "in": "header", "name": "Authorization".' });
@@ -21135,7 +21177,7 @@ var manifestSchema = external_exports.object({
   }).strict().default({ hosts: [] }),
   questions: external_exports.object({ allowed: external_exports.boolean(), max: external_exports.int().min(0).max(5) }).strict().default({ allowed: false, max: 0 }),
   // No longer used (decision 027): buyers get the files on delivery, so there's nothing to preview.
-  // Still accepted so earlier manifests stay valid; `guild validate` warns about it.
+  // Still accepted so earlier manifests stay valid; `maison validate` warns about it.
   preview: external_exports.object({ items: external_exports.array(previewItem).min(1).max(MAX_PREVIEW_ITEMS) }).strict().optional(),
   // How many revisions a buyer can ask for after delivery, each with their feedback: at least 1 and
   // at most 5 (decisions 025 and 027). Manifests from before decision 027 that say 0 are read as 1.
@@ -21152,8 +21194,8 @@ var manifestSchema = external_exports.object({
     // What to find out, in what order, and what a good answer looks like. Never the method.
     // Optional: without it, the chat works from the brief's fields, the listing and the scope.
     instructions: external_exports.string().min(1).max(8e3).optional(),
-    // Or a file beside the manifest; `guild submit` reads it into `instructions`.
-    instructionsFile: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/, "Use a file name beside guild.manifest.json, such as intake.md.").optional(),
+    // Or a file beside the manifest; `maison submit` reads it into `instructions`.
+    instructionsFile: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/, "Use a file name beside maison.manifest.json, such as intake.md.").optional(),
     // How the chat speaks: tone and manner only, never what it may do. Guild's rules come first.
     personality: external_exports.string().min(1).max(MAX_PERSONALITY).optional(),
     // The chat's first message, in the creator's words.
@@ -21238,6 +21280,12 @@ function manifestProvider(manifest) {
 function declaredKeys(manifest) {
   return manifest.network.hosts.flatMap((entry) => entry.key ? [{ host: entry.host, key: entry.key }] : []);
 }
+function keySignsIn(key) {
+  return Boolean(key.oauth) && !key.oauth.clientCredentials;
+}
+function keyClientCredentials(key) {
+  return key.oauth?.clientCredentials ?? null;
+}
 function keyRequired(key) {
   return key.required !== false;
 }
@@ -21293,8 +21341,8 @@ var PRICES = {
 };
 var GUILD_COMMISSION_BPS = 2500;
 function formatMicros(micros) {
-  const dollars = micros / 1e6;
-  return `$${dollars >= 1 ? dollars.toFixed(2) : dollars.toFixed(4)}`;
+  const dollars2 = micros / 1e6;
+  return `$${dollars2 >= 1 ? dollars2.toFixed(2) : dollars2.toFixed(4)}`;
 }
 
 // src/settings.ts
@@ -21414,7 +21462,7 @@ function modelChoiceIssue(text2) {
     choices.push(`Choose the cheaper model your agent's subagents and background calls run on (\`cheaperModel\` in ${SETTINGS_PATH}).`);
   }
   if (choices.length === 0) return null;
-  return `${choices.join(" ")} Guild never picks a model for you: ask your coding agent to go through the choice with you (/guild-setup).`;
+  return `${choices.join(" ")} Guild never picks a model for you: ask your coding agent to go through the choice with you (/maison-setup).`;
 }
 function settingsIssues(settings, manifest) {
   const issues = [];
@@ -21480,7 +21528,22 @@ var CONTENT_LIMITS = {
    */
   depth: 16
 };
-var REQUIRED_CONTENT = ["guild.manifest.json"];
+var REQUIRED_CONTENT = ["maison.manifest.json"];
+var MANIFEST_FILE = "maison.manifest.json";
+var LEGACY_MANIFEST_FILE = "guild.manifest.json";
+function currentPath(path) {
+  return path === LEGACY_MANIFEST_FILE ? MANIFEST_FILE : path;
+}
+function withLegacyManifest(serialized) {
+  const bundle = JSON.parse(serialized);
+  const current = bundle.files.find((file2) => file2.path === MANIFEST_FILE);
+  const legacy = bundle.files.find((file2) => file2.path === LEGACY_MANIFEST_FILE);
+  if (current && legacy) return serialized;
+  const manifest = current ?? legacy;
+  if (!manifest) return serialized;
+  const copy = { ...manifest, path: current ? LEGACY_MANIFEST_FILE : MANIFEST_FILE };
+  return JSON.stringify({ ...bundle, files: [...bundle.files, copy] });
+}
 function hasWorkingKnowledge(paths) {
   for (const path of paths) if (path === "specialist/method.md" || /^specialist\/skills\/[^/]+\/SKILL\.md$/.test(path)) return true;
   return false;
@@ -21488,13 +21551,13 @@ function hasWorkingKnowledge(paths) {
 var SEGMENT = /^[A-Za-z0-9_@([][A-Za-z0-9._ @+,=()[\]-]{0,127}$/;
 var TEST_BRIEF = /^test-briefs\/[a-z0-9][a-z0-9._-]{0,63}\.json$/;
 function contentPathProblem(path) {
-  if (path === "guild.manifest.json" || path === "intake.md") return null;
+  if (path === MANIFEST_FILE || path === LEGACY_MANIFEST_FILE || path === "intake.md") return null;
   if (path.startsWith("test-briefs/")) {
     if (TEST_BRIEF.test(path)) return null;
     if (path.split("/").pop().startsWith(".")) return "hidden files (names starting with a dot) aren't sent";
     return "a test brief is test-briefs/<name>.json, with a name of lowercase letters, digits, dots, dashes and underscores";
   }
-  if (!path.startsWith("specialist/")) return "only guild.manifest.json, intake.md, specialist/ and test-briefs/ are your agent's own files";
+  if (!path.startsWith("specialist/")) return "only maison.manifest.json, intake.md, specialist/ and test-briefs/ are your agent's own files";
   const segments = path.split("/");
   if (segments.some((segment) => segment.startsWith("."))) return "hidden files and folders (names starting with a dot) aren't sent";
   if (segments.length > CONTENT_LIMITS.depth) return `it's more than ${CONTENT_LIMITS.depth - 1} folders deep`;
@@ -21537,17 +21600,17 @@ function validateBundle(input2) {
       issues.push("Each file needs a path, an encoding (utf8 or base64) and its data.");
       continue;
     }
-    if (!isContentPath(file2.path)) {
+    if (!isContentPath(currentPath(file2.path))) {
       issues.push(`${file2.path} can't be sent: ${contentPathProblem(file2.path) ?? "its path is too long"}.`);
       continue;
     }
-    if (seen.has(file2.path)) issues.push(`${file2.path} is listed twice.`);
-    seen.add(file2.path);
+    if (seen.has(currentPath(file2.path))) issues.push(file2.path === LEGACY_MANIFEST_FILE || file2.path === MANIFEST_FILE ? `There are two manifests: keep only ${MANIFEST_FILE}.` : `${file2.path} is listed twice.`);
+    seen.add(currentPath(file2.path));
     if (file2.encoding === "base64" && !/^[A-Za-z0-9+/]*={0,2}$/.test(file2.data)) issues.push(`${file2.path} isn't valid base64.`);
     const bytes = decodedBytes(file2);
     if (bytes > CONTENT_LIMITS.fileBytes) issues.push(`${file2.path} is over ${CONTENT_LIMITS.fileBytes / 1024 / 1024} MB.`);
     total += bytes;
-    clean2.push({ path: file2.path, encoding: file2.encoding, data: file2.data });
+    clean2.push({ path: currentPath(file2.path), encoding: file2.encoding, data: file2.data });
   }
   if (total > CONTENT_LIMITS.totalBytes) issues.push(`An agent's files come to at most ${CONTENT_LIMITS.totalBytes / 1024 / 1024} MB together.`);
   for (const path of REQUIRED_CONTENT) if (!seen.has(path)) issues.push(`${path} is missing.`);
@@ -21561,14 +21624,14 @@ function serializeBundle(bundle) {
   return JSON.stringify({ format: bundle.format, files: files.map((file2) => ({ path: file2.path, encoding: file2.encoding, data: file2.data })) });
 }
 function bundleText(bundle, path) {
-  const file2 = bundle.files.find((entry) => entry.path === path);
+  const file2 = bundle.files.find((entry) => currentPath(entry.path) === currentPath(path));
   if (!file2) return null;
   return file2.encoding === "utf8" ? file2.data : new TextDecoder().decode(Uint8Array.from(atob(file2.data), (char) => char.charCodeAt(0)));
 }
 
 // src/content-files.ts
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 // src/code.ts
@@ -21598,7 +21661,7 @@ function imageSources(dockerfile) {
   }
   return sources.length > 0 ? sources : null;
 }
-var NOT_CODE = /^(node_modules|\.git|\.guild|guild-kit|out|dist|\.claude|material|specialist|test-briefs)(\/|$)/;
+var NOT_CODE = /^(node_modules|\.git|\.maison|maison-kit|\.guild|guild-kit|out|dist|\.claude|material|specialist|test-briefs)(\/|$)/;
 function codePaths(paths, dockerfile) {
   const sources = imageSources(dockerfile);
   if (!sources) return null;
@@ -21663,7 +21726,7 @@ var INSTRUCTIONS = {
   "references/": "examples of excellent work"
 };
 function providerOf(files) {
-  const manifest = files.find((file2) => file2.path === "guild.manifest.json");
+  const manifest = files.find((file2) => currentPath(file2.path) === MANIFEST_FILE);
   if (!manifest || manifest.encoding !== "utf8") return null;
   try {
     const provider = JSON.parse(manifest.data).models?.[0]?.provider;
@@ -21719,7 +21782,8 @@ function connections(manifestFile, settings) {
   for (const entry of Array.isArray(hosts) ? hosts : []) {
     if (typeof entry?.host !== "string") continue;
     const key = entry.key && typeof entry.key.secret === "string" ? entry.key : null;
-    const note = key ? `${key.oauth ? "signed in to as" : "key"} ${key.secret}${key.required === false ? ", optional" : ""}` : "no key";
+    const kind = !key?.oauth ? "key" : key.oauth.clientCredentials ? "client ID and secret as" : "signed in to as";
+    const note = key ? `${kind} ${key.secret}${key.required === false ? ", optional" : ""}` : "no key";
     items.set(entry.host, { key: `host:${entry.host}`, label: entry.host, files: 0, bytes: 0, note });
   }
   const linked = json2(settings)?.connections ?? {};
@@ -21778,7 +21842,7 @@ function contentInventory(files) {
     const bytes = decodedBytes(file2);
     total += bytes;
     const { path } = file2;
-    if (path === "guild.manifest.json" || path === "intake.md") {
+    if (currentPath(path) === MANIFEST_FILE || path === "intake.md") {
       add("listing", path, path, bytes, path === "intake.md" ? { note: "what the brief chat asks about" } : {});
       continue;
     }
@@ -21817,7 +21881,7 @@ function contentInventory(files) {
     }
   }
   const settings = files.find((file2) => file2.path === SETTINGS_PATH);
-  for (const item of connections(files.find((file2) => file2.path === "guild.manifest.json"), settings)) items.set(item.key, { group: "connections", item });
+  for (const item of connections(files.find((file2) => currentPath(file2.path) === MANIFEST_FILE), settings)) items.set(item.key, { group: "connections", item });
   for (const server of localServers(settings)) {
     items.set(`mcp:${server.name}`, {
       group: "setup",
@@ -21926,36 +21990,39 @@ var TEMPLATE_CODE = /* @__PURE__ */ new Map([
   ["0d5aab132ad58e09b697ac6598a00024e8d0a84d17e9e0fac6afff6550029d1e", "3d22c7a 2026-12-01"],
   ["cb4bd6ea01b316fb7dba13309be9289568ceb4f57a81638611893a78870935a9", "cf0206c 2026-12-01"],
   ["0f0f186a1b10ec57ec10c03a19f56e5db2eb33154106a8d6ae3d1fae1564748d", "af05647 2026-12-01"],
-  ["09f764bec32def4380795f5552f6710f96d1ff2639f1f2f6195d2aa655b39266", "b45a21d 2026-12-02"]
+  ["09f764bec32def4380795f5552f6710f96d1ff2639f1f2f6195d2aa655b39266", "b45a21d 2026-12-02"],
+  ["766f9d9f1567298d709bcf2b5d7ef6786fd3e04f341aa67b35b010d8aa94165d", "fd358c8 2026-12-10"]
 ]);
 
 // src/template-files.ts
 var TEMPLATE_FILES = {
-  "Dockerfile": ["0e13f14b00cd73e2", "1200fb687b83d99c", "4cc2f5c13ab1640d", "6ca1c28c47ad5def", "9ee70c8cf9cb8e37", "aa4065c6b82810c8", "bea2305e6a9738f1", "c810d682dc61f252", "e69b68c8174c1c0f"],
+  "Dockerfile": ["0e13f14b00cd73e2", "1200fb687b83d99c", "4cc2f5c13ab1640d", "6ca1c28c47ad5def", "9ee70c8cf9cb8e37", "aa4065c6b82810c8", "bea2305e6a9738f1", "c810d682dc61f252", "d0529cc5d67dee46", "e69b68c8174c1c0f"],
   "package-lock.json": ["4dd21a4e824f089f", "82365e332c742211", "dbf4305de1ce2285"],
-  "package.json": ["13ec8b69b9d86905", "70a1e42216d95a6b", "88085019af54c634", "8b8a5dc5382dec3c", "fc428f8a97502860"],
-  "runner/imagemagick-policy.xml": ["1f3a86b504ab3b2e"],
-  "runner/magick": ["9ba38c9578bcbc43"],
-  "src/agent.ts": ["0110fe3376316f5e", "065344a4d360980c", "1534346369174fe1", "248e895e5c52794f", "3e39d9bb03e1dbc3", "455e85db764737e9", "45e0be2c58650cbc", "51133cb0cc99c3e0", "601c9e7a538898ba", "6594f6a5b51c8680", "6caa3e07bc866c49", "8194adb936f1b324", "8de75b408d02ffe7", "94ed9c3bc7faa555", "9b8e6a5be4a6f903", "a75ed18e3cb94ef7", "a93752e88c245c40", "c425724f6d4436c3", "e5968a8da75b26e2", "ea3ff5c92100a964", "f05bf2b6f3988e07"],
-  "src/codex.ts": ["020b227d049f6292", "4b6cdf840d5bb383", "824aca57651de152", "8dc9c6303cf29bed", "a5dde699177dfac0", "a730af20741fb827"],
-  "src/config.ts": ["0b44b7c899272a42", "1f7cfd304216b69b", "23dda7c7f1d141c5", "58a3371f807b4e6f", "a5cf465b89b6322a"],
+  "package.json": ["13ec8b69b9d86905", "70a1e42216d95a6b", "88085019af54c634", "8ab50a6d6c8a5f6c", "8b8a5dc5382dec3c", "fc428f8a97502860"],
+  "runner/imagemagick-policy.xml": ["1f3a86b504ab3b2e", "bbde49b5bd45f0e7"],
+  "runner/magick": ["7269b9335fa16bdd", "9ba38c9578bcbc43"],
+  "src/agent.ts": ["0110fe3376316f5e", "065344a4d360980c", "0b8bcef231b8f6db", "1534346369174fe1", "248e895e5c52794f", "3e39d9bb03e1dbc3", "455e85db764737e9", "45e0be2c58650cbc", "51133cb0cc99c3e0", "601c9e7a538898ba", "6594f6a5b51c8680", "6caa3e07bc866c49", "8194adb936f1b324", "8de75b408d02ffe7", "94ed9c3bc7faa555", "9b8e6a5be4a6f903", "a75ed18e3cb94ef7", "a93752e88c245c40", "c425724f6d4436c3", "e5968a8da75b26e2", "ea3ff5c92100a964", "f05bf2b6f3988e07"],
+  "src/codex.ts": ["020b227d049f6292", "4b6cdf840d5bb383", "58f07f3935c8ddf7", "824aca57651de152", "8dc9c6303cf29bed", "a5dde699177dfac0", "a730af20741fb827"],
+  "src/config.ts": ["0b44b7c899272a42", "17be17a5f9dc518f", "1f7cfd304216b69b", "23dda7c7f1d141c5", "58a3371f807b4e6f", "a5cf465b89b6322a"],
   "src/guild-rules.ts": ["44d46c64b71285d7", "465669dc46b039a3", "5dc4c791c59c5e8c", "5f0424a1f198adfd", "7fc5905ae6647dac", "9d44b1664925b7d6", "c58f054fa75afb75", "e4546aa74d687132"],
   "src/guild.ts": ["212d87dd509b8659", "32db41b556ed8111", "9591769659ce5509", "99872a3b6cb84960", "a859c9b5fad716f9", "bdf4976f953b91f2", "bf84d22770427fb3", "e1446e9d32ead94d"],
-  "src/harness.ts": ["1fa17b65f442ed5f", "537deb8f41f3a2ee", "91b0c1fd9037c7c5", "9ea5d906eb786665", "cfd8b97732e17a59"],
-  "src/judgement.ts": ["30ee8dbb783b244f", "66525c457aeac760", "7279c2fb33c5817c", "944915d1ccb84f74", "9c53e5d3318f7cbb", "c8f8296bbb379126"],
-  "src/main.ts": ["46198e33a4b540c7", "919e7b2bac7cdc1d", "c6e0846de514096b"],
-  "src/method.ts": ["062d7ebb9fdd3274", "08ebb5e02362f56c", "19198f7fc13d4ef9", "19314de7dda8ec3a", "1fcf5228a559a753", "3416cb606fe2acf9", "5dfbbd2e4697ee46", "7244ac5ec29cb2c7", "7e656cf2b92c4b2e", "85843e3f8ad2e71d", "8a01a1edaaef2197", "8e327153d6aea148", "b7ed35fa1e5e399e", "bc77109d9b653a78", "bd8fe37cd5988013", "bdba7dd4dfcc370c", "dc156fb79ad1b2ea", "e25b24b4b3a11021", "fb0d65ec632678ca"],
-  "src/session.ts": ["71c91053cf60f45a"],
-  "src/specialist.ts": ["4452be7afc078fb2", "8504ae5ee5eea88d", "d3197513d4dcc561"],
-  "src/tools.ts": ["214d3a0438bf7293", "2d5406d29043383a", "4d23f2fc9f134e27", "b6e6a623ababf928", "b9448fef2d3d167e", "c87d81e484f720b8", "e09ded77b883cbd8", "f9596cd00de056ce"],
-  "src/trace.ts": ["bb5ac289ae86bd76", "c943f12a25a02883", "dc7d5be04dfd3d55"],
-  "toolkit/package-lock.json": ["8b15cd843bf16f16", "abfce95e4dd87d9a"],
-  "toolkit/package.json": ["a40315e146aeabb2", "b66fec082116ed82"],
+  "src/harness.ts": ["1fa17b65f442ed5f", "39152c0aa75f52a6", "537deb8f41f3a2ee", "91b0c1fd9037c7c5", "9ea5d906eb786665", "cfd8b97732e17a59"],
+  "src/judgement.ts": ["30ee8dbb783b244f", "66525c457aeac760", "7279c2fb33c5817c", "944915d1ccb84f74", "9c53e5d3318f7cbb", "c8f8296bbb379126", "e6bc6e4d0e880377"],
+  "src/main.ts": ["46198e33a4b540c7", "919e7b2bac7cdc1d", "c6e0846de514096b", "eadaf8fc50f39351"],
+  "src/maison-rules.ts": ["7a55acfc0a725a12"],
+  "src/maison.ts": ["5c5365dda5f021c2"],
+  "src/method.ts": ["062d7ebb9fdd3274", "08ebb5e02362f56c", "19198f7fc13d4ef9", "19314de7dda8ec3a", "1fcf5228a559a753", "3416cb606fe2acf9", "5dfbbd2e4697ee46", "7244ac5ec29cb2c7", "7e656cf2b92c4b2e", "85843e3f8ad2e71d", "8a01a1edaaef2197", "8ca3e9d871316c9f", "8e327153d6aea148", "b7ed35fa1e5e399e", "bc77109d9b653a78", "bd8fe37cd5988013", "bdba7dd4dfcc370c", "dc156fb79ad1b2ea", "e25b24b4b3a11021", "fb0d65ec632678ca"],
+  "src/session.ts": ["71c91053cf60f45a", "89a551f6c29d8db1"],
+  "src/specialist.ts": ["4452be7afc078fb2", "8504ae5ee5eea88d", "b29e460ae3ecfb35", "d3197513d4dcc561"],
+  "src/tools.ts": ["214d3a0438bf7293", "2d5406d29043383a", "4d23f2fc9f134e27", "ac2eb1b2de698094", "b6e6a623ababf928", "b9448fef2d3d167e", "c87d81e484f720b8", "e09ded77b883cbd8", "f9596cd00de056ce"],
+  "src/trace.ts": ["6df9736b69e07ef9", "bb5ac289ae86bd76", "c943f12a25a02883", "dc7d5be04dfd3d55"],
+  "toolkit/package-lock.json": ["4e7cb0dc2f9b265a", "8b15cd843bf16f16", "abfce95e4dd87d9a"],
+  "toolkit/package.json": ["58150098878c1431", "a40315e146aeabb2", "b66fec082116ed82"],
   "tsconfig.json": ["a2e69ba168fe4dd8"]
 };
 
 // src/content-files.ts
-var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", ".guild", "guild-kit", "out", "dist", ".claude", "material"]);
+var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", ".maison", "maison-kit", ".guild", "guild-kit", "out", "dist", ".claude", "material"]);
 var SKIP_ANYWHERE = /* @__PURE__ */ new Set(["node_modules", ".git", "__pycache__"]);
 function walk(root, dir2 = root, out = [], skipped = []) {
   if (!existsSync(dir2)) return out;
@@ -21974,6 +22041,19 @@ function walk(root, dir2 = root, out = [], skipped = []) {
   }
   return out;
 }
+function manifestPathIn(agentDir2) {
+  const current = join(agentDir2, MANIFEST_FILE);
+  const legacy = join(agentDir2, LEGACY_MANIFEST_FILE);
+  return existsSync(current) || !existsSync(legacy) ? current : legacy;
+}
+function renameLegacyManifest(agentDir2) {
+  const legacy = join(agentDir2, LEGACY_MANIFEST_FILE);
+  if (!existsSync(legacy) || existsSync(join(agentDir2, MANIFEST_FILE))) return false;
+  const dockerfile = join(agentDir2, "Dockerfile");
+  if (existsSync(dockerfile) && readFileSync(dockerfile, "utf8").includes(LEGACY_MANIFEST_FILE)) return false;
+  renameSync(legacy, join(agentDir2, MANIFEST_FILE));
+  return true;
+}
 function leftOutFromDir(agentDir2) {
   const skipped = [];
   const paths = walk(agentDir2, agentDir2, [], skipped);
@@ -21988,10 +22068,10 @@ function templateFileDigest(path, bytes) {
   const lf = Buffer.from(bytes).toString("latin1").replace(/\r\n/g, "\n");
   return createHash("sha256").update(normalisedCode(path, new Uint8Array(Buffer.from(lf, "latin1")))).digest("hex").slice(0, 16);
 }
-var NOT_AGENT = /* @__PURE__ */ new Set(["docs", "research", "material", "guild-kit", "out", "dist"]);
+var NOT_AGENT = /* @__PURE__ */ new Set(["docs", "research", "material", "maison-kit", "guild-kit", "out", "dist"]);
 var BUILD_TOOLS = { ".claude": "Claude Code", ".agents": "Codex", ".codex": "Codex" };
 var BUILD_TOOL_PARTS = /* @__PURE__ */ new Set(["skills", "agents", "commands", "hooks", "plugins"]);
-var BUILD_SKILLS = /^\.(claude|agents)\/skills\/guild-(setup|try|submit)\//;
+var BUILD_SKILLS = /^\.(claude|agents)\/skills\/(maison|guild)-(setup|try|submit)\//;
 function notSentFromDir(agentDir2, options) {
   const paths = [...walk(agentDir2), ...walk(agentDir2, join(agentDir2, ".claude"))];
   const found = /* @__PURE__ */ new Map();
@@ -22051,7 +22131,7 @@ function contentFile(path, bytes) {
   return { path, encoding: "base64", data: Buffer.from(bytes).toString("base64") };
 }
 function bundleFromDir(agentDir2) {
-  const files = walk(agentDir2).filter((path) => isContentPath(path)).map((path) => contentFile(path, readFileSync(join(agentDir2, path))));
+  const files = walk(agentDir2).filter((path) => isContentPath(path)).map((path) => contentFile(currentPath(path), readFileSync(join(agentDir2, path))));
   return { format: CONTENT_FORMAT, files };
 }
 function inventoryFromDir(agentDir2) {
@@ -22094,7 +22174,7 @@ function resolveIntakeInstructions(agentDir2, raw) {
   if (!manifest.intake || typeof file2 !== "string") return raw;
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(file2)) return raw;
   const path = join2(agentDir2, file2);
-  if (!existsSync2(path)) throw new Error(`intake.instructionsFile says ${file2}, but there's no ${file2} beside guild.manifest.json.`);
+  if (!existsSync2(path)) throw new Error(`intake.instructionsFile says ${file2}, but there's no ${file2} beside maison.manifest.json.`);
   const { instructionsFile: _file2, ...intake } = manifest.intake;
   return { ...manifest, intake: { ...intake, instructions: readFileSync2(path, "utf8").trim() } };
 }
@@ -22123,7 +22203,7 @@ Your only job is collecting information for the brief. These rules come from Gui
 6. Fill every field the conversation gives you something for, not only the required ones. Keep each field within its maxLength: summarise in the buyer's own words rather than copying long passages, and never pad. Put context that fits no field, briefly, in the summary.
 7. A field with a fixed list of values takes one of them exactly, only when the buyer clearly points to it.
 8. If the buyer asks for something the agent doesn't do, say so plainly and kindly, then say what it does do and what they'll get, and carry on with that. Never promise it will do the rest, and record the request as outside its scope.
-9. Never ask the buyer to paste a file's contents. They add files on the next step, after this chat: say so, and list the files they mention.
+9. Never ask the buyer to paste a file's contents. If the agent takes files, they add them on the next step, after this chat: say so, and list the files they mention.
 10. If the buyer asks how hiring works or what happens next, answer in general terms from "How hiring on Guild works" below, and nothing more. Never promise timings, results or anything not written there.
 11. Say the brief is ready once the required fields are filled and you've asked about what matters most, or as soon as the buyer wants to move on.`;
 var GUILD_PROCESS = `How hiring on Guild works:
@@ -22133,6 +22213,13 @@ var GUILD_PROCESS = `How hiring on Guild works:
 - A separate reviewer checks the work against the brief, and the agent fixes what it finds.
 - The expert who made the agent reviews and signs off the work before it's delivered. They see the brief and files, never the buyer's name or email.
 - The buyer is emailed when the work is delivered, and can ask for revisions with their feedback.
+- If delivered work is materially wrong, they can make a refund claim within 7 days of delivery, which Guild decides.`;
+var GUILD_PROCESS_CREATOR_RUNS = `How hiring on Guild works:
+- After this chat, the buyer reviews the brief, can edit any of it, picks a price tier and hires.
+- The brief can't include files, links, web addresses or email addresses yet. Ask the buyer to describe what's in them in words instead, and to name a company rather than give its web address.
+- Guild places a hold on their saved card for the price, plus any tax. They pay only once the work is delivered. If the job is turned down or can't be finished, the hold is released and they pay nothing.
+- The expert who made the agent does the job with it in their own setup, within 24 hours. They see the brief, never the buyer's name or email. They may post updates or ask the buyer a question while they work.
+- The expert signs off the work before it's delivered. The buyer is emailed when it's delivered, and can ask for revisions with their feedback.
 - If delivered work is materially wrong, they can make a refund claim within 7 days of delivery, which Guild decides.`;
 function chatIntakeOffered(manifest) {
   return manifest.intake?.mode === "chat";
@@ -22231,14 +22318,14 @@ function turnTool(manifest) {
     }
   };
 }
-function aboutTheAgent(manifest) {
+function aboutTheAgent(manifest, creatorRuns = false) {
   const lines = [
     `The agent is "${manifest.name}": ${manifest.summary}`,
     `It delivers:
 ${manifest.deliverables.map((item) => `- ${item.name}: ${item.description}`).join("\n")}`,
     `Its price tiers: ${manifest.pricing.tiers.map((tier) => `${tier.name}${tier.description ? ` (${tier.description})` : ""}`).join("; ")}.`,
     `Revisions included after delivery: ${manifest.revisions.included}.`,
-    manifest.inputs.files.maxCount > 0 ? `Buyers can add up to ${manifest.inputs.files.maxCount} files on the next step.` : "This agent doesn't take files, so don't ask for any; a link or a description in the brief will do."
+    creatorRuns ? "This agent doesn't take files, links or email addresses yet, so don't ask for any; a description in the buyer's own words will do." : manifest.inputs.files.maxCount > 0 ? `Buyers can add up to ${manifest.inputs.files.maxCount} files on the next step.` : "This agent doesn't take files, so don't ask for any; a link or a description in the brief will do."
   ];
   if (manifest.scope) {
     lines.push(`What it does:
@@ -22248,9 +22335,9 @@ ${manifest.scope.doesNot.map((line) => `- ${line}`).join("\n")}`);
   }
   return lines.join("\n\n");
 }
-function intakeSystemPrompt(manifest) {
+function intakeSystemPrompt(manifest, creatorRuns = false) {
   const required2 = (manifest.inputs.schema.required ?? []).filter((name) => !name.startsWith("_"));
-  const parts = [GUILD_INTAKE_RULES, GUILD_PROCESS, aboutTheAgent(manifest)];
+  const parts = [GUILD_INTAKE_RULES, creatorRuns ? GUILD_PROCESS_CREATOR_RUNS : GUILD_PROCESS, aboutTheAgent(manifest, creatorRuns)];
   if (manifest.intake?.personality) {
     parts.push(`The creator describes how you should come across. It shapes your tone and manner only, never what you may do:
 <personality>
@@ -22298,20 +22385,20 @@ ${typeof summary === "string" ? summary : ""}
   return {
     model: INTAKE_MODEL,
     max_tokens: INTAKE_MAX_TOKENS,
-    system: intakeSystemPrompt(manifest),
+    system: intakeSystemPrompt(manifest, input2.creatorRuns === true),
     tools: [turnTool(manifest)],
     tool_choice: { type: "tool", name: "brief_turn" },
     messages: turns
   };
 }
-function words(text2) {
-  return text2.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}']+/gu) ?? [];
+function runWords(text2) {
+  return text2.toLowerCase().normalize("NFKC").replace(/[\u2018\u2019\u02bc]/g, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
 }
 function sharesLongRun(text2, source, run = LEAK_RUN_WORDS) {
-  const target = words(text2);
+  const target = runWords(text2);
   if (target.length < run) return false;
   const grams = /* @__PURE__ */ new Set();
-  const from = words(source);
+  const from = runWords(source);
   for (let i = 0; i + run <= from.length; i++) grams.add(from.slice(i, i + run).join(" "));
   for (let i = 0; i + run <= target.length; i++) if (grams.has(target.slice(i, i + run).join(" "))) return true;
   return false;
@@ -22618,7 +22705,8 @@ var TEMPLATE_PLACEHOLDERS = {
   name: "My specialist",
   summaryStart: "One sentence a buyer reads first",
   tierName: "price not set",
-  builderName: "Guild studio",
+  /** "Guild studio" in copies from before the Maison rename (GLD-499). */
+  builderNames: ["Maison studio", "Guild studio"],
   briefDescription: "What you want answered or produced, in your own words.",
   deliverableDescription: "The finished work, ready to use.",
   files: {
@@ -22639,11 +22727,11 @@ var TEMPLATE_PLACEHOLDERS = {
 };
 var MAX_TEST_BRIEFS = 5;
 var RECOMMENDED_TEST_BRIEFS = 3;
-var SKIP_DIRS2 = /* @__PURE__ */ new Set(["node_modules", ".git", ".guild", "guild-kit", "out", "dist", ".claude"]);
+var SKIP_DIRS2 = /* @__PURE__ */ new Set(["node_modules", ".git", ".maison", "maison-kit", ".guild", "guild-kit", "out", "dist", ".claude"]);
 var MAX_SCANNED_BYTES = 1e6;
 var MAX_SCANNED_FILES = 3e3;
 var CODE_EXTENSIONS = /\.(ts|tsx|mts|cts|js|mjs|cjs|py)$/;
-var PLATFORM_VARIABLE = /^(ANTHROPIC_|GUILD_|CLAUDE_|NODE_|NPM_)/;
+var PLATFORM_VARIABLE = /^(ANTHROPIC_|MAISON_|GUILD_|CLAUDE_|NODE_|NPM_)/;
 var OPENAI_PLATFORM_VARIABLE = /^(OPENAI_|CODEX_)/;
 var KEY_LIKE = /(API_?KEY|_KEY|_TOKEN|_SECRET|_PASSWORD|_PAT)$/;
 var SECOND_SECRET = /(CLIENT_ID|CLIENT_SECRET|_SECRET|SIGNING_KEY|SECRET_KEY|_KEY_ID)$/;
@@ -22728,16 +22816,16 @@ function checkSettings(ctx) {
   }
 }
 function checkManifest(ctx) {
-  const path = join3(ctx.dir, "guild.manifest.json");
+  const path = manifestPathIn(ctx.dir);
   if (!existsSync3(path)) {
-    ctx.add("fail", "Guild's rules", "There's no guild.manifest.json. Start from the template's, or run the setup in Claude Code (/guild-setup) or Codex (the guild-setup skill).");
+    ctx.add("fail", "Guild's rules", "There's no maison.manifest.json. Start from the template's, or run the setup in Claude Code (/maison-setup) or Codex (the maison-setup skill).");
     return;
   }
   let json3;
   try {
     json3 = JSON.parse(readFileSync3(path, "utf8"));
   } catch (error62) {
-    ctx.add("fail", "Guild's rules", `guild.manifest.json isn't valid JSON: ${error62 instanceof Error ? error62.message : String(error62)}`);
+    ctx.add("fail", "Guild's rules", `${MANIFEST_FILE} isn't valid JSON: ${error62 instanceof Error ? error62.message : String(error62)}`);
     return;
   }
   ctx.raw = json3;
@@ -22753,7 +22841,7 @@ function checkManifest(ctx) {
     return;
   }
   ctx.manifest = result.manifest;
-  ctx.add("pass", "Guild's rules", `guild.manifest.json is valid (${result.manifest.name} ${result.manifest.version}).`);
+  ctx.add("pass", "Guild's rules", `${MANIFEST_FILE} is valid (${result.manifest.name} ${result.manifest.version}).`);
   if (result.manifest.preview) ctx.add("warn", "Guild's rules", "`preview` is no longer used: buyers get the files when your agent delivers. Remove it.");
 }
 function checkListing(ctx) {
@@ -22764,7 +22852,7 @@ function checkListing(ctx) {
   if (m.slug === P.slug) ctx.add("open", part, `\`slug\` is still the template's "${P.slug}". It's your agent's permanent address on Guild, so choose it before you submit.`);
   if (m.name === P.name) ctx.add("open", part, `\`name\` is still the template's "${P.name}".`);
   if (m.summary.startsWith(P.summaryStart)) ctx.add("open", part, "`summary` is still the template's. Write the one sentence a buyer reads first: the job, and why your agent does it better than a general model.");
-  if (m.builder.name === P.builderName) ctx.add("warn", part, `\`builder.name\` is "${P.builderName}". Put your own name, unless Guild's studio built this agent.`);
+  if (P.builderNames.includes(m.builder.name)) ctx.add("warn", part, `\`builder.name\` is "${m.builder.name}". Put your own name, unless Maison's studio built this agent.`);
   for (const tier of m.pricing.tiers) {
     if (tier.name.toLowerCase().includes(P.tierName)) {
       ctx.add("open", "When you submit", `The price tier "${tier.name}" is the template's placeholder. Set a real price once your test briefs have run and you know what a task costs.`);
@@ -22915,7 +23003,7 @@ function checkModels(ctx) {
   }
   for (const [model, path] of used) {
     if (path === SETTINGS_PATH || isAllowedModel(model)) continue;
-    ctx.add("warn", "Guild's rules", `${path} uses "${model}", which Guild has no price for, so Guild refuses calls to it. See "What Guild enforces" in docs/guild.md for the models it prices.`);
+    ctx.add("warn", "Guild's rules", `${path} uses "${model}", which Guild has no price for, so Guild refuses calls to it. See "What Guild enforces" in docs/maison.md for the models it prices.`);
   }
   const unused = [...listed].filter((model) => !used.has(model));
   if (used.size > 0 && unused.length > 0) ctx.add("tip", "Guild's rules", `The manifest lists ${unused.join(", ")}, which the code doesn't seem to use. Remove ${unused.length === 1 ? "it" : "them"} if so.`);
@@ -22998,7 +23086,7 @@ function checkKeysAndHosts(ctx) {
     }
   }
   if (declared.size > 0) {
-    ctx.add("todo", "When you submit", "Give Guild each key before you try: put it in this agent's .env and run `npm run guild -- try --save-key`, or set it on the agent's page in the Studio once a try lists it. Tries and checks wait for required keys.");
+    ctx.add("todo", "When you submit", "Give Guild each key before you try: put it in this agent's .env and run `npm run maison -- try --save-key`, or set it on the agent's page in the Studio once a try lists it. Tries and checks wait for required keys.");
   }
 }
 function authStyles(ctx) {
@@ -23090,8 +23178,8 @@ function nameWords(text2) {
 }
 function sourceNames(m, settings) {
   const names = /* @__PURE__ */ new Map();
-  const add = (words2, host) => {
-    const kept = words2.map((word) => word.toLowerCase()).filter((word) => word && !GENERIC_NAME_WORDS.has(word));
+  const add = (words, host) => {
+    const kept = words.map((word) => word.toLowerCase()).filter((word) => word && !GENERIC_NAME_WORDS.has(word));
     const name = kept.join(" ");
     if (name.length >= 3 && !names.has(name)) names.set(name, host);
   };
@@ -23132,10 +23220,10 @@ function checkSourcesInListing(ctx) {
   const names = sourceNames(m, ctx.settings);
   const named = /* @__PURE__ */ new Map();
   for (const { where, text: text2 } of texts) {
-    const words2 = nameWords(text2);
+    const words = nameWords(text2);
     const lower = text2.toLowerCase();
     for (const [name, host] of names) {
-      if (!words2.includes(` ${name} `) && !(host.includes(".") && lower.includes(host))) continue;
+      if (!words.includes(` ${name} `) && !(host.includes(".") && lower.includes(host))) continue;
       const label = `"${name}" (${host})`;
       named.set(label, (named.get(label) ?? /* @__PURE__ */ new Set()).add(where));
     }
@@ -23216,7 +23304,7 @@ function readTestBriefs(ctx) {
   return briefs;
 }
 function latestRuns(agentDir2, briefs) {
-  const runsDir = join3(agentDir2, ".guild", "runs");
+  const runsDir = join3(agentDir2, ".maison", "runs");
   const runs = existsSync3(runsDir) ? readdirSync2(runsDir).sort().reverse() : [];
   const parsed2 = runs.flatMap((id) => {
     try {
@@ -23247,7 +23335,7 @@ function latestRuns(agentDir2, briefs) {
       seconds: run.result?.seconds ?? null,
       costMicros: run.result?.cost?.costMicros ?? null,
       reason: run.result ? run.result.reason ?? run.result.message ?? null : "The run stopped before it finished.",
-      runDir: join3(".guild", "runs", run.id),
+      runDir: join3(".maison", "runs", run.id),
       delivered: run.delivered,
       empty: run.empty
     };
@@ -23257,9 +23345,9 @@ function checkRuns(ctx, runs) {
   const m = ctx.manifest;
   const notRun = runs.filter((run) => run.outcome === "not-run").map((run) => `${run.brief}.json`);
   if (runs.length > 0 && runs.every((run) => run.outcome === "not-run" || run.mocked)) {
-    ctx.add("open", "Runs and cost", "No test brief has been run with real models yet, so nobody has seen the work or what it costs. Run them with /guild-try in Claude Code (the guild-try skill in Codex), or `npm run guild -- check --run` (it uses your own model key).");
+    ctx.add("open", "Runs and cost", "No test brief has been run with real models yet, so nobody has seen the work or what it costs. Run them with /maison-try in Claude Code (the maison-try skill in Codex), or `npm run maison -- check --run` (it uses your own model key).");
   } else if (notRun.length > 0) {
-    ctx.add("warn", "Runs and cost", `Not run on this machine yet: ${notRun.join(", ")}. Run \`npm run guild -- check --run\`.`);
+    ctx.add("warn", "Runs and cost", `Not run on this machine yet: ${notRun.join(", ")}. Run \`npm run maison -- check --run\`.`);
   }
   for (const run of runs) {
     const label = `test-briefs/${run.brief}.json`;
@@ -23283,7 +23371,7 @@ function checkRuns(ctx, runs) {
     if (run.seconds !== null) facts.push(seconds(run.seconds));
     if (run.costMicros !== null) facts.push(`model cost ${formatMicros(run.costMicros)}`);
     ctx.add("pass", "Runs and cost", `${label} completed${facts.length ? `: ${facts.join(", ")}` : ""}.`);
-    if (run.costMicros === null) ctx.add("warn", "Runs and cost", `${label} was run before \`guild run\` measured cost. Run it again to see what it costs.`);
+    if (run.costMicros === null) ctx.add("warn", "Runs and cost", `${label} was run before \`maison run\` measured cost. Run it again to see what it costs.`);
     const ceiling = m ? Math.max(m.limits.deadlineSeconds, STANDARD_TIME_CEILING_SECONDS) : 0;
     if (m && run.seconds !== null && run.seconds > ceiling * 0.8) {
       ctx.add("warn", "Runs and cost", `${label} took ${seconds(run.seconds)}, close to the ${seconds(ceiling)} time ceiling. Check for a step that loops or waits, or have the work do less per job.`);
@@ -23313,7 +23401,7 @@ function checkRuns(ctx, runs) {
 }
 function checkTodos(ctx) {
   const scanned = ctx.files.filter(
-    (file2) => file2 === "guild.manifest.json" || file2 === "intake.md" || /^(specialist|test-briefs|src)\//.test(file2) || file2 === "Dockerfile"
+    (file2) => currentPath(file2) === MANIFEST_FILE || file2 === "intake.md" || /^(specialist|test-briefs|src)\//.test(file2) || file2 === "Dockerfile"
   );
   for (const file2 of scanned) {
     const count = (readText(join3(ctx.dir, file2))?.match(/\bTODO:/g) ?? []).length;
@@ -23321,7 +23409,7 @@ function checkTodos(ctx) {
   }
 }
 function partOf(file2) {
-  if (file2 === "guild.manifest.json" || file2 === "intake.md") return "What it's hired for";
+  if (currentPath(file2) === MANIFEST_FILE || file2 === "intake.md") return "What it's hired for";
   if (file2.startsWith("specialist/references/")) return "What great looks like";
   if (file2 === "specialist/rubric.md") return "How the work is checked";
   if (file2.startsWith("test-briefs/")) return "Test briefs";
@@ -23331,7 +23419,7 @@ function checkSetup(ctx) {
   const text2 = readText(join3(ctx.dir, "SETUP.md"));
   if (!text2) return;
   const open2 = text2.match(/^- \[ \] .+$/gm) ?? [];
-  if (open2.length > 0) ctx.add("tip", "Only you can check", `SETUP.md has ${plural3(open2.length, "item")} not ticked yet. Run /guild-setup in Claude Code (the guild-setup skill in Codex) to carry on, or delete SETUP.md if you're done.`);
+  if (open2.length > 0) ctx.add("tip", "Only you can check", `SETUP.md has ${plural3(open2.length, "item")} not ticked yet. Run /maison-setup in Claude Code (the maison-setup skill in Codex) to carry on, or delete SETUP.md if you're done.`);
 }
 var MANUAL_CHECKS = [
   ["Only you can check", "You've read every test brief's result as a buyer would, and you'd be happy to be paid for it."],
@@ -23403,7 +23491,7 @@ var STEPS = [
 var NOT_STARTED = [
   "# Not set up yet",
   "",
-  "This is a fresh copy of Guild's agent template. Open this folder in Claude Code and run /guild-setup (in Codex, ask for the guild-setup skill): it asks about your work and writes your agent with you, one part at a time.",
+  "This is a fresh copy of Guild's agent template. Open this folder in Claude Code and run /maison-setup (in Codex, ask for the maison-setup skill): it asks about your work and writes your agent with you, one part at a time.",
   "",
   `The steps: ${STEPS.filter((step) => !step.optional).map((step) => step.name).join(" \xB7 ")}, then a try.`
 ];
@@ -23436,7 +23524,7 @@ function formatReadiness(readiness, options = {}) {
     lines.push("", heading, "");
     const shown2 = options.short ? items.filter((item, index) => item.level === "fail" || index < SHORT_LIST) : items;
     for (const item of shown2) lines.push(`- ${MARKS[item.level]} ${item.message}`);
-    if (shown2.length < items.length) lines.push(`- \u2026 and ${items.length - shown2.length} more in .guild/readiness.md`);
+    if (shown2.length < items.length) lines.push(`- \u2026 and ${items.length - shown2.length} more in .maison/readiness.md`);
   }
   lines.push("", `${MARKS.fail} Guild would refuse \xB7 ${MARKS.open} not done yet \xB7 ${MARKS.warn} worth fixing \xB7 ${MARKS.tip} would make it better \xB7 ${MARKS.todo} only you can check \xB7 ${MARKS.pass} done`);
   return lines.join("\n") + "\n";
@@ -23458,12 +23546,12 @@ var PLATFORMS = {
 var PLATFORM_ACCOUNTS = {
   staging: "e2650407019aa28a435fae6110f3e7ce"
 };
-function credentialsPath() {
+function credentialsPath(folder = "maison") {
   const base = process.env.XDG_CONFIG_HOME ?? join4(homedir(), ".config");
-  return join4(base, "guild", "credentials.json");
+  return join4(base, folder, "credentials.json");
 }
 function readAll() {
-  const path = credentialsPath();
+  const path = existsSync4(credentialsPath()) ? credentialsPath() : credentialsPath("guild");
   if (!existsSync4(path)) return {};
   return JSON.parse(readFileSync4(path, "utf8"));
 }
@@ -23477,6 +23565,7 @@ function saveLogin(env, login) {
 function forgetLogin(env) {
   const all = readAll();
   delete all[env];
+  mkdirSync(dirname(credentialsPath()), { recursive: true, mode: 448 });
   writeFileSync(credentialsPath(), JSON.stringify(all, null, 2) + "\n", { mode: 384 });
 }
 function loadLogin(env) {
@@ -23504,7 +23593,7 @@ async function platformRequest(login, method, path, body) {
 }
 
 // src/connect.ts
-var CONNECTION_FILE = join5(".guild", "connection.json");
+var CONNECTION_FILE = join5(".maison", "connection.json");
 var TEMPLATE_SLUG = "my-specialist";
 function clientName() {
   return `${userInfo().username} on ${hostname3()}`.slice(0, 120);
@@ -23517,7 +23606,7 @@ function loadConnection(agentDir2) {
   }
 }
 function saveConnection(agentDir2, connection) {
-  mkdirSync2(join5(agentDir2, ".guild"), { recursive: true });
+  mkdirSync2(join5(agentDir2, ".maison"), { recursive: true });
   writeFileSync2(join5(agentDir2, CONNECTION_FILE), JSON.stringify(connection, null, 2) + "\n");
 }
 async function redeemCode(env, code, fresh) {
@@ -23540,7 +23629,7 @@ async function redeemCode(env, code, fresh) {
   return { ...body, platformUrl: base };
 }
 function applyAgentToManifest(agentDir2, agent) {
-  const path = join5(agentDir2, "guild.manifest.json");
+  const path = manifestPathIn(agentDir2);
   if (!existsSync5(path)) return { changed: false, otherSlug: null };
   const text2 = readFileSync5(path, "utf8");
   let manifest;
@@ -23557,7 +23646,7 @@ function applyAgentToManifest(agentDir2, agent) {
   return { changed: true, otherSlug: null };
 }
 async function report(agentDir2, kind, data) {
-  if (process.env.GUILD_NO_REPORTS === "1") return false;
+  if (process.env.MAISON_NO_REPORTS === "1" || process.env.GUILD_NO_REPORTS === "1") return false;
   const connection = loadConnection(agentDir2);
   if (!connection) return false;
   const login = loadLogin(connection.env);
@@ -23590,7 +23679,7 @@ function styled(stream) {
 var bold = (text2) => styled(process.stdout) ? `\x1B[1m${text2}\x1B[22m` : text2;
 var dim = (text2) => styled(process.stdout) ? `\x1B[2m${text2}\x1B[22m` : text2;
 function loginCommandFor(env) {
-  return env === "staging" ? "guild login" : `guild login --env ${env}`;
+  return env === "staging" ? "maison login" : `maison login --env ${env}`;
 }
 function shortPath(path) {
   const home = homedir2();
@@ -23648,7 +23737,7 @@ async function loginCommand(env) {
     console.log("");
     console.log(`\u2713 ${bold("Approved.")} Signed in to ${env} as ${result.creator.name}.`);
     console.log(dim(`  Token ${result.prefix} saved to ${shortPath(path)}`));
-    console.log(`  Next: \`guild submit\` sends an agent for review; \`guild whoami\` shows who you are.`);
+    console.log(`  Next: \`maison submit\` sends an agent for review; \`maison whoami\` shows who you are.`);
     return;
   }
   fail(`The code expired before it was approved. Run \`${loginCommandFor(env)}\` for a new one.`);
@@ -23719,7 +23808,7 @@ var STATUS_TEXT = {
   submitted: "Submitted. Its checks start within a couple of minutes.",
   checking: "Checks are running.",
   checked: "Every check passed. Waiting for review by the Guild team.",
-  checks_failed: "Not every check passed, so this version can't go live. Fix what failed, raise the version in guild.manifest.json and submit again.",
+  checks_failed: "Not every check passed, so this version can't go live. Fix what failed, raise the version in maison.manifest.json and submit again.",
   live: "Live: buyers can hire this version.",
   superseded: "Replaced by a newer live version.",
   rejected: "Rejected in review.",
@@ -23837,7 +23926,7 @@ Send ${fresh.length === 1 ? "it" : "them"} to Guild? (y/N) `);
     fail("Nothing was submitted.");
   }
   fail(`${question}
-  Nothing was submitted. If that's what you meant, submit again with --yes (\`npm run guild -- submit . --yes\`). If not, delete ${fresh.length === 1 ? "it" : "them"} from specialist/ first.`);
+  Nothing was submitted. If that's what you meant, submit again with --yes (\`npm run maison -- submit . --yes\`). If not, delete ${fresh.length === 1 ? "it" : "them"} from specialist/ first.`);
 }
 function changeLines(changes, shown = 8) {
   const lines = [];
@@ -23861,12 +23950,12 @@ async function submitCommand(agentDir2, env, options) {
   const login = requireLogin(env);
   let raw;
   try {
-    raw = resolveIntakeInstructions(agentDir2, JSON.parse(readFileSync6(join6(agentDir2, "guild.manifest.json"), "utf8")));
+    raw = resolveIntakeInstructions(agentDir2, JSON.parse(readFileSync6(manifestPathIn(agentDir2), "utf8")));
   } catch (error62) {
     fail(error62 instanceof Error ? error62.message : String(error62));
   }
   const checked = validateManifest(raw);
-  if (!checked.ok) fail("guild.manifest.json is invalid. Run `guild validate` for details.");
+  if (!checked.ok) fail("maison.manifest.json is invalid. Run `maison validate` for details.");
   const manifest = checked.manifest;
   const testBriefs = readTestBriefs2(agentDir2);
   for (const test of testBriefs) {
@@ -23875,7 +23964,7 @@ async function submitCommand(agentDir2, env, options) {
   }
   const kind = await agentKind(agentDir2, manifest.kind, await runnerFingerprints(login));
   if (options.image && kind.kind === "standard" && kind.declared) {
-    fail(`guild.manifest.json says "kind": "standard", so there's no image to build. Remove --image.`);
+    fail(`maison.manifest.json says "kind": "standard", so there's no image to build. Remove --image.`);
   }
   let body;
   if (kind.kind === "standard" && !options.image) {
@@ -23908,11 +23997,11 @@ async function submitCommand(agentDir2, env, options) {
     const final = await waitForChecks(env, submitted.body.versionId);
     if (final.checks.some((check2) => check2.status === "failed")) process.exitCode = 1;
   } else {
-    console.log(`  Follow it with \`guild status ${submitted.body.versionId}\`.`);
+    console.log(`  Follow it with \`maison status ${submitted.body.versionId}\`.`);
   }
 }
 async function statusCommand(env, versionId, options) {
-  if (!versionId) fail("Pass the version ID that `guild submit` printed.");
+  if (!versionId) fail("Pass the version ID that `maison submit` printed.");
   if (options.wait) {
     await waitForChecks(env, versionId);
     return;
@@ -23923,6 +24012,50 @@ async function statusCommand(env, versionId, options) {
   if (note) console.log(`  ${note}`);
   if (current.reviewNote) console.log(`  Review note: ${current.reviewNote}`);
   printChecks(current);
+}
+
+// src/client-credentials.ts
+var TIMEOUT_MS = 1e4;
+var MAX_REPLY_BYTES = 64 * 1024;
+function encodeClientCredentials(clientId, clientSecret) {
+  return JSON.stringify({ clientId, clientSecret });
+}
+async function clientCredentialsToken(fetchFn, input2, now = Date.now()) {
+  const form = new URLSearchParams({ grant_type: "client_credentials" });
+  if (input2.scope) form.set("scope", input2.scope);
+  const headers = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
+  if ((input2.clientAuth ?? "basic") === "basic") {
+    headers.Authorization = `Basic ${btoa(`${encodeURIComponent(input2.clientId)}:${encodeURIComponent(input2.clientSecret)}`)}`;
+  } else {
+    form.set("client_id", input2.clientId);
+    form.set("client_secret", input2.clientSecret);
+  }
+  let response;
+  try {
+    response = await fetchFn(input2.tokenUrl, { method: "POST", headers, body: form.toString(), redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch {
+    return { ok: false, reason: "Couldn't reach the token address." };
+  }
+  const text2 = await response.text().catch(() => "");
+  let body = null;
+  if (text2.length <= MAX_REPLY_BYTES) {
+    try {
+      const value = JSON.parse(text2);
+      body = value && typeof value === "object" && !Array.isArray(value) ? value : null;
+    } catch {
+      body = null;
+    }
+  }
+  if (!response.ok || !body) {
+    const code = typeof body?.error === "string" && /^[a-z_]{1,40}$/.test(body.error) ? `: ${body.error}` : "";
+    return { ok: false, reason: `The token address refused the client ID and secret (${response.status}${code}).` };
+  }
+  if (typeof body.access_token !== "string" || !body.access_token) return { ok: false, reason: "The token address sent no access token." };
+  if (typeof body.token_type === "string" && body.token_type.toLowerCase() !== "bearer") {
+    return { ok: false, reason: "The token address sent a token that isn't a bearer token; Guild only sends bearer tokens." };
+  }
+  const expiresIn = Number(body.expires_in);
+  return { ok: true, accessToken: body.access_token, ...Number.isFinite(expiresIn) && expiresIn > 0 ? { expiresAt: now + expiresIn * 1e3 } : {} };
 }
 
 // src/env-file.ts
@@ -24060,11 +24193,21 @@ function tryResult(view, allEvents, url2, provider = "anthropic") {
     deliverables: view.deliverables.map((file2) => file2.filename),
     ...reviewOf({ events: allEvents }) ? { review: reviewOf({ events: allEvents }) } : {},
     seconds: view.seconds,
-    cost: { costMicros: view.costMicros, mocked: false, paidWith: `your own ${PROVIDERS[provider].name} key` },
+    cost: { costMicros: view.costMicros, mocked: false, paidWith: `your own ${PROVIDERS[provider].name} key`, ...view.outsideCost ? { outsideData: view.outsideCost } : {} },
     refused: view.refused,
     ...view.ending ? { whyStopped: whyStopped(view, allEvents, provider), lastSteps: view.ending.lastSteps } : {},
     onGuild: { taskId: view.taskId, version: view.version, status: view.status, url: url2 }
   };
+}
+var dollars = (micros) => `$${(micros / 1e6).toFixed(4)}`;
+function outsideCostLine(cost) {
+  if (!cost || cost.measuredMicros + cost.aboutMicros + cost.unknownCalls === 0) return null;
+  const parts = [
+    ...cost.measuredMicros > 0 ? [`${dollars(cost.measuredMicros)} measured`] : [],
+    ...cost.aboutMicros > 0 ? [`about ${dollars(cost.aboutMicros)} at your declared price per call`] : [],
+    ...cost.unknownCalls > 0 ? [`${cost.unknownCalls} call${cost.unknownCalls === 1 ? "" : "s"} at a cost not known (no costPerCallMicros or costHeader on its key)`] : []
+  ];
+  return `\xB7 Outside data, paid by you to each service: ${parts.join("; ")}. It isn't part of the cost ceiling.`;
 }
 function safeName(name) {
   const cleaned = basename(name).replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_");
@@ -24095,8 +24238,18 @@ async function patiently(attempt) {
 }
 function sourceKeysInFile(manifest, fromFile) {
   const keys = {};
-  for (const { key } of declaredKeys(manifest)) if (!key.oauth && fromFile[key.secret]) keys[key.secret] = fromFile[key.secret];
+  for (const { key } of declaredKeys(manifest)) {
+    const value = sourceKeyInFile(key, fromFile);
+    if (value) keys[key.secret] = value;
+  }
   return keys;
+}
+function sourceKeyInFile(key, fromFile) {
+  if (keyClientCredentials(key)) {
+    const [clientId, clientSecret] = [fromFile[`${key.secret}_CLIENT_ID`], fromFile[`${key.secret}_CLIENT_SECRET`]];
+    return clientId && clientSecret ? encodeClientCredentials(clientId, clientSecret) : null;
+  }
+  return key.oauth ? null : fromFile[key.secret] ?? null;
 }
 async function saveKey(login, agentDir2, raw, manifest) {
   let fromFile = {};
@@ -24135,9 +24288,10 @@ async function saveKey(login, agentDir2, raw, manifest) {
     if (sent.body.page) console.log(`\xB7 Replace or revoke them on the agent's page in the Studio: ${sent.body.page}`);
     if ((sent.body.refused ?? []).length > 0) process.exitCode = 1;
   }
-  const notInFile = declaredKeys(manifest).filter(({ key: declared }) => !declared.oauth && !fromFile[declared.secret]);
+  const notInFile = declaredKeys(manifest).filter(({ key: declared }) => !keySignsIn(declared) && !sourceKeyInFile(declared, fromFile));
   for (const { host, key: declared } of notInFile) {
-    console.log(`\xB7 ${declared.secret} (for ${host}) isn't in this agent's .env${keyRequired(declared) ? "" : ". It's optional: tries run without it"}.`);
+    const names = keyClientCredentials(declared) ? `${declared.secret}_CLIENT_ID and ${declared.secret}_CLIENT_SECRET (for ${host}) aren't` : `${declared.secret} (for ${host}) isn't`;
+    console.log(`\xB7 ${names} in this agent's .env${keyRequired(declared) ? "" : ". It's optional: tries run without it"}.`);
   }
 }
 async function forgetKey(login, provider) {
@@ -24149,12 +24303,12 @@ async function forgetKey(login, provider) {
 function loadManifest(agentDir2) {
   let raw;
   try {
-    raw = resolveIntakeInstructions(agentDir2, JSON.parse(readFileSync8(join8(agentDir2, "guild.manifest.json"), "utf8")));
+    raw = resolveIntakeInstructions(agentDir2, JSON.parse(readFileSync8(manifestPathIn(agentDir2), "utf8")));
   } catch (error62) {
     fail2(error62 instanceof Error ? error62.message : String(error62));
   }
   const checked = validateManifest(raw);
-  if (!checked.ok) fail2("guild.manifest.json is invalid. Run `guild validate` for details.");
+  if (!checked.ok) fail2("maison.manifest.json is invalid. Run `maison validate` for details.");
   return { raw, manifest: checked.manifest };
 }
 var ICONS = { started: "\u25B6", progress: "\u2026", question: "?", answer: "\u21B3", delivered: "\u2713", completed: "\u2713", failed: "\u2717", cancelled: "\u25A0" };
@@ -24198,9 +24352,9 @@ async function tryOne(login, agentDir2, input2) {
       }
       fail2(
         inFile ? `${started.body.error}
-  Your key is in this agent's .env file. Run \`npm run guild -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.` : `${started.body.error}
+  Your key is in this agent's .env file. Run \`npm run maison -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.` : `${started.body.error}
 ${keyHelp(provider)}
-  3. Run \`npm run guild -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.`
+  3. Run \`npm run maison -- try --save-key\` once to send it to Guild, which checks it works, seals it and uses it only for your tries.`
       );
     }
     if (started.body.sourceKeys?.length) {
@@ -24212,8 +24366,8 @@ ${keyHelp(provider)}
       }
       fail2(
         inFile.length === started.body.sourceKeys.length ? `${started.body.error}
-  ${inFile.length === 1 ? "It's" : "They're"} in this agent's .env file: run \`npm run guild -- try --save-key\` to send ${inFile.length === 1 ? "it" : "them"} to Guild instead, then try again.` : `${started.body.error}
-  Or put ${started.body.sourceKeys.length === 1 ? "it" : "them"} in this agent's .env file and run \`npm run guild -- try --save-key\`, then try again.`
+  ${inFile.length === 1 ? "It's" : "They're"} in this agent's .env file: run \`npm run maison -- try --save-key\` to send ${inFile.length === 1 ? "it" : "them"} to Guild instead, then try again.` : `${started.body.error}
+  Or put ${started.body.sourceKeys.length === 1 ? "it" : "them"} in this agent's .env file and run \`npm run maison -- try --save-key\`, then try again.`
       );
     }
     fail2(started.body.error ?? `Guild couldn't start the try (${started.status}).`);
@@ -24222,7 +24376,7 @@ ${keyHelp(provider)}
   console.log(`\xB7 Trial version ${started.body.version}, run ${taskId}`);
   console.log(`\xB7 Follow it in your browser too: ${url2}`);
   const runId = `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}`;
-  const runDir = resolve(agentDir2, ".guild", "runs", runId);
+  const runDir = resolve(agentDir2, ".maison", "runs", runId);
   mkdirSync3(join8(runDir, "deliverables"), { recursive: true });
   writeFileSync3(join8(runDir, "task.json"), JSON.stringify({ taskId, onGuild: true, url: url2, briefFile: shown, brief, files: input2.files.map((path) => basename(path)) }, null, 2));
   const briefName = basename(input2.briefPath).replace(/\.json$/, "");
@@ -24286,13 +24440,15 @@ async function followRun(login, agentDir2, run) {
   writeFileSync3(join8(runDir, "result.json"), JSON.stringify(result, null, 2));
   for (const call of view.refused) console.log(`\u2298 Guild refused ${call.endpoint}${call.reason ? ` (${call.reason})` : ""}`);
   if (view.refused.some((call) => call.reason === "budget_exceeded")) {
-    console.log(`! It ran out of budget: its cost ceiling (\`limits.budgetMicros\` in guild.manifest.json) stopped its model calls part way, so this isn't what the work costs, and the work may be unfinished. Raise the ceiling for tries (Guild allows up to $50 a task) and try again; set the price from a try that finished.`);
+    console.log(`! It ran out of budget: its cost ceiling (\`limits.budgetMicros\` in maison.manifest.json) stopped its model calls part way, so this isn't what the work costs, and the work may be unfinished. Raise the ceiling for tries (Guild allows up to $50 a task) and try again; set the price from a try that finished.`);
   }
   const cost = `$${(view.costMicros / 1e6).toFixed(4)} on your ${PROVIDERS[provider].name} key`;
   const time4 = view.seconds !== null ? `${view.seconds} s` : "";
   const declined = declinedOf({ events: allEvents });
   const ending = endingLine(result.outcome, declined, run.expect ?? "deliver", "reason" in result && result.reason ? result.reason : null);
   console.log(`${ending.line} (${[time4, cost].filter(Boolean).join(", ")})`);
+  const outside = outsideCostLine(view.outsideCost);
+  if (outside) console.log(outside);
   const review = "review" in result ? result.review : void 0;
   if (review && !review.passed) {
     console.log(`! Delivered with the reviewer's notes${review.stoppedBy ? ` (stopped: ${review.stoppedBy})` : ""}. On Guild this goes to your sign-off. The notes:`);
@@ -24324,7 +24480,7 @@ async function followRun(login, agentDir2, run) {
   return ending.asExpected;
 }
 function findRunDir(agentDir2, taskId) {
-  const runs = join8(agentDir2, ".guild", "runs");
+  const runs = join8(agentDir2, ".maison", "runs");
   if (!existsSync8(runs)) return null;
   for (const name of readdirSync4(runs).sort().reverse()) {
     const runDir = join8(runs, name);
@@ -24342,11 +24498,11 @@ function findRunDir(agentDir2, taskId) {
 }
 async function followCommand(login, agentDir2, manifest, options) {
   const found = findRunDir(agentDir2, options.task);
-  if (!found && !options.task) fail2("There's no unfinished try in .guild/runs/ to follow. Pass its run id: `guild try --follow <run id>`.");
+  if (!found && !options.task) fail2("There's no unfinished try in .maison/runs/ to follow. Pass its run id: `maison try --follow <run id>`.");
   const taskId = found?.taskId ?? options.task;
   let runDir = found?.runDir;
   if (!runDir) {
-    runDir = resolve(agentDir2, ".guild", "runs", `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}`);
+    runDir = resolve(agentDir2, ".maison", "runs", `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}`);
     mkdirSync3(runDir, { recursive: true });
     writeFileSync3(join8(runDir, "task.json"), JSON.stringify({ taskId, onGuild: true, url: `${login.platformUrl}/tasks/${taskId}` }, null, 2));
   }
@@ -24382,7 +24538,7 @@ async function tryCommand(agentDir2, options) {
     if (briefs.length > 1 && options.files.length > 0) fail2("--file goes with --brief: test briefs carry no files.");
     const kind = await agentKind(agentDir2, manifest.kind, await runnerFingerprints(login));
     if (kind.kind === "pro") {
-      fail2('guild.manifest.json says "kind": "pro", so this agent is built into its own image and can\'t be tried on Guild from its files. Run it on your machine with `npm run guild -- run --brief <file>`, which needs Docker. If it doesn\'t need its own image, take "kind": "pro" out and put its code in specialist/.');
+      fail2('maison.manifest.json says "kind": "pro", so this agent is built into its own image and can\'t be tried on Guild from its files. Run it on your machine with `npm run maison -- run --brief <file>`, which needs Docker. If it doesn\'t need its own image, take "kind": "pro" out and put its code in specialist/.');
     }
     sayLeftOut(agentDir2);
     const bundle = validateBundle(bundleFromDir(agentDir2));
@@ -24418,19 +24574,19 @@ var KIT_SRC = dirname2(fileURLToPath(import.meta.url));
 var GATEWAY_FILE = existsSync9(join9(KIT_SRC, "mock-gateway.mjs")) ? "mock-gateway.mjs" : "mock-gateway.ts";
 var GATEWAY_PACKAGES = GATEWAY_FILE.endsWith(".ts") ? [["zod", dirname2(createRequire(import.meta.url).resolve("zod/package.json"))]] : [];
 var GATEWAY_IMAGE = "node:22-slim";
-var KIT_VERSION = true ? "2026-12-02 (c6c6c1a7)" : "development (run from the Guild repository)";
+var KIT_VERSION = true ? "2026-12-10 (b9fa2a7d with local changes)" : "development (run from the Guild repository)";
 function fail3(message) {
   console.error(`\u2717 ${message}`);
   process.exit(1);
 }
 function loadManifest2(agentDir2) {
-  const path = join9(agentDir2, "guild.manifest.json");
-  if (!existsSync9(path)) fail3(`No guild.manifest.json in ${agentDir2}.`);
+  const path = manifestPathIn(agentDir2);
+  if (!existsSync9(path)) fail3(`No maison.manifest.json in ${agentDir2}.`);
   let json3;
   try {
     json3 = JSON.parse(readFileSync9(path, "utf8"));
   } catch (error62) {
-    fail3(`guild.manifest.json is not valid JSON: ${String(error62)}`);
+    fail3(`maison.manifest.json is not valid JSON: ${String(error62)}`);
   }
   try {
     json3 = resolveIntakeInstructions(agentDir2, json3);
@@ -24439,7 +24595,7 @@ function loadManifest2(agentDir2) {
   }
   const result = validateManifest(json3);
   if (!result.ok) {
-    console.error(`\u2717 guild.manifest.json has ${result.issues.length} problem(s):`);
+    console.error(`\u2717 maison.manifest.json has ${result.issues.length} problem(s):`);
     for (const issue2 of result.issues) console.error(`  ${issue2.path}: ${issue2.message}`);
     process.exit(1);
   }
@@ -24462,7 +24618,7 @@ function docker2(args, options = {}) {
 }
 function declaredKind(agentDir2) {
   try {
-    const kind = JSON.parse(readFileSync9(join9(agentDir2, "guild.manifest.json"), "utf8")).kind;
+    const kind = JSON.parse(readFileSync9(manifestPathIn(agentDir2), "utf8")).kind;
     return AGENT_KINDS.includes(kind) ? kind : void 0;
   } catch {
     return void 0;
@@ -24569,16 +24725,25 @@ async function runCommand(agentDir2, options) {
   }
   const passed = new Set(options.agentEnv.map((pair) => pair.split("=")[0]));
   const declared = [...new Set(declaredKeys(manifest).map(({ key }) => key.secret))];
-  const keysFromFile = declared.filter((name) => !passed.has(name) && fromFile[name]);
+  const keyValues = { ...fromFile };
+  for (const { key } of declaredKeys(manifest)) {
+    const settings = keyClientCredentials(key);
+    const [clientId, clientSecret] = [fromFile[`${key.secret}_CLIENT_ID`], fromFile[`${key.secret}_CLIENT_SECRET`]];
+    if (!settings || passed.has(key.secret) || !clientId || !clientSecret) continue;
+    const token2 = await clientCredentialsToken(fetch, { ...settings, clientId, clientSecret });
+    if (!token2.ok) fail3(`${key.secret}: ${token2.reason} Check ${key.secret}_CLIENT_ID and ${key.secret}_CLIENT_SECRET in this agent's .env.`);
+    keyValues[key.secret] = token2.accessToken;
+  }
+  const keysFromFile = declared.filter((name) => !passed.has(name) && keyValues[name]);
   if (keysFromFile.length > 0) console.log(`\xB7 Keys from .env: ${keysFromFile.join(", ")}`);
-  const unpassed = declared.filter((name) => !passed.has(name) && !fromFile[name]);
+  const unpassed = declared.filter((name) => !passed.has(name) && !keyValues[name]);
   if (unpassed.length > 0) {
     const optional2 = new Set(declaredKeys(manifest).filter(({ key }) => !keyRequired(key)).map(({ key }) => key.secret));
     const label = (name) => optional2.has(name) ? `${name} (optional)` : name;
     console.log(`\xB7 Not in .env or passed with --agent-env: ${unpassed.map(label).join(", ")}. Calls that need ${unpassed.length === 1 ? "it" : "them"} won't have a key locally.`);
   }
   const runId = `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}-${randomBytes2(3).toString("hex")}`;
-  const runDir = resolve2(agentDir2, ".guild", "runs", runId);
+  const runDir = resolve2(agentDir2, ".maison", "runs", runId);
   mkdirSync4(join9(runDir, "inputs"), { recursive: true });
   const files = options.files.map((path) => {
     const name = basename2(path);
@@ -24602,7 +24767,7 @@ async function runCommand(agentDir2, options) {
     const checked = validateBundle(bundleFromDir(agentDir2));
     if (!checked.ok) fail3(`This agent's content isn't a valid bundle:
   ${checked.issues.join("\n  ")}`);
-    writeFileSync4(join9(runDir, "content.json"), serializeBundle(checked.bundle));
+    writeFileSync4(join9(runDir, "content.json"), withLegacyManifest(serializeBundle(checked.bundle)));
     console.log(`\xB7 Content mode: the agent fetches its ${checked.bundle.files.length} content files from the gateway, as Guild's shared runner does`);
   }
   const token = randomBytes2(24).toString("base64url");
@@ -24640,25 +24805,32 @@ async function runCommand(agentDir2, options) {
       "--ip",
       ip.agent,
       "--add-host",
-      `${GUILD_HOST}:${ip.gateway}`,
+      `${MAISON_HOST}:${ip.gateway}`,
+      "--add-host",
+      `${LEGACY_GUILD_HOST}:${ip.gateway}`,
       "-e",
-      `GUILD_URL=http://${GUILD_HOST}`,
+      `MAISON_URL=http://${MAISON_HOST}`,
+      "-e",
+      `MAISON_TASK_TOKEN=${token}`,
+      // The same under the Guild names, as on Maison, for runner code from before the rename (GLD-499).
+      "-e",
+      `GUILD_URL=http://${LEGACY_GUILD_HOST}`,
       "-e",
       `GUILD_TASK_TOKEN=${token}`,
       "-e",
-      `ANTHROPIC_BASE_URL=http://${GUILD_HOST}/v1/anthropic`,
+      `ANTHROPIC_BASE_URL=http://${MAISON_HOST}/v1/anthropic`,
       "-e",
       `ANTHROPIC_API_KEY=${token}`,
       // As on Guild: an agent on OpenAI models gets Guild's Responses route and the task token.
-      ...provider === "openai" ? ["-e", `OPENAI_BASE_URL=http://${GUILD_HOST}${OPENAI_BASE_PATH}`, "-e", `OPENAI_API_KEY=${token}`, "-e", `CODEX_API_KEY=${token}`] : [],
+      ...provider === "openai" ? ["-e", `OPENAI_BASE_URL=http://${MAISON_HOST}${OPENAI_BASE_PATH}`, "-e", `OPENAI_API_KEY=${token}`, "-e", `CODEX_API_KEY=${token}`] : [],
       "-e",
       `NODE_OPTIONS=${AGENT_NODE_OPTIONS}`,
-      ...options.content ? ["-e", "GUILD_CONTENT=1"] : [],
+      ...options.content ? ["-e", "MAISON_CONTENT=1", "-e", "GUILD_CONTENT=1"] : [],
       // Extra variables for local debugging only, for example SUPERCOMPONENT_DEBUG=1.
       ...options.agentEnv.flatMap((pair) => ["-e", pair]),
       ...keysFromFile.flatMap((name) => ["-e", name]),
       image
-    ], { env: { ...process.env, ...Object.fromEntries(keysFromFile.map((name) => [name, fromFile[name]])) } });
+    ], { env: { ...process.env, ...Object.fromEntries(keysFromFile.map((name) => [name, keyValues[name]])) } });
     docker2([
       "create",
       "--name",
@@ -24666,7 +24838,9 @@ async function runCommand(agentDir2, options) {
       "--network",
       network,
       "--network-alias",
-      GUILD_HOST,
+      MAISON_HOST,
+      "--network-alias",
+      LEGACY_GUILD_HOST,
       "--ip",
       ip.gateway,
       "-v",
@@ -24768,12 +24942,12 @@ ${inventoryLines(inventoryFromDir(agentDir2)).join("\n")}
 ${contents.trim()}
 \`\`\`
 ` : "");
-  mkdirSync4(join9(agentDir2, ".guild"), { recursive: true });
-  writeFileSync4(join9(agentDir2, ".guild", "readiness.md"), markdown);
-  writeFileSync4(join9(agentDir2, ".guild", "readiness.json"), JSON.stringify(readiness, null, 2) + "\n");
+  mkdirSync4(join9(agentDir2, ".maison"), { recursive: true });
+  writeFileSync4(join9(agentDir2, ".maison", "readiness.md"), markdown);
+  writeFileSync4(join9(agentDir2, ".maison", "readiness.json"), JSON.stringify(readiness, null, 2) + "\n");
   if (options.json) console.log(JSON.stringify(readiness, null, 2));
   else console.log(`${formatReadiness(readiness, { short: true })}${contents}
-The full report, with what's done, is in .guild/readiness.md.`);
+The full report, with what's done, is in .maison/readiness.md.`);
   await report(agentDir2, "check", checkReport(readiness));
   process.exitCode = readiness.ready ? 0 : 1;
 }
@@ -24803,7 +24977,7 @@ function runReport(brief, runDir) {
   }
 }
 async function connectCommand(agentDir2, code, env) {
-  if (!code) fail3("Pass the code from your agent's page in the Studio: `npm run guild -- connect <code>`.");
+  if (!code) fail3("Pass the code from your agent's page in the Studio: `npm run maison -- connect <code>`.");
   let connected;
   try {
     connected = await redeemCode(env, code, false);
@@ -24815,9 +24989,9 @@ async function connectCommand(agentDir2, code, env) {
   console.log(`\u2713 Connected to ${connected.agent.name} on Guild (${env}), as ${connected.creator.name}.`);
   if (manifest.changed) console.log(`\xB7 Set the manifest's slug and name to ${connected.agent.slug} and ${connected.agent.name}.`);
   if (manifest.otherSlug) {
-    console.log(`! This copy's manifest is for ${manifest.otherSlug}. To submit it as ${connected.agent.name}, change "slug" in guild.manifest.json to "${connected.agent.slug}".`);
+    console.log(`! This copy's manifest is for ${manifest.otherSlug}. To submit it as ${connected.agent.name}, change "slug" in maison.manifest.json to "${connected.agent.slug}".`);
   }
-  if (existsSync9(join9(agentDir2, "guild.manifest.json"))) {
+  if (existsSync9(manifestPathIn(agentDir2))) {
     const readiness = checkAgent(agentDir2, { kind: await agentKind(agentDir2, declaredKind(agentDir2)) });
     await report(agentDir2, "check", checkReport(readiness));
   }
@@ -24825,7 +24999,7 @@ async function connectCommand(agentDir2, code, env) {
 }
 async function intakeCommand(agentDir2, notesPath) {
   const manifest = loadManifest2(agentDir2);
-  if (!chatIntakeOffered(manifest)) fail3('This agent doesn\'t offer a brief chat. Add `"intake": { "mode": "chat" }` to guild.manifest.json.');
+  if (!chatIntakeOffered(manifest)) fail3('This agent doesn\'t offer a brief chat. Add `"intake": { "mode": "chat" }` to maison.manifest.json.');
   if (!notesPath) fail3("Pass --paste <file> with some notes a buyer might paste.");
   const apiKey = modelKey(dotEnv2(agentDir2));
   if (!apiKey) fail3("Set ANTHROPIC_API_KEY to your own Anthropic key (in your shell, or in this agent's .env file). Guild pays for intake on Guild; locally, you do.");
@@ -24862,14 +25036,14 @@ Summary for the agent: ${draft.summary}`);
   console.log(`
 ${body.usage?.input_tokens ?? 0} input and ${body.usage?.output_tokens ?? 0} output tokens.`);
 }
-var USAGE = "Usage:\n  guild validate [agent-dir]\n  guild check [agent-dir] [--run [--mock-models] [--answer <text>]... [--agent-env NAME=value]...] [--json]\n  guild run [agent-dir] --brief <file> [--file <path>]... [--answer <text>]... [--mock-models [--mock-tool-call <json>]] [--content]\n  guild try [agent-dir] [--brief <file> [--file <path>]... | --all] [--answer <text>]... [--env staging]\n  guild try [agent-dir] --save-key | --forget-key [--env staging]\n  guild try [agent-dir] --follow [run-id] [--answer <text>]... [--env staging]\n  guild intake [agent-dir] --paste <notes-file>\n  guild connect <code> [agent-dir] [--env staging]\n  guild login | whoami | logout [--env staging]\n  guild submit [agent-dir] [--env staging] [--wait] [--yes] [--image] [--upload-with-wrangler]\n  guild status <version-id> [--env staging] [--wait]\n  guild version\n  guild help";
+var USAGE = "Usage:\n  maison validate [agent-dir]\n  maison check [agent-dir] [--run [--mock-models] [--answer <text>]... [--agent-env NAME=value]...] [--json]\n  maison run [agent-dir] --brief <file> [--file <path>]... [--answer <text>]... [--mock-models [--mock-tool-call <json>]] [--content]\n  maison try [agent-dir] [--brief <file> [--file <path>]... | --all] [--answer <text>]... [--env staging]\n  maison try [agent-dir] --save-key | --forget-key [--env staging]\n  maison try [agent-dir] --follow [run-id] [--answer <text>]... [--env staging]\n  maison intake [agent-dir] --paste <notes-file>\n  maison connect <code> [agent-dir] [--env staging]\n  maison login | whoami | logout [--env staging]\n  maison submit [agent-dir] [--env staging] [--wait] [--yes] [--image] [--upload-with-wrangler]\n  maison status <version-id> [--env staging] [--wait]\n  maison version\n  maison help";
 function argumentProblem(error62) {
   const code = error62?.code;
   if (typeof code !== "string" || !code.startsWith("ERR_PARSE_ARGS_")) return null;
   const message = error62.message;
   if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
     const option = message.match(/'([^']+)'/)?.[1];
-    return `guild doesn't have the option ${option ?? "you gave"}.`;
+    return `maison doesn't have the option ${option ?? "you gave"}.`;
   }
   if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
     const option = message.match(/'(--[a-z-]+)/)?.[1];
@@ -24883,7 +25057,7 @@ try {
 } catch (error62) {
   const problem = argumentProblem(error62);
   if (!problem) throw error62;
-  console.error(`${problem} Run \`npm run guild -- help\` to see the commands.`);
+  console.error(`${problem} Run \`npm run maison -- help\` to see the commands.`);
   process.exit(1);
 }
 var { values, positionals } = parsed;
@@ -24916,6 +25090,8 @@ function parseCommandLine() {
 }
 var [command, dir = "."] = values.help ? ["help"] : positionals;
 var agentDir = resolve2(dir);
+if (existsSync9(join9(agentDir, ".guild")) && !existsSync9(join9(agentDir, ".maison"))) renameSync2(join9(agentDir, ".guild"), join9(agentDir, ".maison"));
+if (renameLegacyManifest(agentDir)) console.log("\xB7 Renamed guild.manifest.json to maison.manifest.json, its name since Guild became Maison.");
 switch (command) {
   case "validate":
     await validateCommand(agentDir);
@@ -24933,7 +25109,7 @@ switch (command) {
     });
     break;
   case "deploy":
-    fail3("`guild deploy` has been replaced by `guild submit`. Run `guild login` once, then `guild submit`.");
+    fail3("`maison deploy` has been replaced by `maison submit`. Run `maison login` once, then `maison submit`.");
   case "connect":
     await connectCommand(resolve2(positionals[2] ?? "."), positionals[1], values.env ?? "staging");
     break;
@@ -24985,16 +25161,16 @@ switch (command) {
     });
     break;
   case "setup":
-    fail3("`guild setup` has been replaced by the setup in Claude Code: open this folder in Claude Code and run /guild-setup, or in Codex and ask for the guild-setup skill.");
+    fail3("`maison setup` has been replaced by the setup in Claude Code: open this folder in Claude Code and run /maison-setup, or in Codex and ask for the maison-setup skill.");
   case "version":
   case "--version":
-    console.log(`guild ${KIT_VERSION}`);
+    console.log(`maison ${KIT_VERSION}`);
     break;
   case "help":
     console.log(USAGE);
     break;
   default:
-    if (command) console.error(`guild doesn't have a command called "${command}".
+    if (command) console.error(`maison doesn't have a command called "${command}".
 `);
     console.log(USAGE);
     process.exitCode = command ? 1 : 0;

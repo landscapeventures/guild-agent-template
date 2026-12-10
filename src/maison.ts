@@ -1,10 +1,10 @@
-// The Guild task protocol (version 1), from the agent's side. You shouldn't need
-// to change this file. Everything goes to GUILD_URL, which Guild sets.
+// The Maison task protocol (version 1), from the agent's side. You shouldn't need
+// to change this file. Everything goes to MAISON_URL, which Maison sets.
 
-const GUILD_URL = process.env.GUILD_URL ?? "http://guild.internal";
-const TOKEN = process.env.GUILD_TASK_TOKEN ?? "";
-/** The headers a saved session travels with (Guild's SESSION_HEADERS). */
-const SESSION_HEADERS = { id: "X-Guild-Session-Id", harness: "X-Guild-Session-Harness" } as const;
+const MAISON_URL = process.env.MAISON_URL ?? "http://maison.internal";
+const TOKEN = process.env.MAISON_TASK_TOKEN ?? "";
+/** The headers a saved session travels with (Maison's SESSION_HEADERS). */
+const SESSION_HEADERS = { id: "X-Maison-Session-Id", harness: "X-Maison-Session-Harness" } as const;
 
 export interface StartTaskRequest {
   taskId: string;
@@ -13,7 +13,7 @@ export interface StartTaskRequest {
   files: { name: string; contentType: string; sizeBytes: number }[];
   budgetMicros: number;
   deadline: string;
-  /** How much the run trace may say (Guild decision 060): "full" for the creator's own brief, else "structure". */
+  /** How much the run trace may say (Maison decision 060): "full" for the creator's own brief, else "structure". */
   traceDetail?: "full" | "structure";
   /** Present when the buyer asked for a revision of an earlier delivery, with their feedback. */
   revision?: {
@@ -28,7 +28,7 @@ export interface StartTaskRequest {
 }
 
 async function call(method: string, path: string, body?: BodyInit, contentType = "application/json"): Promise<Response> {
-  const response = await fetch(`${GUILD_URL}${path}`, {
+  const response = await fetch(`${MAISON_URL}${path}`, {
     method,
     headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": contentType },
     body,
@@ -43,10 +43,10 @@ export interface Budget {
   spentMicros: number;
 }
 
-export function guildClient(taskId: string) {
+export function maisonClient(taskId: string) {
   const base = `/v1/tasks/${taskId}`;
   return {
-    /** Reports progress. Guild replies with the attempt's budget so far, for the cost safeguard (Guild decision 064). */
+    /** Reports progress. Maison replies with the attempt's budget so far, for the cost safeguard (Maison decision 064). */
     progress: async (message: string, percent?: number): Promise<Budget | null> => {
       const response = await call("POST", `${base}/events`, JSON.stringify({ state: "working", message, percent }));
       const reply = (await response.json().catch(() => null)) as { budget?: Budget } | null;
@@ -55,7 +55,7 @@ export function guildClient(taskId: string) {
     ask: (question: string) => call("POST", `${base}/events`, JSON.stringify({ state: "input-required", question })),
     readFile: async (name: string) =>
       new Uint8Array(await (await call("GET", `${base}/files/${encodeURIComponent(name)}`)).arrayBuffer()),
-    /** This agent's own files, when this image is Guild's shared runner (decision 032). */
+    /** This agent's own files, when this image is Maison's shared runner (decision 032). */
     content: async () => (await call("GET", `${base}/content`)).json() as Promise<unknown>,
     readRevisionFile: async (name: string) =>
       new Uint8Array(await (await call("GET", `${base}/revision/files/${encodeURIComponent(name)}`)).arrayBuffer()),
@@ -69,7 +69,7 @@ export function guildClient(taskId: string) {
     trace: (trace: unknown) => call("PUT", `${base}/trace`, JSON.stringify(trace)),
     /** Saves the working session (src/session.ts), a gzipped tar, for a revision to resume (decision 081). */
     saveSession: async (archive: Uint8Array, sessionId: string, harness: string) => {
-      const response = await fetch(`${GUILD_URL}${base}/session`, {
+      const response = await fetch(`${MAISON_URL}${base}/session`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/gzip", [SESSION_HEADERS.id]: sessionId, [SESSION_HEADERS.harness]: harness },
         body: archive as BodyInit,
@@ -79,7 +79,7 @@ export function guildClient(taskId: string) {
     },
     /** For a revision: the session the attempt being revised saved, or null if it saved none. */
     revisionSession: async (): Promise<{ archive: Uint8Array; sessionId: string; harness: string } | null> => {
-      const response = await fetch(`${GUILD_URL}${base}/revision/session`, { headers: { Authorization: `Bearer ${TOKEN}` }, signal: AbortSignal.timeout(120_000) });
+      const response = await fetch(`${MAISON_URL}${base}/revision/session`, { headers: { Authorization: `Bearer ${TOKEN}` }, signal: AbortSignal.timeout(120_000) });
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`GET ${base}/revision/session → ${response.status} ${(await response.text()).slice(0, 300)}`);
       return {
@@ -91,4 +91,4 @@ export function guildClient(taskId: string) {
   };
 }
 
-export type GuildClient = ReturnType<typeof guildClient>;
+export type MaisonClient = ReturnType<typeof maisonClient>;

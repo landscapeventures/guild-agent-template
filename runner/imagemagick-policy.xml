@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ImageMagick's policy on Guild's shared runner (decision 079): images and the formats skills use,
+<!-- ImageMagick's policy on Maison's shared runner (decision 079): images and the formats skills use,
      within limits that suit the largest runner. Nothing that runs other programs, reads other files
      or reaches the network: PostScript and PDF go through Ghostscript (not installed; use poppler or
      PyMuPDF for PDFs), and MVG, MSL, URL and text coders can read local files or fetch. -->

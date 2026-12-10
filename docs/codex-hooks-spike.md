@@ -1,12 +1,12 @@
 # Spike: Codex hooks without a person trusting them (GLD-367)
 
-**Question.** Codex runs a hook only once someone has reviewed and trusted it. A Guild task has no one to do that. Is there a supported way for the runner to mark the agent's own hooks trusted, without a person, so that the trust never covers a file a buyer attached?
+**Question.** Codex runs a hook only once someone has reviewed and trusted it. A Maison task has no one to do that. Is there a supported way for the runner to mark the agent's own hooks trusted, without a person, so that the trust never covers a file a buyer attached?
 
 **Answer: yes.** `codex exec --dangerously-bypass-hook-trust` runs every *enabled* hook that Codex loaded, without persisted trust, for that one invocation. Codex documents it for "one-off automation that already vets hook sources outside Codex". The runner is that automation: in a working session, every place Codex loads hooks from holds only the agent's own files from `specialist/`, or nothing. A workspace's `.codex/` folder, where a buyer's file could in principle be, never loads, because the workspace is never a trusted project. Tested against Codex CLI 0.172.0, the version `@openai/codex-sdk` 0.172.0 installs.
 
 ## What Codex offers
 
-| Way | Exact key or flag | Fits Guild? |
+| Way | Exact key or flag | Fits Maison? |
 | --- | --- | --- |
 | Bypass trust for one run | `codex exec --dangerously-bypass-hook-trust` (a global flag on `exec`, so it works after `resume <id>` too). Runtime only: there's no config key for it. | **Yes: used.** |
 | Persisted trust, per hook | `[hooks.state."<key>"] trusted_hash = "sha256:…"` in `$CODEX_HOME/config.toml` or as `-c` session flags. `<key>` is `<path of hooks.json>:<event>:<group index>:<handler index>`. The hash is sha256 over Codex's own normalised form of the hook (sorted JSON of a TOML value). Plugin hooks also need `trusted_content_hash`, a fingerprint of the plugin's files. | Works in principle, but the hash format is internal and undocumented, so the runner would have to copy Codex's code and follow it on every upgrade. If it drifts, hooks quietly stop running. |
@@ -33,7 +33,7 @@ Codex's source at the release tag (`rust-v0.172.0`, commit `3d86e43b`):
 - Project layers load only from trusted projects: [`config/src/loader/mod.rs` L1152–1170](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/loader/mod.rs#L1152-L1170). Any project that isn't trusted, including one with no setting at all, gets a `disabled_reason`, and its layer is skipped ([`config/src/loader/local.rs` L262](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/loader/local.rs#L262)).
 - Persisted trust: `HookStateToml { enabled, trusted_hash, trusted_content_hash }` ([`config/src/hook_config.rs` L30–38](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/hook_config.rs#L30-L38)), read only from the user and session-flag layers ([`hooks/src/config_rules.rs` L26](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/hooks/src/config_rules.rs#L26)). The key is from [`hooks/src/lib.rs` L125](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/hooks/src/lib.rs#L125) and the hash from [`hooks/src/engine/discovery.rs` L992](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/hooks/src/engine/discovery.rs#L992) with [`config/src/fingerprint.rs` L54](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/fingerprint.rs#L54).
 
-The SDK (`node_modules/@openai/codex-sdk/dist/index.js` L178–241) builds `codex exec --experimental-json … [resume <id>]` and has no option for extra flags. So the runner passes the flag from the small script it already starts Codex with (`src/codex.ts`, `prepare()`), and only for working sessions (`GUILD_CODEX_TRUST_HOOKS=1`).
+The SDK (`node_modules/@openai/codex-sdk/dist/index.js` L178–241) builds `codex exec --experimental-json … [resume <id>]` and has no option for extra flags. So the runner passes the flag from the small script it already starts Codex with (`src/codex.ts`, `prepare()`), and only for working sessions (`MAISON_CODEX_TRUST_HOOKS=1`).
 
 ## Proof
 
@@ -82,7 +82,7 @@ Review has a Codex folder of its own, emptied before every review, since a revie
 
 In a working session Codex can load hooks from these places, and nowhere else:
 
-| Source | What's there on Guild |
+| Source | What's there on Maison |
 | --- | --- |
 | System: `/etc/codex/hooks.json`, `/etc/codex/config.toml`, `requirements.toml` | Nothing: the image has no `/etc/codex`, and the runner runs as `node`, which can't write there. (Managed hooks would be trusted anyway.) |
 | User: `$CODEX_HOME/hooks.json` and `[hooks]` in `$CODEX_HOME/config.toml` | The agent's `specialist/codex-hooks.json`, written after the folder is reset before every turn (see above). `config.toml` holds only what `codex plugin` writes then (the agent's marketplace and plugins). `CODEX_HOME` is per task (`~/.guild-codex/<task>/home`), never in the workspace. |

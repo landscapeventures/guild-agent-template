@@ -1,9 +1,9 @@
-// Carrying the working session into a revision (Guild decision 081): a buyer's revision is the
+// Carrying the working session into a revision (Maison decision 081): a buyer's revision is the
 // same buyer and the same task, so the agent carries on in the session that did the work, with
 // everything it knew, rather than starting from the brief again.
 //
 //   - At the end of an attempt that delivers, the runner saves the working session's files (the
-//     Claude Code session, or the Codex threads) to Guild, as one gzipped tar archive.
+//     Claude Code session, or the Codex threads) to Maison, as one gzipped tar archive.
 //   - A revision of that attempt fetches it, unpacks it where its harness looks, and resumes it.
 //
 // Only the session's transcripts are carried, never settings, hooks or instructions: each harness
@@ -21,10 +21,10 @@ import { dirname, join, resolve, sep } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
-import type { GuildClient } from "./guild.ts";
+import type { MaisonClient } from "./maison.ts";
 import type { Harness } from "./harness.ts";
 
-/** The most a saved session may be, gzipped: Guild refuses more. */
+/** The most a saved session may be, gzipped: Maison refuses more. */
 export const MAX_SESSION_BYTES = 50 * 1024 * 1024;
 /** The most a session may unpack to, and how many files and folders it may have. */
 const MAX_UNPACKED_BYTES = 1024 * 1024 * 1024;
@@ -100,7 +100,7 @@ async function sessionEntries(root: string, keeps: SessionFiles["keeps"]): Promi
 
 /**
  * The session's files as a gzipped tar archive, or null if there are none or it would be larger
- * than Guild takes.
+ * than Maison takes.
  */
 export async function packSession(files: SessionFiles): Promise<Buffer | null> {
   const entries = await sessionEntries(files.root, files.keeps);
@@ -234,10 +234,10 @@ export async function unpackSession(archive: Uint8Array, files: SessionFiles): P
 }
 
 /**
- * Saves the attempt's working session to Guild, for a revision of this delivery to resume.
+ * Saves the attempt's working session to Maison, for a revision of this delivery to resume.
  * Never throws: a session that can't be saved means a revision starts afresh.
  */
-export async function saveSession(harness: Harness, workdir: string, sessionId: string | undefined, guild: GuildClient): Promise<void> {
+export async function saveSession(harness: Harness, workdir: string, sessionId: string | undefined, guild: MaisonClient): Promise<void> {
   if (!sessionId) return;
   try {
     const archive = await packSession(await harness.sessionFiles(workdir, sessionId));
@@ -256,7 +256,7 @@ export async function saveSession(harness: Harness, workdir: string, sessionId: 
  * it, and returns its id to resume. Returns nothing, having logged why, when there's none or it
  * can't be restored: the revision then starts a fresh session, as before.
  */
-export async function restoreSession(harness: Harness, workdir: string, guild: GuildClient): Promise<string | undefined> {
+export async function restoreSession(harness: Harness, workdir: string, guild: MaisonClient): Promise<string | undefined> {
   try {
     const saved = await guild.revisionSession();
     if (!saved) {

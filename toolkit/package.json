@@ -1,7 +1,7 @@
 {
-  "name": "guild-runner-toolkit",
+  "name": "maison-runner-toolkit",
   "private": true,
-  "description": "The web toolkit on Guild's shared runner (Guild decision 058, GLD-267): React, Motion and TypeScript to write with, esbuild and the Tailwind CLI to build, Playwright with headless Chromium to render and check, and pptxgenjs, docx, pdf-lib, sharp and react-icons for documents and images (GLD-350). Installed at build time.",
+  "description": "The web toolkit on Maison's shared runner (Maison decision 058, GLD-267): React, Motion and TypeScript to write with, esbuild and the Tailwind CLI to build, Playwright with headless Chromium to render and check, and pptxgenjs, docx, pdf-lib, sharp and react-icons for documents and images (GLD-350). Installed at build time.",
   "dependencies": {
     "@tailwindcss/cli": "4.3.5",
     "docx": "9.16.2",

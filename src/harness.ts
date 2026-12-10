@@ -1,14 +1,14 @@
-// What every working session shares, whichever harness runs it (Guild decision 067). A harness is
+// What every working session shares, whichever harness runs it (Maison decision 067). A harness is
 // the program that drives the model: the Claude Agent SDK for Claude models (src/agent.ts), the
 // Codex SDK for OpenAI's (src/codex.ts). An agent uses one provider, so a task uses one harness,
-// picked from the agent's model. Guild's rules, the stages, the safeguards, the tools and the run
+// picked from the agent's model. Maison's rules, the stages, the safeguards, the tools and the run
 // trace are the same code for both; a harness supplies only the working session and the review.
 //
 // You shouldn't need to change this file.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import type { Budget, GuildClient } from "./guild.ts";
-import { GUILD_RULES, listSkills, runnerTools, skillsPrompt } from "./guild-rules.ts";
+import type { Budget, MaisonClient } from "./maison.ts";
+import { MAISON_RULES, listSkills, runnerTools, skillsPrompt } from "./maison-rules.ts";
 import type { Verdict } from "./judgement.ts";
 import type { SessionFiles } from "./session.ts";
 import { specialistFile, type Specialist } from "./specialist.ts";
@@ -38,7 +38,7 @@ export function harnessFor(model: string): HarnessName {
 }
 
 /**
- * Loads a harness. Guild's shared runners are built with one harness each (the Dockerfile's
+ * Loads a harness. Maison's shared runners are built with one harness each (the Dockerfile's
  * HARNESS), so the other's SDK isn't there to import: say so plainly.
  */
 export async function loadHarness(name: HarnessName): Promise<Harness> {
@@ -48,8 +48,8 @@ export async function loadHarness(name: HarnessName): Promise<Harness> {
     if ((error as NodeJS.ErrnoException)?.code !== "ERR_MODULE_NOT_FOUND") throw error;
     throw new Error(
       name === "codex"
-        ? "This agent's model is OpenAI's, and this runner is built for Claude models. It needs Guild's runner for OpenAI models."
-        : "This agent's model is Claude's, and this runner is built for OpenAI models. It needs Guild's runner for Claude models.",
+        ? "This agent's model is OpenAI's, and this runner is built for Claude models. It needs Maison's runner for OpenAI models."
+        : "This agent's model is Claude's, and this runner is built for OpenAI models. It needs Maison's runner for Claude models.",
     );
   }
 }
@@ -69,13 +69,13 @@ export interface WorkResult {
   temporary?: boolean;
 }
 
-/** The task's safeguards (Guild decision 064): for the runner, never for the agent's instructions. */
+/** The task's safeguards (Maison decision 064): for the runner, never for the agent's instructions. */
 export interface WorkLimits {
   /** When the task started on this runner (ms). */
   startedAt: number;
-  /** When Guild ends the task (ms). */
+  /** When Maison ends the task (ms). */
   deadline: number;
-  /** The budget so far, as Guild last reported it (method.ts keeps it current). */
+  /** The budget so far, as Maison last reported it (method.ts keeps it current). */
   budget: () => Budget | null;
 }
 
@@ -86,7 +86,7 @@ export interface WorkOptions {
   specialist: Specialist;
   workdir: string;
   brief: Record<string, unknown>;
-  guild: GuildClient;
+  guild: MaisonClient;
   signal: AbortSignal;
   waitForAnswer: () => Promise<string>;
   /** Continue an earlier session: for a round of fixes, carrying on, or a buyer's revision (src/session.ts). */
@@ -114,7 +114,7 @@ export interface ReviewOptions {
 }
 
 /**
- * The safeguards (Guild decision 064). The agent is never told them: it does the job as it would
+ * The safeguards (Maison decision 064). The agent is never told them: it does the job as it would
  * on its creator's own machine. The runner steps in only when one is reached, and hands what's
  * in out/ to the creator with the reviewer's notes. Time: 10 minutes before the task's ceiling,
  * to leave room to deliver. Cost: 95% of the ceiling, the rest held for the last calls in flight.
@@ -144,7 +144,7 @@ export function watchSafeguards(limits: WorkLimits, abort: AbortController): { r
 
 /**
  * How many steps one session runs before the runner starts the next round itself. A technical
- * limit, set high, never told to the agent, and never the end of a task (Guild decision 064).
+ * limit, set high, never told to the agent, and never the end of a task (Maison decision 064).
  */
 export function sessionSteps(configured: number): number {
   return Math.max(configured, 300);
@@ -158,8 +158,8 @@ function minutes(ms: number): number {
 }
 
 /**
- * The files the buyer was promised, by name. Guild checks for each one exactly as named, so the
- * agent must use these names (Guild decision 059).
+ * The files the buyer was promised, by name. Maison checks for each one exactly as named, so the
+ * agent must use these names (Maison decision 059).
  */
 export function deliverablesPrompt(requiredOutputs: string[]): string {
   return [
@@ -173,7 +173,7 @@ export function deliverablesPrompt(requiredOutputs: string[]): string {
 }
 
 /**
- * Practical advice about replies, with no numbers in it: the agent isn't told its limits (Guild
+ * Practical advice about replies, with no numbers in it: the agent isn't told its limits (Maison
  * decision 064), but a very long file written in one reply can run past what one reply may hold.
  */
 export function writingPrompt(): string {
@@ -198,9 +198,9 @@ function connectionsPrompt(specialist: Specialist, harness: HarnessName): string
 }
 
 /**
- * The agent's standing instructions (Guild decision 058): Guild's rules first, then your skills,
+ * The agent's standing instructions (Maison decision 058): Maison's rules first, then your skills,
  * then whatever else your agent has: a method (and instructions.md, from before decision 034), a
- * rubric, references, connections. Only Guild's rules and at least one skill or a method are needed.
+ * rubric, references, connections. Only Maison's rules and at least one skill or a method are needed.
  */
 export async function agentInstructions(specialist: Specialist, harness: HarnessName, workdir: string): Promise<string> {
   const [instructions, method, rubric, skills, references, agentsMd] = await Promise.all([
@@ -213,7 +213,7 @@ export async function agentInstructions(specialist: Specialist, harness: Harness
     // a buyer's file could be). On Claude models its CLAUDE.md loads from the workspace (src/agent.ts).
     harness === "codex" ? specialistFile(specialist, "AGENTS.md").catch(() => "") : "",
   ]);
-  const sections = [GUILD_RULES, skillsPrompt(skills), runnerTools(harness)];
+  const sections = [MAISON_RULES, skillsPrompt(skills), runnerTools(harness)];
   if (instructions || method) sections.push(["# Your method", "", instructions, method].filter(Boolean).join("\n\n"));
   if (agentsMd) sections.push(`# Your AGENTS.md\n\n${agentsMd}`);
   if (rubric) sections.push(`## The rubric your work is judged on\n\nA separate reviewer checks your work against this, and against your skills' standards, before it's delivered.\n\n${rubric}`);
@@ -262,7 +262,7 @@ export function sessionPrompt(options: Pick<WorkOptions, "specialist" | "brief" 
             "```json",
             JSON.stringify(brief, null, 2),
             "```",
-            // Carrying on in the session that did the work (Guild decision 081), in a fresh workspace.
+            // Carrying on in the session that did the work (Maison decision 081), in a fresh workspace.
             ...(resume
               ? ["", "You're carrying on in the session that did that work, in a fresh workspace: the delivery is in previous/, out/ starts empty, and other files you made then aren't here. Deliver the whole set again in out/."]
               : []),

@@ -1,17 +1,17 @@
-// The run trace (Guild decision 060): what this run did and where its time went, sent to Guild so
-// the run explains itself to you in the Studio, and to Guild across all runs.
+// The run trace (Maison decision 060): what this run did and where its time went, sent to Maison so
+// the run explains itself to you in the Studio, and to Maison across all runs.
 //
 // It records stages (prepare, work, check, review, revise, deliver), every tool step with its
 // timing and error kind, the machine's CPU and memory every 30 seconds, and totals. For your own
 // briefs (tries and checks) it may also keep a step's command or path and its error text; for a
 // buyer's task it keeps structure only: names from fixed lists, timings and counts, never the
-// brief, files, commands or replies. Guild's gateway refuses anything else.
+// brief, files, commands or replies. Maison's gateway refuses anything else.
 //
 // You shouldn't need to change this file. Sending a trace never fails a task.
 import { readFile } from "node:fs/promises";
 import { availableParallelism, freemem, loadavg, totalmem } from "node:os";
 import { basename, relative } from "node:path";
-import type { GuildClient } from "./guild.ts";
+import type { MaisonClient } from "./maison.ts";
 
 type Stage = "prepare" | "work" | "check" | "review" | "revise" | "deliver" | "wait";
 type Target = "skills" | "references" | "input" | "previous" | "out" | "scratch" | "workspace" | "none";
@@ -41,7 +41,7 @@ function clip(value: string, max = 500): string {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
-/** A step's tool, as Guild names it: the Agent SDK's own tools, an MCP tool, or "other". */
+/** A step's tool, as Maison names it: the Agent SDK's own tools, an MCP tool, or "other". */
 function toolName(name: string): string {
   if (TOOLS.has(name)) return name;
   if (name === "mcp__specialist__ask_buyer" || name === "ask_buyer") return "ask_buyer";
@@ -127,10 +127,10 @@ export class Tracer {
   private timers: NodeJS.Timeout[] = [];
   private lastCpu: { at: number; micros: number } | null = null;
 
-  private readonly guild: GuildClient;
+  private readonly guild: MaisonClient;
   private readonly workdir: string;
 
-  constructor(guild: GuildClient, workdir: string, detail: "full" | "structure") {
+  constructor(guild: MaisonClient, workdir: string, detail: "full" | "structure") {
     this.guild = guild;
     this.workdir = workdir;
     this.full = detail === "full";
@@ -223,12 +223,12 @@ export class Tracer {
     this.samples.push({ t: now, cpu: Math.max(0, Math.round(cpu * 100) / 100), memMb: await memoryMb() });
   }
 
-  /** The trace as Guild takes it. */
+  /** The trace as Maison takes it. */
   toJSON() {
     return {
       version: 1 as const,
       detail: this.full ? ("full" as const) : ("structure" as const),
-      runner: (process.env.GUILD_RUNNER_NAME ?? "").replace(/[^A-Za-z0-9._:-]/g, "").slice(0, 100) || undefined,
+      runner: (process.env.MAISON_RUNNER_NAME ?? "").replace(/[^A-Za-z0-9._:-]/g, "").slice(0, 100) || undefined,
       ...(this.machineInfo ? { machine: this.machineInfo } : {}),
       stages: this.stages.slice(-60),
       steps: this.steps,

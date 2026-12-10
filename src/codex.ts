@@ -1,5 +1,5 @@
-// The Codex harness (Guild decision 067): one working session, and the review, with OpenAI's Codex
-// SDK, for agents on OpenAI's models. The model reaches OpenAI only through Guild's gateway: Guild
+// The Codex harness (Maison decision 067): one working session, and the review, with OpenAI's Codex
+// SDK, for agents on OpenAI's models. The model reaches OpenAI only through Maison's gateway: Maison
 // sets OPENAI_BASE_URL and OPENAI_API_KEY (a task token, not a real key) in the container, and
 // Codex is pointed at them. What every harness shares (the prompts, the safeguards) is in
 // src/harness.ts.
@@ -11,15 +11,15 @@
 //   - The agent's tools (src/tools.ts) are served to Codex over MCP, by a small server here.
 //   - A buyer's answer arrives as the session's next message, not as a tool's reply: Codex gives
 //     a tool call 30 seconds before the model has to poll for it, and an answer can take hours.
-//   - The web is reached with search_web and read_page, which ask OpenAI through Guild's gateway.
-//     Codex's own web search isn't offered for a gateway like Guild's: Guild's OpenAI models use
+//   - The web is reached with search_web and read_page, which ask OpenAI through Maison's gateway.
+//     Codex's own web search isn't offered for a gateway like Maison's: Maison's OpenAI models use
 //     the Responses Lite format, which carries no hosted tools, and Codex's other search calls an
-//     endpoint of its own that Guild's gateway doesn't meter. Image generation is the same.
+//     endpoint of its own that Maison's gateway doesn't meter. Image generation is the same.
 //   - Codex has no limit on a session's steps, so the runner counts them.
-//   - Subagents (Guild decision 081) run as Codex runs them, and their model calls go through
-//     Guild's gateway like the agent's. Codex doesn't report their steps, so the run trace shows
+//   - Subagents (Maison decision 081) run as Codex runs them, and their model calls go through
+//     Maison's gateway like the agent's. Codex doesn't report their steps, so the run trace shows
 //     only the main session's.
-//   - The agent's own Codex files (Guild decision 081): its AGENTS.md is in its instructions
+//   - The agent's own Codex files (Maison decision 081): its AGENTS.md is in its instructions
 //     (src/harness.ts); its subagent roles (specialist/codex-agents/), hooks
 //     (specialist/codex-hooks.json) and plugins (specialist/plugins/) go in a Codex folder of the
 //     task's own. Codex runs a hook only once it's trusted; the runner trusts the agent's, which
@@ -126,7 +126,7 @@ const PLUGIN_MARKETPLACE = "guild-agent";
 /** Names under `agents` that are Codex's own settings, so can't name a subagent role. */
 const RESERVED_ROLE_NAMES = new Set(["enabled", "max_concurrent_threads_per_session", "max_threads", "max_depth", "default_subagent_model", "default_subagent_reasoning_effort", "job_max_runtime_seconds", "interrupt_message"]);
 
-/** Settings that would point a subagent's model calls somewhere else than Guild's gateway. */
+/** Settings that would point a subagent's model calls somewhere else than Maison's gateway. */
 const GATEWAY_SETTINGS = /^\s*\[*\s*["']?(model_provider|model_providers|openai_base_url|chatgpt_base_url)\b/m;
 
 /** Codex's instructions travel as one command-line argument, which Linux caps at about 128 KB. */
@@ -142,11 +142,11 @@ const STEPS_PER_REPLY = 4;
 /** Codex's own errors that pass, beside the ones every harness knows (TEMPORARY_ERROR). */
 const CODEX_TEMPORARY = /experiencing high demand|Reconnecting\.\.\.|idle timeout waiting for SSE|unexpected status 5\d\d/i;
 
-/** Guild's gateway, as Guild set it for an agent on OpenAI models. */
+/** Maison's gateway, as Maison set it for an agent on OpenAI models. */
 function gateway(): { baseUrl: string; key: string } {
   const baseUrl = process.env.OPENAI_BASE_URL;
   const key = process.env.CODEX_API_KEY ?? process.env.OPENAI_API_KEY;
-  if (!baseUrl || !key) throw new Error("OPENAI_BASE_URL and OPENAI_API_KEY aren't set. Guild sets them for an agent whose manifest lists OpenAI's models.");
+  if (!baseUrl || !key) throw new Error("OPENAI_BASE_URL and OPENAI_API_KEY aren't set. Maison sets them for an agent whose manifest lists OpenAI's models.");
   return { baseUrl: baseUrl.replace(/\/$/, ""), key };
 }
 
@@ -174,7 +174,7 @@ let prepared: Promise<string | undefined> | undefined;
  * program isn't installed (the SDK then starts Codex itself, and the agent's hooks don't run).
  *
  * A working session's Codex runs the agent's hooks without a person reviewing them
- * (GUILD_CODEX_TRUST_HOOKS, set by codexWith): Codex's `--dangerously-bypass-hook-trust`, for
+ * (MAISON_CODEX_TRUST_HOOKS, set by codexWith): Codex's `--dangerously-bypass-hook-trust`, for
  * automation that vets where hooks come from itself. The runner does: in a working session, the
  * only hooks Codex can load are the agent's own, from specialist/ (docs/codex-hooks-spike.md).
  */
@@ -189,7 +189,7 @@ function prepare(): Promise<string | undefined> {
       [
         "#!/bin/sh",
         `PATH=${quote(program.path)}:"$PATH"; export PATH`,
-        `if [ "\${GUILD_CODEX_TRUST_HOOKS:-}" = 1 ]; then set -- "$@" --dangerously-bypass-hook-trust; fi`,
+        `if [ "\${MAISON_CODEX_TRUST_HOOKS:-}" = 1 ]; then set -- "$@" --dangerously-bypass-hook-trust; fi`,
         "exec 3<&0",
         `${quote(program.bin)} "$@" <&3 3<&- &`,
         "pid=$!",
@@ -224,7 +224,7 @@ async function codexCommand(home: string, args: string[]): Promise<void> {
   }
 }
 
-/** Makes every script (a file starting "#!") under a folder runnable: files from Guild arrive without their modes. */
+/** Makes every script (a file starting "#!") under a folder runnable: files from Maison arrive without their modes. */
 async function makeScriptsRunnable(dir: string): Promise<void> {
   for (const name of await readdir(dir, { recursive: true })) {
     const path = join(dir, name);
@@ -238,7 +238,7 @@ async function makeScriptsRunnable(dir: string): Promise<void> {
 }
 
 /**
- * The agent's plugins (Guild decision 081), from specialist/plugins/<name>/, installed afresh
+ * The agent's plugins (Maison decision 081), from specialist/plugins/<name>/, installed afresh
  * before each turn of a working session into its task's Codex folder (after resetCodexHome):
  * copied into a marketplace of their own there, then added with Codex's `plugin` command, as a creator would
  * locally. A plugin may have a .codex-plugin/ or a
@@ -264,7 +264,7 @@ async function installPlugins(specialist: Specialist, home: string): Promise<voi
     for (const path of [join(to, ".codex-plugin", "plugin.json"), join(to, ".claude-plugin", "plugin.json")]) {
       manifest ??= await readFile(path, "utf8").then((text) => JSON.parse(text) as { name?: unknown }, () => null);
     }
-    // Guild doesn't send hidden folders, so a plugin usually arrives without its manifest. Codex
+    // Maison doesn't send hidden folders, so a plugin usually arrives without its manifest. Codex
     // needs one: it gets the plainest, named after its folder, with Codex's usual layout.
     if (!manifest) {
       await mkdir(join(to, ".codex-plugin"), { recursive: true });
@@ -300,7 +300,7 @@ async function writeHooks(specialist: Specialist, home: string): Promise<void> {
 /**
  * The agent's subagent roles, one per file in specialist/codex-agents/ (<role>.toml, Codex's role
  * file: a description, and any settings the role changes, such as its model or instructions), as
- * `agents.<role>` config layers. A subagent's model calls go through Guild's gateway, as the
+ * `agents.<role>` config layers. A subagent's model calls go through Maison's gateway, as the
  * agent's do, so a role can't change where they go.
  */
 async function subagentRoles(specialist: Specialist): Promise<Record<string, ConfigValue>> {
@@ -313,7 +313,7 @@ async function subagentRoles(specialist: Specialist): Promise<Record<string, Con
       throw new Error(`specialist/codex-agents/${file}: a role's name is letters, digits, "-" and "_", and isn't one of Codex's own settings (${[...RESERVED_ROLE_NAMES].join(", ")}).`);
     }
     if (GATEWAY_SETTINGS.test(await readFile(join(dir, file), "utf8"))) {
-      throw new Error(`specialist/codex-agents/${file} changes the model provider. A subagent's model calls go through Guild's gateway, as the agent's do: leave out model_provider, model_providers and the base URLs.`);
+      throw new Error(`specialist/codex-agents/${file} changes the model provider. A subagent's model calls go through Maison's gateway, as the agent's do: leave out model_provider, model_providers and the base URLs.`);
     }
     // A role's own model wins over Codex's default for subagents, so when the creator pinned the
     // subagents' model (subagentModel), the role runs from a copy that names that model instead.
@@ -348,7 +348,7 @@ interface CodexSetup {
   agent?: { roles: Record<string, ConfigValue>; subagentModel?: string };
 }
 
-/** Codex, pointed at Guild's gateway for every model call. */
+/** Codex, pointed at Maison's gateway for every model call. */
 async function codexWith({ instructions, servers, env = {}, home, agent }: CodexSetup): Promise<Codex> {
   if (Buffer.byteLength(instructions) > MAX_INSTRUCTION_BYTES) {
     throw new Error(`This agent's standing instructions are too long for an agent on OpenAI's models (${Math.round(Buffer.byteLength(instructions) / 1000)} KB; the most is ${MAX_INSTRUCTION_BYTES / 1000} KB). Move detail from its method and rubric into skills, which are read when needed.`);
@@ -363,19 +363,19 @@ async function codexWith({ instructions, servers, env = {}, home, agent }: Codex
     apiKey: key,
     ...(codexPathOverride ? { codexPathOverride } : {}),
     // The agent's commands see what this container was given, as with the Claude harness: the
-    // stand-ins for its declared keys, and Guild's task token. Real keys are never here.
-    env: { ...inherited, ...env, CODEX_HOME: home, GUILD_CODEX_TRUST_HOOKS: own ? "1" : "0" },
+    // stand-ins for its declared keys, and Maison's task token. Real keys are never here.
+    env: { ...inherited, ...env, CODEX_HOME: home, MAISON_CODEX_TRUST_HOOKS: own ? "1" : "0" },
     config: {
       model_provider: "guild",
       model_providers: {
-        // No WebSockets: Guild's gateway doesn't meter them yet.
-        guild: { name: "Guild", base_url: baseUrl, env_key: "CODEX_API_KEY", wire_api: "responses", supports_websockets: false },
+        // No WebSockets: Maison's gateway doesn't meter them yet.
+        guild: { name: "Maison", base_url: baseUrl, env_key: "CODEX_API_KEY", wire_api: "responses", supports_websockets: false },
       },
       developer_instructions: instructions,
-      // Guild's rules, the agent's skills and its own AGENTS.md (src/harness.ts) are its
+      // Maison's rules, the agent's skills and its own AGENTS.md (src/harness.ts) are its
       // instructions: never an AGENTS.md in the workspace, where a buyer's file could be.
       project_doc_max_bytes: 0,
-      // Codex offers no web search through a gateway for Guild's models (see the top of this file):
+      // Codex offers no web search through a gateway for Maison's models (see the top of this file):
       // the web goes through search_web and read_page (src/tools.ts).
       web_search: "disabled",
       analytics: { enabled: false },
@@ -394,7 +394,7 @@ async function codexWith({ instructions, servers, env = {}, home, agent }: Codex
         // it starts one, so Codex doesn't offer that then.
         ...(own && agent.subagentModel ? { multi_agent_v2: { expose_spawn_agent_model_overrides: false } } : {}),
       },
-      // Subagents, with the agent's own roles. Any OpenAI model, each call metered by Guild, unless
+      // Subagents, with the agent's own roles. Any OpenAI model, each call metered by Maison, unless
       // the creator pinned their model (subagentModel in specialist/settings.json).
       agents: own ? { enabled: true, ...(agent.subagentModel ? { default_subagent_model: agent.subagentModel } : {}), ...agent.roles } : { enabled: false },
       // A question to the buyer goes through ask_buyer (src/tools.ts).
@@ -477,9 +477,9 @@ async function serveTools(tools: AgentTool[]): Promise<{ config: Record<string, 
 }
 
 /**
- * The services in specialist/settings.json, as Codex's MCP servers (Guild decision 032). Each
- * one's key, if its host declares one, goes in the declared header as the stand-in Guild set in
- * the environment; Guild's gateway swaps in the real key on the way out.
+ * The services in specialist/settings.json, as Codex's MCP servers (Maison decision 032). Each
+ * one's key, if its host declares one, goes in the declared header as the stand-in Maison set in
+ * the environment; Maison's gateway swaps in the real key on the way out.
  */
 function serviceServers(specialist: Specialist): { config: Record<string, ConfigValue>; env: Record<string, string> } {
   const config: Record<string, ConfigValue> = {};
@@ -487,7 +487,7 @@ function serviceServers(specialist: Specialist): { config: Record<string, Config
   specialist.settings.connections.services.forEach((service, index) => {
     // The agent's own tools keep their name.
     if (service.name === "specialist") return;
-    // A local MCP server, run in the container over stdio (Guild decision 081).
+    // A local MCP server, run in the container over stdio (Maison decision 081).
     if (service.command) {
       config[service.name] = {
         command: service.command,
@@ -501,7 +501,7 @@ function serviceServers(specialist: Specialist): { config: Record<string, Config
     if (!service.url) return;
     const key = specialist.hosts.find((entry) => entry.host === new URL(service.url!).hostname)?.key;
     const value = key ? process.env[key.secret] : undefined;
-    const header = `GUILD_SERVICE_HEADER_${index}`;
+    const header = `MAISON_SERVICE_HEADER_${index}`;
     if (key && key.in === "header" && key.name && value) env[header] = `${service.keyPrefix ?? ""}${value}`;
     config[service.name] = {
       url: service.url,
@@ -529,9 +529,9 @@ function replyText(reply: unknown): string {
 }
 
 /**
- * Asks OpenAI's web search, through Guild's gateway (OPENAI_BASE_URL, set by Guild). The agent's
+ * Asks OpenAI's web search, through Maison's gateway (OPENAI_BASE_URL, set by Maison). The agent's
  * container can't reach the web, so the call goes to the model, and OpenAI searches and opens
- * pages. Guild caps and charges each call (`toolCalls` is the most searches and pages in one).
+ * pages. Maison caps and charges each call (`toolCalls` is the most searches and pages in one).
  */
 async function askTheWeb(model: string, input: string, toolCalls: number, failed: string): Promise<string> {
   const { baseUrl, key } = gateway();
@@ -552,7 +552,7 @@ async function askTheWeb(model: string, input: string, toolCalls: number, failed
   }
 }
 
-/** The web for an agent on OpenAI's models (Guild decisions 065 and 067). What comes back is data. */
+/** The web for an agent on OpenAI's models (Maison decisions 065 and 067). What comes back is data. */
 function openAIWeb(model: string): WebAccess {
   return {
     provider: "OpenAI",
@@ -776,7 +776,7 @@ async function work(options: WorkOptions): Promise<WorkResult> {
 const REVIEW_STEPS = 240;
 
 /**
- * A separate session that reads the work and judges it: against Guild's bar, the standards in the
+ * A separate session that reads the work and judges it: against Maison's bar, the standards in the
  * agent's skills and, if it has one, its rubric.
  *
  * It must not change the work. Codex reads files with commands, and its read-only mode needs

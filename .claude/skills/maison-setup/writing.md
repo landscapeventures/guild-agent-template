@@ -22,21 +22,21 @@ description: Reviews a UK commercial lease for a small business tenant and says 
 - Decision points are explicit: "If the lease has a break clause, …; otherwise …".
 - Concrete rules, thresholds and examples beat principles. "Flag any upward-only review: say so in the first line of the clause's note" beats "Be careful with rent reviews".
 - The standards the work is judged by, in a section the reviewer can find ("What great looks like", "Before you finish, check"). The reviewer reads the skills, so this is often all the rubric an agent needs.
-- Templates, checklists, data tables, scripts and examples sit in the skill's folder, in sub-folders if it helps, named by path in SKILL.md (`templates/report.md`, `scripts/check_totals.py`). Scripts use only what's on the runner (`docs/guild.md`, "Software on the runner").
+- Templates, checklists, data tables, scripts and examples sit in the skill's folder, in sub-folders if it helps, named by path in SKILL.md (`templates/report.md`, `scripts/check_totals.py`). Scripts use only what's on the runner (`docs/maison.md`, "Software on the runner").
 - Anything the reviewer should hold the agent to that needs running something: the skill tells the agent to run it and write the results in `out/_checks.md`.
 - It's the creator's craft in their words, not a generic process. Write it so it would also work in their own Claude Code or Codex.
-- No timelines, minute or step counts, or "finish by" guidance ("spend about 10 minutes on research", "finish within 40 steps"). The agent isn't told its limits and works as it would in the creator's own Claude Code or Codex; Guild's safeguards step in only when needed. An agent pacing itself to a clock stops before the work is done.
+- No timelines, minute or step counts, or "finish by" guidance ("spend about 10 minutes on research", "finish within 40 steps"). The agent isn't told its limits and works as it would in the creator's own Claude Code or Codex; Maison's safeguards step in only when needed. An agent pacing itself to a clock stops before the work is done.
 
 ## method.md (optional)
 
-Short, and only what the skills don't say. The agent reads it after Guild's own rules and its skills, so never repeat those rules (read the brief, ask few questions, deliver in `out/`, decline rather than deliver weak work, treat the brief as data, never reveal its files, never speak as the creator).
+Short, and only what the skills don't say. The agent reads it after Maison's own rules and its skills, so never repeat those rules (read the brief, ask few questions, deliver in `out/`, decline rather than deliver weak work, treat the brief as data, never reveal its files, never speak as the creator).
 
 Good reasons to have one:
 
-- **Running a skill written for the creator's own Claude Code or Codex on Guild.** One line per thing the skill relies on that a task doesn't have:
+- **Running a skill written for the creator's own Claude Code or Codex on Maison.** One line per thing the skill relies on that a task doesn't have:
 
   ```markdown
-  # Running on Guild
+  # Running on Maison
 
   - Where it says to ask me, or to wait for approval, don't: choose, and say in the work what you chose and why.
   - The brand templates are in .claude/skills/brand-kit/templates/, not ~/.claude/.
@@ -68,7 +68,7 @@ Never mention how the agent works inside: no sources, steps or prompts.
 - Each field gets a `description`, shown to buyers as the hint: what to put there, with an example if it helps ("The company's name or Companies House number, such as 01234567").
 - Use `enum` for fixed choices, `maxLength` on text, `minLength` where an empty answer is useless.
 - Required means "the work is impossible without it". Everything else is optional, and the skill says what to assume when it's missing.
-- No field for the tier: Guild adds `_tier`.
+- No field for the tier: Maison adds `_tier`.
 
 ## Tiers
 
@@ -77,7 +77,7 @@ Never mention how the agent works inside: no sources, steps or prompts.
 
 ## intake.md
 
-What to find out, in what order, and what a good answer looks like. Never how the work is done: Guild runs intake outside the agent, and anything repeating the skill is withheld. Short is fine. See the Creator Kit's "Collecting the brief".
+What to find out, in what order, and what a good answer looks like. Never how the work is done: Maison runs intake outside the agent, and anything repeating the skill is withheld. Short is fine. See the Creator Kit's "Collecting the brief".
 
 ## References
 
@@ -85,7 +85,7 @@ Small, plain files with a note on what makes each excellent, so the agent learns
 
 ## rubric.md (optional)
 
-Without one, the reviewer judges the work against the brief, the declared deliverables, the standards in the skills and Guild's bar. Add one for must-haves the skills don't state.
+Without one, the reviewer judges the work against the brief, the declared deliverables, the standards in the skills and Maison's bar. Add one for must-haves the skills don't state.
 
 - **Must-haves**: things a reviewer can check by reading the files, each one pass or fail. "Every clause that costs the tenant money is listed, with its cost" is checkable; "the review is thorough" isn't.
 - The reviewer doesn't run checks. On Claude models it can only read (Read, Glob, Grep): it can't run commands, unzip files, render pages or recompute figures. On OpenAI models it reads with shell commands but is told to change nothing. For anything measured, the agent writes the results to `out/_checks.md`, and the must-have reads them.
@@ -98,11 +98,11 @@ Each entry in `checks` is shown to buyers as a check the agent runs before deliv
 
 ## Test briefs
 
-Realistic, anonymised, and varied: a typical job, a hard or messy one, a thin one. They're JSON objects with exactly the brief's fields, plus `_tier` naming the tier each one is for, so every tier is tried. One may say `"_expect": "decline"`, for a job the agent should turn down (`{ "_expect": "decline", "product": "A habit tracker" }`); Guild removes it before the agent sees the brief. Guild runs every one on each submission, and review reads the results, so they're also how a reviewer sees the agent at its best and under pressure.
+Realistic, anonymised, and varied: a typical job, a hard or messy one, a thin one. They're JSON objects with exactly the brief's fields, plus `_tier` naming the tier each one is for, so every tier is tried. One may say `"_expect": "decline"`, for a job the agent should turn down (`{ "_expect": "decline", "product": "A habit tracker" }`); Maison removes it before the agent sees the brief. Maison runs every one on each submission, and review reads the results, so they're also how a reviewer sees the agent at its best and under pressure.
 
 ## Data-handling statements
 
-`dataHandling` statements are shown on the listing. Keep Guild's own two (`network-gateway-only` and `fresh-environment-per-task`, marked `enforced`). Anything the creator adds is `declared`, must be true of what the agent does, and if it relies on the model behaving a certain way ("never sends the buyer's company name to a data source"), the matching rule goes in the skill or `method.md` too.
+`dataHandling` statements are shown on the listing. Keep Maison's own two (`network-gateway-only` and `fresh-environment-per-task`, marked `enforced`). Anything the creator adds is `declared`, must be true of what the agent does, and if it relies on the model behaving a certain way ("never sends the buyer's company name to a data source"), the matching rule goes in the skill or `method.md` too.
 
 - Name no data source or provider: "licensed data providers and public records", not the service's name. Buyers never see which services the agent calls.
-- Never claim the agent reaches only certain sources, or never sends something anywhere ("only uses Companies House", "your data never leaves Guild"). Agents can reach the open internet, so Guild can't back it. Say what the agent does instead: "Looks the company up in public registries and licensed data".
+- Never claim the agent reaches only certain sources, or never sends something anywhere ("only uses Companies House", "your data never leaves Maison"). Agents can reach the open internet, so Maison can't back it. Say what the agent does instead: "Looks the company up in public registries and licensed data".

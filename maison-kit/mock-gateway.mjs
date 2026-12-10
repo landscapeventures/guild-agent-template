@@ -1,5 +1,5 @@
-// Guild agent kit 2026-12-02 (c6c6c1a7). Generated from Guild's packages/kit: don't edit.
-// Update it by copying guild-kit/ from the latest agent template.
+// Guild agent kit 2026-12-10 (b9fa2a7d with local changes). Generated from Guild's packages/kit: don't edit.
+// Update it by copying maison-kit/ from the latest agent template.
 import { createRequire as __guildCreateRequire } from "node:module";
 const require = __guildCreateRequire(import.meta.url);
 var __defProp = Object.defineProperty;
@@ -20468,8 +20468,9 @@ data: ${JSON.stringify({ ...event, sequence_number: sequence++ })}
 }
 var server = createServer(async (request, response) => {
   try {
-    if (request.headers.host?.split(":")[0] !== "guild.internal") {
-      return refuse(response, 403, "blocked", `This is Guild's local gateway, at guild.internal, not ${request.headers.host}.`);
+    const host = request.headers.host?.split(":")[0];
+    if (host !== "maison.internal" && host !== "guild.internal") {
+      return refuse(response, 403, "blocked", `This is Maison's local gateway, at maison.internal, not ${request.headers.host}.`);
     }
     const auth = request.headers.authorization ?? `Bearer ${request.headers["x-api-key"] ?? ""}`;
     if (auth !== `Bearer ${TOKEN}`) {
@@ -20547,7 +20548,7 @@ var server = createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === guildPaths.content(id2)) {
       const contentPath = join(RUN_DIR, "content.json");
-      if (!existsSync(contentPath)) return refuse(response, 404, "not_found", "This run has no content bundle. Pass --content to guild run.");
+      if (!existsSync(contentPath)) return refuse(response, 404, "not_found", "This run has no content bundle. Pass --content to maison run.");
       log("content", { bytes: statSync(contentPath).size });
       response.writeHead(200, { "Content-Type": "application/json", "Content-Length": statSync(contentPath).size });
       return await pipeline(createReadStream(contentPath), response);

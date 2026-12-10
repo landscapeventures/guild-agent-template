@@ -5,23 +5,23 @@
 //                (and, for a buyer's revision, the earlier delivery in previous/, and the
 //                session that made it, to carry on in: src/session.ts)
 //   2. Work      one session of the agent's harness (the Claude Agent SDK for Claude models,
-//                the Codex SDK for OpenAI's; src/harness.ts): Guild's rules, then your skills (and specialist/method.md,
-//                if you have one; Guild decision 058). If the job can't be
+//                the Codex SDK for OpenAI's; src/harness.ts): Maison's rules, then your skills (and specialist/method.md,
+//                if you have one; Maison decision 058). If the job can't be
 //                done well, the agent writes out/_decline.md and the task fails with its reason
-//   3. Judge     checks in code, then a review against Guild's bar, your skills and, if you
+//   3. Judge     checks in code, then a review against Maison's bar, your skills and, if you
 //                have one, specialist/rubric.md
 //   4. Fix       if the work falls short, the same session fixes what review found, round after
-//                round, until it passes (Guild decision 064)
+//                round, until it passes (Maison decision 064)
 //   5. Deliver   everything in out/, with a summary
 //
-// Safeguards, not targets (Guild decision 064): the agent isn't told its limits. The runner steps
+// Safeguards, not targets (Maison decision 064): the agent isn't told its limits. The runner steps
 // in only when a safeguard is reached (the cost or time ceiling, or rounds that stop making
 // progress), and then delivers what's in out/ to the creator's sign-off with the reviewer's last
 // notes. Nothing is thrown away: the task fails only if nothing was made, the agent broke, or it
 // declined.
 import { chmod, cp, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { basename, extname, join, normalize } from "node:path";
-import { guildClient, type Budget, type GuildClient, type StartTaskRequest } from "./guild.ts";
+import { maisonClient, type Budget, type MaisonClient, type StartTaskRequest } from "./maison.ts";
 import { harnessFor, loadHarness, safeguardReason, type WorkLimits, type WorkOptions, type WorkResult } from "./harness.ts";
 import { checkOutputs, type Verdict } from "./judgement.ts";
 import { restoreSession, saveSession } from "./session.ts";
@@ -35,12 +35,12 @@ export interface TaskControl {
 }
 
 export async function runSpecialist(task: StartTaskRequest, control: TaskControl): Promise<void> {
-  const guild = guildClient(task.taskId);
+  const guild = maisonClient(task.taskId);
   // The same path for every attempt of a task (each runs in its own container), so a revision
   // resumes the session of the attempt it revises where it was made (src/session.ts).
   const workdir = `/work/${task.taskId}`;
   const signal = control.abort.signal;
-  // Guild replies to each progress report with the budget so far, for the cost safeguard (decision 064).
+  // Maison replies to each progress report with the budget so far, for the cost safeguard (decision 064).
   let budget: Budget | null = null;
   const limits: WorkLimits = { startedAt: Date.now(), deadline: Date.parse(task.deadline) || Date.now() + 3 * 60 * 60_000, budget: () => budget };
   // The bar only moves forward: a revision doesn't send it back.
@@ -50,7 +50,7 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
     budget = (await guild.progress(message, shown)) ?? budget;
   };
   // What this run did and where its time went, for the Studio (decision 060). A buyer's task is
-  // traced as structure only; that's Guild's choice, sent with the task.
+  // traced as structure only; that's Maison's choice, sent with the task.
   const tracer = new Tracer(guild, workdir, task.traceDetail ?? "structure");
   try {
     // 1. Prepare -------------------------------------------------------------
@@ -62,7 +62,7 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
     const harness = await loadHarness(harnessFor(specialist.settings.model));
     await prepareWorkspace(specialist, workdir, task, guild);
     // A buyer's revision carries on in the session that did the work, if it can be restored
-    // (Guild decision 081); otherwise it starts a fresh one, as before.
+    // (Maison decision 081); otherwise it starts a fresh one, as before.
     const resumed = task.revision ? await restoreSession(harness, workdir, guild) : undefined;
 
     // 2. Work ----------------------------------------------------------------
@@ -257,7 +257,7 @@ export async function runSpecialist(task: StartTaskRequest, control: TaskControl
  * (specialist/codex-hooks.json, whose scripts can be in hooks/, at .claude/hooks/) and plugins go
  * in its task's Codex folder (src/codex.ts).
  */
-async function prepareWorkspace(specialist: Specialist, workdir: string, task: StartTaskRequest, guild: GuildClient): Promise<void> {
+async function prepareWorkspace(specialist: Specialist, workdir: string, task: StartTaskRequest, guild: MaisonClient): Promise<void> {
   await mkdir(join(workdir, "input"), { recursive: true });
   await mkdir(join(workdir, "out"), { recursive: true });
   await writeFile(join(workdir, "brief.json"), JSON.stringify(task.brief, null, 2));
@@ -287,7 +287,7 @@ async function prepareWorkspace(specialist: Specialist, workdir: string, task: S
       if (error.code !== "ENOENT") throw error;
     });
   }
-  // Files from Guild arrive without their modes: a hook a setting runs as a program needs to be one.
+  // Files from Maison arrive without their modes: a hook a setting runs as a program needs to be one.
   for (const name of await readdir(join(workdir, ".claude", "hooks"), { recursive: true }).catch(() => [] as string[])) {
     await chmod(join(workdir, ".claude", "hooks", name), 0o755).catch(() => {});
   }
@@ -306,7 +306,7 @@ async function prepareWorkspace(specialist: Specialist, workdir: string, task: S
 }
 
 /**
- * Where a buyer's file goes: inside input/ or previous/, whatever name Guild sends, so a buyer's
+ * Where a buyer's file goes: inside input/ or previous/, whatever name Maison sends, so a buyer's
  * file never lands where the agent's hooks, settings or Codex folder are.
  */
 function buyerFilePath(workdir: string, folder: "input" | "previous", name: string): string {
@@ -317,7 +317,7 @@ function buyerFilePath(workdir: string, folder: "input" | "previous", name: stri
 }
 
 /**
- * Moves every file in folders inside out/ up to out/ itself (Guild delivers only out/'s own files).
+ * Moves every file in folders inside out/ up to out/ itself (Maison delivers only out/'s own files).
  * A file keeps its name unless another has it, then it's named after its folders
  * (out/screenshots/hover.png becomes hover.png, or screenshots-hover.png). Folders whose names
  * start with "_" are scratch and stay where they are, like node_modules.
@@ -403,7 +403,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  // Source is text, so Guild shows it as code, and runs a .tsx or .jsx component live (decision 061).
+  // Source is text, so Maison shows it as code, and runs a .tsx or .jsx component live (decision 061).
   ".tsx": "text/plain",
   ".ts": "text/plain",
   ".jsx": "text/plain",
@@ -416,7 +416,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 /** Delivers every file in out/, except names starting with "_", which are scratch. */
-async function deliverOutputs(workdir: string, guild: GuildClient): Promise<string[]> {
+async function deliverOutputs(workdir: string, guild: MaisonClient): Promise<string[]> {
   const delivered: string[] = [];
   for (const name of (await readdir(join(workdir, "out"))).sort()) {
     const path = join(workdir, "out", name);

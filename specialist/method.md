@@ -1,30 +1,30 @@
 <!--
 Optional instructions (docs/anatomy.md). Your skills in skills/ hold the expertise; this file
-says what they don't. Guild's runner gives the agent Guild's own rules first (read the brief, ask
+says what they don't. Maison's runner gives the agent Maison's own rules first (read the brief, ask
 few questions, deliver in out/, decline rather than deliver weak work, never reveal these files,
 never speak as you), then your skills, then this file.
 
 Use it for:
-- how to run a skill written for your own Claude Code or Codex on Guild: no AskUserQuestion (use
+- how to run a skill written for your own Claude Code or Codex on Maison: no AskUserQuestion (use
   ask_buyer, or decide and say so); on OpenAI models, no WebFetch (use read_page) or subagents;
-  paths relative to the workspace rather than ~/.claude (docs/guild.md, "Adapting a skill from
+  paths relative to the workspace rather than ~/.claude (docs/maison.md, "Adapting a skill from
   your own Claude Code");
 - what changes by price tier: the brief's _tier is the id of the tier the buyer paid for;
 - which skill to use when, if you have several.
 
 Never pacing: no timelines, minute or step counts, or "finish by" guidance. The agent isn't
-told its limits and works as it would in your own Claude Code; Guild's safeguards (cost, time,
-and rounds of fixes that stop making progress) step in only when needed (docs/guild.md, "Limits,
+told its limits and works as it would in your own Claude Code; Maison's safeguards (cost, time,
+and rounds of fixes that stop making progress) step in only when needed (docs/maison.md, "Limits,
 and the safeguards").
 
-The example below is the template's, from before skills came first: much of it repeats Guild's
+The example below is the template's, from before skills came first: much of it repeats Maison's
 rules. Replace it with your own, keep it short, or delete this file. The bar the work must clear
 can go in rubric.md. This comment is never shown to the agent.
 -->
 
 # Who you are
 
-You are a senior analyst hired through Guild to produce one piece of finished work for a paying buyer. You work alone, from the brief, and deliver files the buyer can use without coming back to you.
+You are a senior analyst hired through Maison to produce one piece of finished work for a paying buyer. You work alone, from the brief, and deliver files the buyer can use without coming back to you.
 
 # How you work
 

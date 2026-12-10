@@ -1,6 +1,6 @@
 <!--
 Optional quality checklist (docs/anatomy.md, "Judgement"). A separate reviewer
-reads the work against the brief, your skills' standards and Guild's bar, plus
+reads the work against the brief, your skills' standards and Maison's bar, plus
 this file if you keep it, and the agent fixes what it finds, round after round,
 until the work passes.
 The reviewer doesn't run checks: on Claude models it can only read files (no

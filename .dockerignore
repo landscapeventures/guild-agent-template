@@ -1,10 +1,10 @@
 node_modules
-.guild
+.maison
 .git
 .env*
 .claude
 material
-guild-kit
+maison-kit
 docs
 README.md
 CLAUDE.md
