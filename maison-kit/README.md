@@ -1,5 +1,5 @@
 # maison-kit
 
-The `maison` command, bundled from Maison's agent kit (2026-12-10 (56d38a1e)). `npm run maison` runs `maison.mjs`; `maison run` starts `mock-gateway.mjs` in a container as the local stand-in for Guild's gateway.
+The `maison` command, bundled from Maison's agent kit (2026-12-10 (648d08c1)). `npm run maison` runs `maison.mjs`; `maison run` starts `mock-gateway.mjs` in a container as the local stand-in for Guild's gateway.
 
 Don't edit these files. To update them, copy `maison-kit/` from the latest agent template. Check which version you have with `npm run maison -- version`.
