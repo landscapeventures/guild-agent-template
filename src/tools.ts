@@ -2,32 +2,32 @@
 // sources"). These come with the template:
 //
 //   ask_buyer    asks the buyer one question, if the manifest allows questions
-//   read_page    reads a public web page, through Guild (Guild decision 065)
-//   search_web   searches the web, through Guild, on a harness with no web search of its own
+//   read_page    reads a public web page, through Maison (Maison decision 065)
+//   search_web   searches the web, through Maison, on a harness with no web search of its own
 //   call_api     calls an API listed under connections.apis in specialist/settings.json
 //
 // Each tool is described once here, and each harness (src/agent.ts for Claude models, src/codex.ts
-// for OpenAI's) serves them to its model in its own way (Guild decision 067).
+// for OpenAI's) serves them to its model in its own way (Maison decision 067).
 //
-// Add your own tools below. The container reaches the internet (Guild decision 081); a service
+// Add your own tools below. The container reaches the internet (Maison decision 081); a service
 // that needs a key must be called over HTTPS at a host listed under `network.hosts` in
-// guild.manifest.json, with the key declared there. Read API keys from environment variables,
-// never from the code or the image. On Guild the variable holds a
-// stand-in, and Guild's gateway swaps in the real key on the way out, so send it as it is, in
+// maison.manifest.json, with the key declared there. Read API keys from environment variables,
+// never from the code or the image. On Maison the variable holds a
+// stand-in, and Maison's gateway swaps in the real key on the way out, so send it as it is, in
 // exactly the place the manifest declares.
 //
-// Adding code here makes this an agent with its own code: it's submitted with `guild submit`,
-// which builds its image, rather than run by Guild's shared runner (Guild decision 032).
+// Adding code here makes this an agent with its own code: it's submitted with `maison submit`,
+// which builds its image, rather than run by Maison's shared runner (Maison decision 032).
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import type { GuildClient } from "./guild.ts";
+import type { MaisonClient } from "./maison.ts";
 import type { Specialist } from "./specialist.ts";
 
 /** The most of an API's reply, or a web page, the agent sees directly; an API's whole reply is saved to a file. */
 export const MAX_REPLY_CHARS = 60_000;
 const API_TIMEOUT_MS = 60_000;
-/** Headers the agent may not set on call_api: Guild sets these, or they'd confuse the gateway. */
+/** Headers the agent may not set on call_api: Maison sets these, or they'd confuse the gateway. */
 const RESERVED_HEADERS = /^(host|content-length|connection|transfer-encoding|proxy-.*)$/i;
 
 /**
@@ -59,7 +59,7 @@ function tool<Shape extends z.ZodRawShape>(name: string, description: string, in
   return { name, description, input, run } as unknown as AgentTool;
 }
 
-/** The web, as the harness reaches it: the provider searches and fetches, through Guild's gateway. */
+/** The web, as the harness reaches it: the provider searches and fetches, through Maison's gateway. */
 export interface WebAccess {
   /** Who does the searching and reading, for the tools' descriptions: "Anthropic" or "OpenAI". */
   provider: string;
@@ -69,7 +69,7 @@ export interface WebAccess {
 }
 
 export interface ToolContext {
-  guild: GuildClient;
+  guild: MaisonClient;
   waitForAnswer: () => Promise<string>;
   /**
    * For a harness that can't hold a tool call open while a buyer answers, which can take hours:
@@ -92,7 +92,7 @@ async function lastSavedReply(workdir: string): Promise<number> {
   return Math.max(0, ...names.map((name) => Number(/^(\d+)-/.exec(name)?.[1] ?? 0)));
 }
 
-/** This agent's tools: Guild's, and any you add below. */
+/** This agent's tools: Maison's, and any you add below. */
 export function agentTools({ guild, waitForAnswer, answerLater, specialist, workdir, web }: ToolContext): AgentTool[] {
   const apis = specialist.settings.connections.apis;
   let calls = 0;
@@ -116,7 +116,7 @@ export function agentTools({ guild, waitForAnswer, answerLater, specialist, work
     ),
     tool(
       "read_page",
-      `Read a public web page and get back what it says, answering a question about it if you give one. Use it for any URL you need to read (from a web search, the brief or a file). ${web.provider} fetches the page, through Guild, and answers from it.`,
+      `Read a public web page and get back what it says, answering a question about it if you give one. Use it for any URL you need to read (from a web search, the brief or a file). ${web.provider} fetches the page, through Maison, and answers from it.`,
       {
         url: z.string().url().max(2000),
         question: z.string().max(2000).optional().describe("What you want from the page. Leave out to get its main content as Markdown."),
@@ -129,7 +129,7 @@ export function agentTools({ guild, waitForAnswer, answerLater, specialist, work
     tools.push(
       tool(
         "search_web",
-        `Search the web and get back what the results say, with their sources. Ask one clear question or give one set of search terms. ${web.provider} does the searching, through Guild. Keep the buyer's private details out of your searches.`,
+        `Search the web and get back what the results say, with their sources. Ask one clear question or give one set of search terms. ${web.provider} does the searching, through Maison. Keep the buyer's private details out of your searches.`,
         { query: z.string().min(2).max(1000) },
         async ({ query }) => ({ text: await search(query) }),
       ),
@@ -141,7 +141,7 @@ export function agentTools({ guild, waitForAnswer, answerLater, specialist, work
     tools.push(
       tool(
         "call_api",
-        `Call one of your connected APIs over HTTPS: ${hosts.join(", ")}. Guild adds the API's key for you; never put a key in the request. The reply is returned, and saved in full under _api/ in your workspace.`,
+        `Call one of your connected APIs over HTTPS: ${hosts.join(", ")}. Maison adds the API's key for you; never put a key in the request. The reply is returned, and saved in full under _api/ in your workspace.`,
         {
           host: z.enum(hosts),
           method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).default("GET"),
@@ -160,7 +160,7 @@ export function agentTools({ guild, waitForAnswer, answerLater, specialist, work
           for (const [name, value] of Object.entries(headers ?? {})) {
             if (!RESERVED_HEADERS.test(name)) sent.set(name, value);
           }
-          // The key, as the stand-in Guild set, in exactly the declared place.
+          // The key, as the stand-in Maison set, in exactly the declared place.
           const standIn = key ? process.env[key.secret] : undefined;
           if (key && standIn) {
             if (key.in === "header" && key.name) sent.set(key.name, `${api.keyPrefix ?? ""}${standIn}`);

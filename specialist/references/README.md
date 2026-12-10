@@ -10,6 +10,6 @@ Put here, for example:
 
 This folder is optional. Examples that belong to one skill can sit in that skill's own folder instead.
 
-Every task gets a copy of this folder in its workspace as `references/`. The agent reads it; buyers never see it, and it stays on Guild's servers.
+Every task gets a copy of this folder in its workspace as `references/`. The agent reads it; buyers never see it, and it stays on Maison's servers.
 
-Only include material you have the right to use. Keep files small and plain where you can (Markdown, text, CSV, small images): everything here is sent to Guild with your skills, within 500 files, 10 MB a file and 25 MB together. Hidden files (names starting with a dot) aren't sent.
+Only include material you have the right to use. Keep files small and plain where you can (Markdown, text, CSV, small images): everything here is sent to Maison with your skills, within 500 files, 10 MB a file and 25 MB together. Hidden files (names starting with a dot) aren't sent.

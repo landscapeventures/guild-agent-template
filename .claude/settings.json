@@ -1,11 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run guild -- validate:*)",
-      "Bash(npm run guild -- check)",
-      "Bash(npm run guild -- check .)",
-      "Bash(npm run guild -- check --json)",
-      "Bash(npm run guild -- version)",
+      "Bash(npm run maison -- validate:*)",
+      "Bash(npm run maison -- check)",
+      "Bash(npm run maison -- check .)",
+      "Bash(npm run maison -- check --json)",
+      "Bash(npm run maison -- version)",
       "Bash(npm run typecheck)",
       "Bash(node --version)",
       "Bash(docker info:*)"

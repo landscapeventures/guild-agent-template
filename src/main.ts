@@ -1,4 +1,4 @@
-// The container's entry point: Guild's task protocol (version 1). Guild pushes
+// The container's entry point: Maison's task protocol (version 1). Maison pushes
 // a task in; this hands it to the method (src/method.ts) and passes on the
 // buyer's answers and cancellations. You shouldn't need to change this file.
 import { execFileSync } from "node:child_process";
@@ -6,24 +6,24 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { guildClient, type StartTaskRequest } from "./guild.ts";
+import { maisonClient, type StartTaskRequest } from "./maison.ts";
 import { loadHarness } from "./harness.ts";
 import { runSpecialist, type TaskControl } from "./method.ts";
 
 const PORT = 8080;
 
 /**
- * On Guild the container reaches the whole internet (Guild decision 081), but the hosts Guild's
+ * On Maison the container reaches the whole internet (Maison decision 081), but the hosts Maison's
  * gateway intercepts (model calls, declared hosts, package and font downloads) answer with
- * certificates signed by Cloudflare's CA, at GUILD_INTERCEPT_CA. Guild points Python, curl, pip and
+ * certificates signed by Cloudflare's CA, at MAISON_INTERCEPT_CA. Maison points Python, curl, pip and
  * npm at that CA alone, so on their own they'd trust only the intercepted hosts. Here every tool
  * gets the system's CAs plus Cloudflare's, and Chromium (Playwright) gets Cloudflare's in its own
  * store. Runs before anything is spawned, so every child process inherits it. Unset when run
- * locally (`guild run`), where nothing is intercepted. A failure is logged, never fatal: most of
+ * locally (`maison run`), where nothing is intercepted. A failure is logged, never fatal: most of
  * the internet works without it.
  */
 function trustInterceptCa(): void {
-  const ca = process.env.GUILD_INTERCEPT_CA;
+  const ca = process.env.MAISON_INTERCEPT_CA;
   if (!ca || !existsSync(ca)) return;
   try {
     const bundle = "/tmp/guild-ca.pem";
@@ -53,9 +53,9 @@ interface TaskState extends TaskControl {
 const tasks = new Map<string, TaskState>();
 
 // Start the harness's own program once at boot, so its first launch overlaps with task setup.
-// GUILD_HARNESS is set in Guild's runner images (the Dockerfile), which hold one harness each; a
+// MAISON_HARNESS is set in Maison's runner images (the Dockerfile), which hold one harness each; a
 // copy of this template with both installed warms up Claude's, the template's default.
-void loadHarness(process.env.GUILD_HARNESS === "codex" ? "codex" : "claude").then((harness) => harness.warmUp(), () => {});
+void loadHarness(process.env.MAISON_HARNESS === "codex" ? "codex" : "claude").then((harness) => harness.warmUp(), () => {});
 
 async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   let data = "";
@@ -110,12 +110,12 @@ createServer(async (request, response) => {
   send(404, { error: "not found" });
 }).listen(PORT, () => console.log(`Listening on ${PORT}`));
 
-// Asked to stop (for example, a host restart): tell Guild, so the task can be retried.
+// Asked to stop (for example, a host restart): tell Maison, so the task can be retried.
 process.on("SIGTERM", async () => {
   await Promise.all(
     [...tasks.entries()]
       .filter(([, state]) => !state.finished && !state.abort.signal.aborted)
-      .map(([taskId]) => guildClient(taskId).fail("The container was asked to stop.", true).catch(() => {})),
+      .map(([taskId]) => maisonClient(taskId).fail("The container was asked to stop.", true).catch(() => {})),
   );
   process.exit(0);
 });

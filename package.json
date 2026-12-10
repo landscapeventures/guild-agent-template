@@ -1,14 +1,14 @@
 {
-  "name": "guild-specialist",
+  "name": "maison-specialist",
   "version": "0.1.0",
-  "description": "A Guild specialist agent, built with the Claude Agent SDK (Claude models) or the Codex SDK (OpenAI models).",
+  "description": "A Maison specialist agent, built with the Claude Agent SDK (Claude models) or the Codex SDK (OpenAI models).",
   "private": true,
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "start": "node src/main.ts",
-    "guild": "node guild-kit/guild.mjs",
-    "guild:dev": "node ${GUILD_REPO:-../Guild}/packages/kit/src/cli.ts"
+    "maison": "node maison-kit/maison.mjs",
+    "maison:dev": "node ${MAISON_REPO:-../Maison}/packages/kit/src/cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.318",

@@ -1,16 +1,16 @@
 // Your agent's settings live in specialist/settings.json, beside its instructions and method, so
-// they travel with the agent's content (Guild decision 032). This file reads them, with the
-// defaults below for anything left out. Keep the models in step with guild.manifest.json: Guild
+// they travel with the agent's content (Maison decision 032). This file reads them, with the
+// defaults below for anything left out. Keep the models in step with maison.manifest.json: Maison
 // refuses models the manifest doesn't list, and holds the agent to the manifest's budget and deadline.
 //
-// The same rules are checked by `npm run guild -- check` and when you submit, so a typo here is
-// caught before Guild runs it.
+// The same rules are checked by `npm run maison -- check` and when you submit, so a typo here is
+// caught before Maison runs it.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
  * An MCP server: remote, at `url`, or a program the runner starts in the container, with `command`
- * (Guild decision 081). Give one or the other.
+ * (Maison decision 081). Give one or the other.
  */
 export interface ServiceConnection {
   /** Tools are named mcp__<name>__<tool>. */
@@ -47,7 +47,7 @@ export interface Settings {
   /**
    * Which model runs the subagents the agent starts and the harness's own background calls:
    * "same" as `model`, "cheaper" for `cheaperModel`, or "agent-decides" to leave it to Claude Code
-   * or Codex. Guild asks the creator to choose; an older agent that doesn't say runs as
+   * or Codex. Maison asks the creator to choose; an older agent that doesn't say runs as
    * "agent-decides", as it always has.
    */
   subagentModel?: "same" | "cheaper" | "agent-decides";
@@ -56,18 +56,18 @@ export interface Settings {
   /**
    * Steps (model replies) in one working session before the runner starts the next stretch itself.
    * A technical limit, raised to at least 300, never told to the agent, and never the end of a task
-   * (Guild decision 064).
+   * (Maison decision 064).
    */
   maxTurns: number;
-  /** No longer read (Guild decision 064): rounds of fixes aren't counted. Kept so older settings stay valid. */
+  /** No longer read (Maison decision 064): rounds of fixes aren't counted. Kept so older settings stay valid. */
   maxRevisions?: number;
   /**
    * Optional. The most rounds of fixes after review, if you want a bound below the cost and time
-   * ceilings. Leave it out and the agent fixes until the work passes (Guild decision 064).
+   * ceilings. Leave it out and the agent fixes until the work passes (Maison decision 064).
    */
   maxFixRounds?: number;
   /**
-   * The most a single model reply may write. Guild reserves each call's worst-case cost from the
+   * The most a single model reply may write. Maison reserves each call's worst-case cost from the
    * task's budget before it runs, so an uncapped call can be refused once the budget runs low.
    */
   maxOutputTokens: number;
